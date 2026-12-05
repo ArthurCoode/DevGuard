@@ -72,8 +72,14 @@ public class Membership {
         this.updatedAt = Instant.now();
     }
 
+    /** Quem chama (MemberService) já validou a permissão com MembershipPolicy. */
+    public void changeRole(Role newRole) {
+        this.role = newRole;
+    }
+
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }
     public User getUser() { return user; }
     public Role getRole() { return role; }
+    public Instant getCreatedAt() { return createdAt; }
 }

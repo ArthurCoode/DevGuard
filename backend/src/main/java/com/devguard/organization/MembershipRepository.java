@@ -31,4 +31,26 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
             """)
     Optional<Membership> findByOrganizationAndUser(@Param("organizationId") UUID organizationId,
                                                    @Param("userId") UUID userId);
+
+    /** Lista de membros com os dados do usuário na mesma consulta (sem N+1). */
+    @Query("""
+            select m from Membership m
+            join fetch m.user
+            where m.organization.id = :organizationId
+            order by m.user.name
+            """)
+    List<Membership> findAllByOrganizationWithUser(@Param("organizationId") UUID organizationId);
+
+    @Query("""
+            select count(m) from Membership m
+            where m.organization.id = :organizationId and m.role = :role
+            """)
+    long countByOrganizationAndRole(@Param("organizationId") UUID organizationId, @Param("role") Role role);
+
+    @Query("""
+            select count(m) > 0 from Membership m
+            where m.organization.id = :organizationId and m.user.email = :email
+            """)
+    boolean existsByOrganizationAndEmail(@Param("organizationId") UUID organizationId,
+                                         @Param("email") String email);
 }

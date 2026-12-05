@@ -39,6 +39,23 @@ curl http://localhost:8090/actuator/health
 # {"status":"UP"}
 ```
 
+## Testes
+
+```bash
+cd backend
+./mvnw test        # Windows: .\mvnw.cmd test
+```
+
+Requer o Docker aberto: os testes de integração sobem um PostgreSQL 17 descartável
+com [Testcontainers](https://testcontainers.com) — não usam o banco do `compose.yaml`.
+
+| Suíte | O que garante |
+|---|---|
+| `TenantIsolationIntegrationTest` | Nenhuma organização acessa dados de outra (inclusive via IDOR) |
+| `RoleAuthorizationIntegrationTest` | Permissões por papel (VIEWER, DEVELOPER, ADMIN, OWNER) |
+| `AuthFlowIntegrationTest` | Login, bloqueio por tentativas, refresh rotativo, detecção de roubo, logout |
+| `MemberManagementIntegrationTest` | Convites, mudança de papel, remoção e proteção do último OWNER |
+
 ## Roadmap
 
 - [ ] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
