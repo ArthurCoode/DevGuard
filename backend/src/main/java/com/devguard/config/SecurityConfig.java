@@ -39,6 +39,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
+                        // Ingestão: sem JWT, porque quem chama são SISTEMAS. A autenticação
+                        // por chave de API acontece no EventIngestionService, que é o único
+                        // ponto de entrada desta rota.
+                        .requestMatchers(HttpMethod.POST, "/api/ingest/events").permitAll()
                         // /error é para onde o Spring encaminha erros não tratados.
                         // Se ficar fechado, um erro 500 vira um 401 enganoso.
                         .requestMatchers("/error").permitAll()

@@ -5,6 +5,10 @@ import com.devguard.auth.AuthExceptions.InvalidCredentialsException;
 import com.devguard.auth.AuthExceptions.InvalidRefreshTokenException;
 import com.devguard.auth.AuthExceptions.SessionNotFoundException;
 import com.devguard.auth.AuthExceptions.TooManyLoginAttemptsException;
+import com.devguard.event.ingest.IngestExceptions.EventRejectedException;
+import com.devguard.event.ingest.IngestExceptions.InvalidApiKeyException;
+import com.devguard.event.ingest.IngestExceptions.PayloadTooLargeException;
+import com.devguard.shared.web.ApiExceptions.BadRequestException;
 import com.devguard.shared.web.ApiExceptions.ConflictException;
 import com.devguard.shared.web.ApiExceptions.ForbiddenException;
 import com.devguard.shared.web.ApiExceptions.NotFoundException;
@@ -99,6 +103,32 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
                 "O valor informado para '" + ex.getName() + "' não está no formato esperado.");
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ProblemDetail handleBadRequest(BadRequestException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage());
+    }
+
+    // ------------------------------------------------------------ ingestão
+
+    @ExceptionHandler(InvalidApiKeyException.class)
+    public ProblemDetail handleInvalidApiKey(InvalidApiKeyException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Chave de API inválida", ex.getMessage());
+    }
+
+    /** Devolve TODOS os erros do evento de uma vez, para o integrador corrigir tudo numa rodada. */
+    @ExceptionHandler(EventRejectedException.class)
+    public ProblemDetail handleEventRejected(EventRejectedException ex) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ex.getMessage(),
+                "O evento foi rejeitado e registrado em 'eventos rejeitados' do projeto.");
+        problem.setProperty("errors", ex.getErrors());
+        return problem;
+    }
+
+    @ExceptionHandler(PayloadTooLargeException.class)
+    public ProblemDetail handlePayloadTooLarge(PayloadTooLargeException ex) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "Evento grande demais", ex.getMessage());
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

@@ -39,6 +39,20 @@ curl http://localhost:8090/actuator/health
 # {"status":"UP"}
 ```
 
+## Enviando eventos
+
+Crie uma chave em `POST /api/organizations/{org}/projects/{projeto}/api-keys` e envie:
+
+```bash
+curl -X POST http://localhost:8090/api/ingest/events \
+  -H "X-API-Key: dg_..." -H "Content-Type: application/json" \
+  -d '{"eventId":"evt-1","name":"order.created","source":"checkout",
+       "environment":"production","correlationId":"order-48213",
+       "occurredAt":"2026-12-05T13:02:26Z","payload":{"total":150.5}}'
+```
+
+Reenviar o mesmo `eventId` é seguro: o evento é contado como duplicata, nunca gravado duas vezes.
+
 ## Testes
 
 ```bash
@@ -55,10 +69,11 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `RoleAuthorizationIntegrationTest` | Permissões por papel (VIEWER, DEVELOPER, ADMIN, OWNER) |
 | `AuthFlowIntegrationTest` | Login, bloqueio por tentativas, refresh rotativo, detecção de roubo, logout |
 | `MemberManagementIntegrationTest` | Convites, mudança de papel, remoção e proteção do último OWNER |
+| `EventIngestionIntegrationTest` | Ingestão com chave de API, idempotência, rejeições, paginação e isolamento |
 
 ## Roadmap
 
-- [ ] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
+- [x] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
 - [ ] **Fase 1 — Event Intelligence:** ingestão, correlação, timeline, detecção de eventos ausentes e duplicados
 - [ ] **Fase 2 — Data Integrity:** conexões, regras de comparação, divergências
 - [ ] **Fase 3 — Unified Intelligence:** incidentes e diagnóstico assistido por IA

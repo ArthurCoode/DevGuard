@@ -9,6 +9,13 @@ public final class ApiExceptions {
     private ApiExceptions() {
     }
 
+    /** 400: a requisição tem um valor que não dá para usar (ex.: cursor adulterado). */
+    public static class BadRequestException extends RuntimeException {
+        public BadRequestException(String message) {
+            super(message);
+        }
+    }
+
     /** 404. */
     public static class NotFoundException extends RuntimeException {
         public NotFoundException(String message) {
