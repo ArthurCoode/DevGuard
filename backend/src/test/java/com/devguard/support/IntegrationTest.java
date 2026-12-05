@@ -1,0 +1,171 @@
+package com.devguard.support;
+
+import com.devguard.TestcontainersConfiguration;
+import com.devguard.organization.Role;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Base dos testes de integração: aplicação inteira + PostgreSQL real.
+ *
+ * MockMvc executa as requisições HTTP "por dentro" (sem abrir porta de rede),
+ * mas passando por TODOS os filtros — inclusive o Spring Security. Ou seja,
+ * o JWT é validado de verdade, a sessão é consultada de verdade e o banco é
+ * de verdade. Só a rede é simulada.
+ *
+ * Os helpers abaixo existem para que cada teste leia como um roteiro:
+ * "Arthur cria projeto; Maria tenta ler; espera 404".
+ *
+ * ISOLAMENTO ENTRE TESTES: o banco é compartilhado por toda a suíte, então
+ * cada teste cria usuários com e-mail único (UUID). Nenhum teste depende
+ * de dados de outro, e a ordem de execução não importa.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+public abstract class IntegrationTest {
+
+    protected static final String PASSWORD = "senha-de-teste-123";
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    protected JdbcTemplate jdbc;
+
+    protected MockMvc mvc;
+
+    @BeforeEach
+    void setUpMockMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
+
+    /** Uma conta recém-cadastrada: tokens + ids, prontos para usar nos testes. */
+    protected record Account(String email, String accessToken, String refreshToken,
+                             UUID userId, UUID organizationId) {
+    }
+
+    // ---------------------------------------------------------------- contas
+
+    protected Account register(String name) throws Exception {
+        String email = name.toLowerCase() + "-" + UUID.randomUUID() + "@test.dev";
+        String response = body(mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("name", name, "email", email, "password", PASSWORD,
+                                "organizationName", "Empresa de " + name)))
+                .andExpect(status().isCreated()));
+
+        String accessToken = JsonPath.read(response, "$.accessToken");
+        String refreshToken = JsonPath.read(response, "$.refreshToken");
+
+        String me = body(mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk()));
+
+        return new Account(email, accessToken, refreshToken,
+                UUID.fromString(JsonPath.read(me, "$.id")),
+                UUID.fromString(JsonPath.read(me, "$.organizations[0].id")));
+    }
+
+    /**
+     * Adiciona alguém a uma organização com um papel. Vai direto no banco
+     * porque ainda não existe endpoint de convite — quando existir, este
+     * helper passa a usar a API.
+     */
+    protected void addMember(UUID organizationId, UUID userId, Role role) {
+        jdbc.update("insert into memberships (organization_id, user_id, role) values (?, ?, ?)",
+                organizationId, userId, role.name());
+    }
+
+    protected void changeRole(UUID organizationId, UUID userId, Role role) {
+        jdbc.update("update memberships set role = ? where organization_id = ? and user_id = ?",
+                role.name(), organizationId, userId);
+    }
+
+    // -------------------------------------------------------------- projetos
+
+    protected String projectsUrl(UUID organizationId) {
+        return "/api/organizations/" + organizationId + "/projects";
+    }
+
+    protected UUID createProject(Account account, String name) throws Exception {
+        String response = body(postAs(account, projectsUrl(account.organizationId()), json("name", name))
+                .andExpect(status().isCreated()));
+        return UUID.fromString(JsonPath.read(response, "$.id"));
+    }
+
+    // ------------------------------------------------------- requisições HTTP
+
+    protected ResultActions getAs(Account account, String url) throws Exception {
+        return mvc.perform(authenticated(get(url), account));
+    }
+
+    protected ResultActions postAs(Account account, String url, String jsonBody) throws Exception {
+        return mvc.perform(authenticated(post(url), account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonBody));
+    }
+
+    protected ResultActions patchAs(Account account, String url, String jsonBody) throws Exception {
+        return mvc.perform(authenticated(patch(url), account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonBody));
+    }
+
+    protected ResultActions deleteAs(Account account, String url) throws Exception {
+        return mvc.perform(authenticated(delete(url), account));
+    }
+
+    protected ResultActions postPublic(String url, String jsonBody) throws Exception {
+        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(jsonBody));
+    }
+
+    private MockHttpServletRequestBuilder authenticated(MockHttpServletRequestBuilder request, Account account) {
+        return account == null ? request : request.header(HttpHeaders.AUTHORIZATION, "Bearer " + account.accessToken());
+    }
+
+    // -------------------------------------------------------------- utilidades
+
+    /** Lê o corpo da resposta como UTF-8 (o padrão do servlet seria ISO-8859-1). */
+    protected static String body(ResultActions result) throws Exception {
+        return result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** Monta um JSON simples a partir de pares chave/valor: json("name", "X") -> {"name":"X"}. */
+    protected static String json(String... keysAndValues) {
+        StringBuilder sb = new StringBuilder("{");
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('"').append(escape(keysAndValues[i])).append("\":\"")
+                    .append(escape(keysAndValues[i + 1])).append('"');
+        }
+        return sb.append('}').toString();
+    }
+
+    private static String escape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+}
