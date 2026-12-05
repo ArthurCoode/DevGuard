@@ -2,6 +2,8 @@ package com.devguard.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -9,11 +11,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Configuração inicial de segurança.
+ * Regra de ouro: tudo é FECHADO por padrão e só abrimos o que for
+ * explicitamente público.
  *
- * Regra de ouro: tudo é FECHADO por padrão e só abrimos o que for explicitamente
- * público. Nesta etapa, o único endpoint público é o health check.
- * O login com JWT entra na próxima etapa.
+ * Fluxo de uma requisição autenticada:
+ *   cliente envia  "Authorization: Bearer <token>"
+ *   -> o filtro do resource server extrai o token
+ *   -> o JwtDecoder (JwtConfig) valida assinatura, expiração e emissor
+ *   -> se válido, a requisição segue com o Jwt disponível no controller
+ *   -> se inválido ou ausente, responde 401 antes de chegar no controller
  */
 @Configuration
 public class SecurityConfig {
@@ -21,15 +27,21 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // API REST stateless: não usamos cookie de sessão, então a proteção
-                // CSRF (feita para formulários com sessão) não se aplica aqui.
+                // API REST stateless: sem cookie de sessão, a proteção CSRF
+                // (feita para formulários com sessão) não se aplica.
                 .csrf(csrf -> csrf.disable())
-                // Nenhuma sessão HTTP é criada: cada requisição se autentica sozinha.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        // /error é para onde o Spring encaminha erros não tratados.
+                        // Se ficar fechado, um erro 500 vira um 401 enganoso.
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
-                );
+                )
+                // Ativa a validação de "Authorization: Bearer <jwt>" usando o
+                // JwtDecoder definido em JwtConfig.
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 
         return http.build();
     }
