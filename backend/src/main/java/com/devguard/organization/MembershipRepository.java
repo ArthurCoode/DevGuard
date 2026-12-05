@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface MembershipRepository extends JpaRepository<Membership, UUID> {
@@ -21,4 +22,13 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
             order by m.organization.name
             """)
     List<Membership> findAllByUserIdWithOrganization(@Param("userId") UUID userId);
+
+    /** Usada em TODA operação dentro de uma organização: existe índice único (organization_id, user_id). */
+    @Query("""
+            select m from Membership m
+            where m.organization.id = :organizationId
+              and m.user.id = :userId
+            """)
+    Optional<Membership> findByOrganizationAndUser(@Param("organizationId") UUID organizationId,
+                                                   @Param("userId") UUID userId);
 }

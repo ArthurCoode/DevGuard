@@ -5,6 +5,10 @@ import com.devguard.auth.AuthExceptions.InvalidCredentialsException;
 import com.devguard.auth.AuthExceptions.InvalidRefreshTokenException;
 import com.devguard.auth.AuthExceptions.SessionNotFoundException;
 import com.devguard.auth.AuthExceptions.TooManyLoginAttemptsException;
+import com.devguard.shared.web.ApiExceptions.ConflictException;
+import com.devguard.shared.web.ApiExceptions.ForbiddenException;
+import com.devguard.shared.web.ApiExceptions.NotFoundException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -70,6 +74,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SessionNotFoundException.class)
     public ProblemDetail handleSessionNotFound(SessionNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "Sessão não encontrada", ex.getMessage());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ProblemDetail handleNotFound(NotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Não encontrado", ex.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbidden(ForbiddenException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Permissão insuficiente", ex.getMessage());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflito", ex.getMessage());
+    }
+
+    /**
+     * Um id inválido na URL (ex.: /projects/abc em vez de um UUID) cairia num
+     * erro 500 genérico. Na verdade é um erro do cliente: 400 com explicação.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
+                "O valor informado para '" + ex.getName() + "' não está no formato esperado.");
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
