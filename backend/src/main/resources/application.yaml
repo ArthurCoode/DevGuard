@@ -1,3 +1,32 @@
 spring:
   application:
-    name: backend
+    name: devguard
+
+  # Cada valor lê uma variável de ambiente e, se ela não existir, usa o padrão
+  # de desenvolvimento (o mesmo do compose.yaml). Em produção, as variáveis
+  # vêm do servidor — nenhum segredo real fica no código.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${DEVGUARD_DB_PORT:5442}/devguard}
+    username: ${DB_USERNAME:devguard}
+    password: ${DB_PASSWORD:devguard}
+
+  jpa:
+    # Não mantém a conexão com o banco aberta durante a renderização da resposta.
+    # Evita consultas "escondidas" fora da camada de serviço.
+    open-in-view: false
+    hibernate:
+      # O Hibernate NÃO cria tabelas: só confere se as entidades batem com o
+      # schema criado pelo Flyway. Quem manda no banco são as migrations.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    locations: classpath:db/migration
+
+management:
+  endpoint:
+    health:
+      show-details: never

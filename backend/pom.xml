@@ -11,21 +11,8 @@
 	<groupId>com.devguard</groupId>
 	<artifactId>backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
-	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
-	</scm>
+	<name>DevGuard Backend</name>
+	<description>API da DevGuard — plataforma de confiabilidade de software</description>
 	<properties>
 		<java.version>25</java.version>
 	</properties>
