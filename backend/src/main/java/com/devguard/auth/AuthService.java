@@ -4,7 +4,9 @@ import com.devguard.audit.AuditService;
 import com.devguard.audit.AuditService.AuditEntry;
 import com.devguard.auth.AuthExceptions.EmailAlreadyInUseException;
 import com.devguard.auth.AuthExceptions.InvalidCredentialsException;
+import com.devguard.auth.AuthExceptions.InvalidRefreshTokenException;
 import com.devguard.auth.AuthExceptions.TooManyLoginAttemptsException;
+import com.devguard.auth.SessionService.IssuedSession;
 import com.devguard.auth.dto.AuthResponse;
 import com.devguard.auth.dto.LoginRequest;
 import com.devguard.auth.dto.RegisterRequest;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -32,6 +35,7 @@ public class AuthService {
     private final SlugGenerator slugGenerator;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final SessionService sessionService;
     private final LoginAttemptService loginAttemptService;
     private final AuditService auditService;
 
@@ -51,6 +55,7 @@ public class AuthService {
                        SlugGenerator slugGenerator,
                        PasswordEncoder passwordEncoder,
                        TokenService tokenService,
+                       SessionService sessionService,
                        LoginAttemptService loginAttemptService,
                        AuditService auditService) {
         this.userRepository = userRepository;
@@ -59,20 +64,21 @@ public class AuthService {
         this.slugGenerator = slugGenerator;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.sessionService = sessionService;
         this.loginAttemptService = loginAttemptService;
         this.auditService = auditService;
         this.dummyPasswordHash = passwordEncoder.encode("devguard-timing-protection");
     }
 
     /**
-     * Cadastro (spec 3.1): cria usuário + organização + vínculo OWNER.
+     * Cadastro (spec 3.1): cria usuário + organização + vínculo OWNER + sessão.
      *
      * @Transactional garante "tudo ou nada": se qualquer passo falhar, o banco
      * desfaz os anteriores. Nunca sobra um usuário sem organização, nem uma
      * organização sem dono.
      */
     @Transactional
-    public AuthResponse register(RegisterRequest request, String ipAddress) {
+    public AuthResponse register(RegisterRequest request, String ipAddress, String userAgent) {
         String email = User.normalizeEmail(request.email());
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyInUseException();
@@ -96,7 +102,7 @@ public class AuthService {
                 organization.getId(), user.getId(), "user.registered",
                 "user", user.getId(), Map.of("organizationSlug", organization.getSlug()), ipAddress));
 
-        return tokenService.issueFor(user);
+        return startSession(user, ipAddress, userAgent);
     }
 
     /**
@@ -110,7 +116,7 @@ public class AuthService {
      * registro de auditoria — ele é justamente o que queremos guardar.
      */
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, TooManyLoginAttemptsException.class})
-    public AuthResponse login(LoginRequest request, String ipAddress) {
+    public AuthResponse login(LoginRequest request, String ipAddress, String userAgent) {
         String email = User.normalizeEmail(request.email());
 
         if (loginAttemptService.isBlocked(email)) {
@@ -135,6 +141,24 @@ public class AuthService {
         auditService.record(new AuditEntry(
                 null, user.get().getId(), "auth.login.succeeded", "user", user.get().getId(), Map.of(), ipAddress));
 
-        return tokenService.issueFor(user.get());
+        return startSession(user.get(), ipAddress, userAgent);
+    }
+
+    /** Troca um refresh token válido por um novo par de tokens. */
+    public AuthResponse refresh(String refreshToken, String ipAddress) {
+        IssuedSession issued = sessionService.rotate(refreshToken, ipAddress);
+        User user = userRepository.findById(issued.session().getUserId())
+                .orElseThrow(InvalidRefreshTokenException::new);
+        return tokenService.issueFor(user, issued.session().getId(), issued.refreshToken());
+    }
+
+    /** Logout: encerra a sessão do token usado na requisição. */
+    public void logout(UUID userId, UUID sessionId, String ipAddress) {
+        sessionService.revoke(sessionId, userId, "logout", ipAddress);
+    }
+
+    private AuthResponse startSession(User user, String ipAddress, String userAgent) {
+        IssuedSession issued = sessionService.create(user.getId(), userAgent, ipAddress);
+        return tokenService.issueFor(user, issued.session().getId(), issued.refreshToken());
     }
 }

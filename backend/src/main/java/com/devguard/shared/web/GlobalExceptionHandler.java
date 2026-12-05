@@ -2,6 +2,8 @@ package com.devguard.shared.web;
 
 import com.devguard.auth.AuthExceptions.EmailAlreadyInUseException;
 import com.devguard.auth.AuthExceptions.InvalidCredentialsException;
+import com.devguard.auth.AuthExceptions.InvalidRefreshTokenException;
+import com.devguard.auth.AuthExceptions.SessionNotFoundException;
 import com.devguard.auth.AuthExceptions.TooManyLoginAttemptsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -58,6 +60,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TooManyLoginAttemptsException.class)
     public ProblemDetail handleTooManyAttempts(TooManyLoginAttemptsException ex) {
         return problem(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Sessão inválida", ex.getMessage());
+    }
+
+    @ExceptionHandler(SessionNotFoundException.class)
+    public ProblemDetail handleSessionNotFound(SessionNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Sessão não encontrada", ex.getMessage());
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

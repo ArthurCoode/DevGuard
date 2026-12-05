@@ -17,9 +17,13 @@ import org.springframework.security.web.SecurityFilterChain;
  * Fluxo de uma requisição autenticada:
  *   cliente envia  "Authorization: Bearer <token>"
  *   -> o filtro do resource server extrai o token
- *   -> o JwtDecoder (JwtConfig) valida assinatura, expiração e emissor
+ *   -> o JwtDecoder (JwtConfig) valida assinatura, expiração, emissor e sessão
  *   -> se válido, a requisição segue com o Jwt disponível no controller
  *   -> se inválido ou ausente, responde 401 antes de chegar no controller
+ *
+ * Obs.: "SessionCreationPolicy.STATELESS" se refere à sessão HTTP do servidor
+ * (cookie JSESSIONID), que não usamos. As "sessões" da DevGuard são registros
+ * no banco, controlados por nós.
  */
 @Configuration
 public class SecurityConfig {
@@ -33,7 +37,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
                         // /error é para onde o Spring encaminha erros não tratados.
                         // Se ficar fechado, um erro 500 vira um 401 enganoso.
                         .requestMatchers("/error").permitAll()

@@ -34,4 +34,21 @@ public final class AuthExceptions {
             super("Muitas tentativas de login. Aguarde alguns minutos e tente novamente.");
         }
     }
+
+    /**
+     * 401. Mesma mensagem para token inexistente, expirado, revogado ou
+     * reutilizado: o cliente só precisa saber que deve fazer login de novo.
+     */
+    public static class InvalidRefreshTokenException extends RuntimeException {
+        public InvalidRefreshTokenException() {
+            super("Sessão inválida ou expirada. Faça login novamente.");
+        }
+    }
+
+    /** 404. Também usada quando a sessão existe, mas é de outro usuário. */
+    public static class SessionNotFoundException extends RuntimeException {
+        public SessionNotFoundException() {
+            super("Sessão não encontrada.");
+        }
+    }
 }

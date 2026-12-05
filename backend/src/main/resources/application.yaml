@@ -42,4 +42,9 @@ devguard:
     # Em produção, defina DEVGUARD_JWT_SECRET com um valor aleatório longo.
     # O padrão abaixo existe só para o ambiente local funcionar sem configuração.
     secret: ${DEVGUARD_JWT_SECRET:dev-only-secret-troque-em-producao-0123456789abcdef}
-    access-token-ttl: ${DEVGUARD_JWT_TTL:60m}
+    # Curto de propósito: se vazar, vale pouco tempo. O refresh token renova.
+    access-token-ttl: ${DEVGUARD_JWT_TTL:15m}
+
+  session:
+    # Por quanto tempo um login dura sem precisar digitar a senha de novo.
+    refresh-token-ttl: ${DEVGUARD_REFRESH_TTL:30d}
