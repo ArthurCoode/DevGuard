@@ -1,0 +1,25 @@
+# Infraestrutura local da DevGuard.
+# Sobe com:  docker compose up -d
+# Derruba:   docker compose down        (mantém os dados)
+# Zera tudo: docker compose down -v     (apaga o volume do banco)
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: devguard-postgres
+    environment:
+      POSTGRES_DB: devguard
+      POSTGRES_USER: devguard
+      POSTGRES_PASSWORD: devguard
+    ports:
+      - "${DEVGUARD_DB_PORT:-5442}:5432"   # porta no seu PC : porta dentro do container
+    volumes:
+      - devguard-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devguard -d devguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  devguard-pgdata:
