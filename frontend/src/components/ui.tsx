@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 /**
  * Componentes visuais básicos, feitos à mão com Tailwind.
@@ -41,16 +41,25 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string;
 };
 
-/** Label + input + mensagem de erro, ligados por id (leitores de tela anunciam o erro). */
-export function Field({ label, name, error, hint, className, ...props }: FieldProps) {
-  const errorId = `${name}-error`;
+/**
+ * Label + input + mensagem de erro, ligados por id (leitores de tela anunciam o erro).
+ *
+ * O id vem do useId(), e não do "name": o Next 16 mantém a página anterior
+ * montada (escondida) para preservar o estado ao voltar. Se dois formulários
+ * tivessem um campo id="name", o <label> poderia apontar para o campo da
+ * página escondida. useId gera um id único por campo.
+ */
+export function Field({ label, name, error, hint, className, id, ...props }: FieldProps) {
+  const generatedId = useId();
+  const inputId = id ?? `${name}-${generatedId}`;
+  const errorId = `${inputId}-error`;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={name} className="text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="text-sm font-medium text-ink">
         {label}
       </label>
       <input
-        id={name}
+        id={inputId}
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}

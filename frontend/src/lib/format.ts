@@ -49,3 +49,8 @@ export function formatTime(iso: string | null | undefined): string {
       }).format(new Date(iso))
     : "—";
 }
+
+/** Prazos e janelas "redondos": 120 s -> "2 min", 5400 s -> "1 h 30 min", 45 s -> "45 s". */
+export function formatSeconds(seconds: number): string {
+  return formatDuration(seconds * 1000).replace(/ 00 (s|min)$/, "");
+}

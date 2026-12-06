@@ -1,9 +1,22 @@
 import "server-only";
 
 import { cache } from "react";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ApiError, api } from "./api";
-import type { ApiKey, Me, OperationDetail, OperationSummary, OrganizationMembership, Page, Project } from "./types";
+import type {
+  Alert,
+  AlertRule,
+  ApiKey,
+  Me,
+  NotificationPreferences,
+  OperationDetail,
+  OperationSummary,
+  OrganizationMembership,
+  Page,
+  Project,
+  Sequence,
+} from "./types";
 
 /**
  * DATA ACCESS LAYER: todas as leituras da API num lugar só.
@@ -77,10 +90,42 @@ export const getOperation = cache((organizationId: string, projectId: string, op
   ),
 );
 
+// ------------------------------------------------------------------ sequências e alertas
+
+const projectPath = (organizationId: string, projectId: string) =>
+  `/api/organizations/${organizationId}/projects/${projectId}`;
+
+export const getSequences = cache((organizationId: string, projectId: string) =>
+  api<Sequence[]>(`${projectPath(organizationId, projectId)}/sequences`),
+);
+
+export const getSequence = cache((organizationId: string, projectId: string, sequenceId: string) =>
+  notFoundOn404(api<Sequence>(`${projectPath(organizationId, projectId)}/sequences/${sequenceId}`)),
+);
+
+export const getAlertRules = cache((organizationId: string, projectId: string) =>
+  api<AlertRule[]>(`${projectPath(organizationId, projectId)}/alert-rules`),
+);
+
+export const getAlerts = cache((organizationId: string, projectId: string, status?: "open" | "resolved") =>
+  api<Alert[]>(`${projectPath(organizationId, projectId)}/alerts${status ? `?status=${status}` : ""}`),
+);
+
+export const getNotificationPreferences = cache((organizationId: string) =>
+  api<NotificationPreferences>(`/api/organizations/${organizationId}/notification-preferences`),
+);
+
 /**
  * O "agora" desta requisição, igual para todos os componentes que o pedirem.
  * Chamar Date.now() direto no componente deixaria cada parte da página com um
  * instante diferente (e o React acusa: renderizar tem que ser previsível).
  * Com cache(), a requisição inteira compartilha UM valor.
+ *
+ * connection(): avisa o Next que este valor só existe NA requisição. Sem ele,
+ * durante a pré-renderização o Next não sabe se o horário deveria ser
+ * "congelado" no build — e acusa erro.
  */
-export const getRequestTime = cache(async () => Date.now());
+export const getRequestTime = cache(async () => {
+  await connection();
+  return Date.now();
+});

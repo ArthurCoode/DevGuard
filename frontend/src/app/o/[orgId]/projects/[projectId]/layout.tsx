@@ -34,8 +34,10 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
       {project.description ? <p className="mt-1 text-sm text-muted">{project.description}</p> : null}
       <ProjectTabs
         tabs={[
-          { href: base, label: "Operações", match: "operations" },
-          { href: `${base}/settings`, label: "Configurações", match: "settings" },
+          { href: base, label: "Operações", segment: null },
+          { href: `${base}/alerts`, label: "Alertas", segment: "alerts" },
+          { href: `${base}/sequences`, label: "Sequências", segment: "sequences" },
+          { href: `${base}/settings`, label: "Configurações", segment: "settings" },
         ]}
       />
     </header>

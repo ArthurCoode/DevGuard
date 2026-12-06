@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/components/ui";
 
 /**
@@ -43,7 +43,10 @@ export function OrganizationSwitcher({
 
 export function NavLinks({ organizationId }: { organizationId: string }) {
   const pathname = usePathname();
-  const items = [{ href: `/o/${organizationId}/projects`, label: "Projetos", icon: FolderKanban }];
+  const items = [
+    { href: `/o/${organizationId}/projects`, label: "Projetos", icon: FolderKanban },
+    { href: `/o/${organizationId}/preferences`, label: "Preferências", icon: SlidersHorizontal },
+  ];
 
   return (
     <ul className="flex flex-col gap-0.5">

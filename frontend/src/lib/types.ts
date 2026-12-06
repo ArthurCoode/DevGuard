@@ -159,3 +159,53 @@ export type EventDetail = {
   metadata: unknown;
   lastDuplicateAt: string | null;
 };
+
+// ------------------------------------------------------------------ Fase 1: sequências e alertas
+
+export type SequenceStep = {
+  position: number;
+  event: string;
+  /** Prazo contado a partir do gatilho (1ª etapa), não da etapa anterior. */
+  withinSeconds: number;
+};
+
+export type Sequence = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  triggerEvent: string;
+  steps: SequenceStep[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AlertRuleType = "OPERATIONS_STALLED" | "FAILURE_SPIKE" | "REJECTED_EVENTS" | "NO_EVENTS";
+
+export type AlertRule = {
+  id: string;
+  name: string;
+  type: AlertRuleType;
+  threshold: number;
+  windowMinutes: number;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Alert = {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  type: AlertRuleType;
+  status: "OPEN" | "RESOLVED";
+  title: string;
+  details: { value?: number; windowMinutes?: number; sampleCorrelationIds?: string[] } | null;
+  openedAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+  occurrenceCount: number;
+};
+
+export type NotificationPreferences = {
+  emailAlerts: boolean;
+};

@@ -42,10 +42,13 @@ src/
 └── app/
     ├── (auth)/                  /login e /register
     ├── auth/expired/            Limpa a sessão quando a API responde 401
+    ├── o/[orgId]/preferences/   Preferências de notificação do usuário
     └── o/[orgId]/projects/
         ├── page.tsx                         Lista de projetos
         └── [projectId]/
             ├── page.tsx                     Operações (filtros na URL, paginação por cursor)
             ├── operations/[operationId]/    Timeline: resumo, sequência esperada, eventos e payloads
+            ├── alerts/                      Alertas abertos, regras e histórico
+            ├── sequences/                   Sequências esperadas (etapas e prazos)
             └── settings/                    Ambientes e chaves de API
 ```
