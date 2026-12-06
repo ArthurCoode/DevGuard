@@ -27,7 +27,7 @@ DevGuard/
 Pré-requisitos: Java 25 e Docker Desktop.
 
 ```bash
-# 1. Sobe o PostgreSQL
+# 1. Sobe o PostgreSQL e o Mailpit (caixa de e-mail de teste em http://localhost:8125)
 docker compose up -d
 
 # 2. Sobe a API (aplica as migrations automaticamente)
@@ -53,6 +53,29 @@ curl -X POST http://localhost:8090/api/ingest/events \
 
 Reenviar o mesmo `eventId` é seguro: o evento é contado como duplicata, nunca gravado duas vezes.
 
+## Alertas
+
+Regras por projeto em `/api/organizations/{org}/projects/{projeto}/alert-rules` (ADMIN cria e edita):
+
+| Tipo | Dispara quando |
+|---|---|
+| `OPERATIONS_STALLED` | ≥ `threshold` operações ficaram paradas na janela |
+| `FAILURE_SPIKE` | ≥ `threshold` eventos com falha na janela |
+| `REJECTED_EVENTS` | ≥ `threshold` eventos rejeitados na janela |
+| `NO_EVENTS` | nenhum evento chegou na janela |
+
+```bash
+curl -X POST http://localhost:8090/api/organizations/{org}/projects/{projeto}/alert-rules \
+  -H "Authorization: Bearer ..." -H "Content-Type: application/json" \
+  -d '{"name":"Vendas paradas","type":"OPERATIONS_STALLED","threshold":1,"windowMinutes":30}'
+```
+
+Um job avalia as regras a cada minuto. Existe no máximo **um alerta aberto por regra**:
+enquanto o problema continua, o mesmo alerta é atualizado; quando some, é resolvido.
+Os membros recebem e-mail só ao **abrir** e ao **resolver** (desativável em
+`PUT /api/organizations/{org}/notification-preferences`). Alertas do projeto:
+`GET .../alerts?status=open`.
+
 ## Testes
 
 ```bash
@@ -72,6 +95,7 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `EventIngestionIntegrationTest` | Ingestão com chave de API, idempotência, rejeições, paginação e isolamento |
 | `OperationIntegrationTest` | Operações por correlationId, eventos fora de ordem, timeline e falhas |
 | `SequenceIntegrationTest` | Sequências esperadas: operações concluídas, atrasadas e paradas |
+| `AlertIntegrationTest` | Regras de alerta: abertura, deduplicação, resolução, preferências de e-mail e isolamento |
 
 ## Roadmap
 

@@ -12,7 +12,11 @@ import org.springframework.context.annotation.Import;
  */
 // Mesmas propriedades da IntegrationTest: assim o Spring reaproveita o MESMO
 // contexto (e o mesmo container) em vez de subir um segundo.
-@SpringBootTest(properties = IntegrationTest.DISABLE_SCHEDULED_JOBS)
+@SpringBootTest(properties = {
+        IntegrationTest.DISABLE_SEQUENCES_JOB,
+        IntegrationTest.DISABLE_ALERTS_JOB,
+        IntegrationTest.DISABLE_ALERT_EMAILS
+})
 @Import(TestcontainersConfiguration.class)
 class BackendApplicationTests {
 

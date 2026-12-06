@@ -26,6 +26,18 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+  # SMTP. Em desenvolvimento aponta para o Mailpit (compose.yaml), que recebe
+  # os e-mails e mostra numa página web em vez de entregar de verdade.
+  # Em produção: host/porta de um provedor (SES, Resend, SendGrid...) e as
+  # credenciais nas variáveis SPRING_MAIL_USERNAME e SPRING_MAIL_PASSWORD.
+  mail:
+    host: ${DEVGUARD_MAIL_HOST:localhost}
+    port: ${DEVGUARD_MAIL_PORT:1125}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
 server:
   # 8080 é a porta mais disputada do mundo Java. Usamos 8090 por padrão
   # e permitimos trocar sem editar arquivo.
@@ -35,6 +47,13 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      # Com o starter de e-mail, o Spring passaria a marcar a API como DOWN
+      # sempre que o SMTP estivesse fora. E-mail é um canal secundário: a API
+      # continua funcionando (o alerta fica registrado), então não deve "cair"
+      # no health check — senão um orquestrador reiniciaria a API à toa.
+      enabled: false
 
 devguard:
   jwt:
@@ -53,3 +72,11 @@ devguard:
     # Job que detecta operações paradas (eventos ausentes) e atrasadas.
     initial-delay-ms: ${DEVGUARD_SEQUENCES_INITIAL_DELAY_MS:10000}
     interval-ms: ${DEVGUARD_SEQUENCES_INTERVAL_MS:30000}
+
+  alerts:
+    # Job que avalia as regras de alerta (abre, mantém e resolve alertas).
+    initial-delay-ms: ${DEVGUARD_ALERTS_INITIAL_DELAY_MS:15000}
+    interval-ms: ${DEVGUARD_ALERTS_INTERVAL_MS:60000}
+    email:
+      enabled: ${DEVGUARD_ALERTS_EMAIL_ENABLED:true}
+      from: ${DEVGUARD_ALERTS_EMAIL_FROM:alertas@devguard.local}

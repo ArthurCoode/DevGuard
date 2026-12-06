@@ -21,5 +21,15 @@ services:
       timeout: 3s
       retries: 10
 
+  # Servidor de e-mail FALSO para desenvolvimento: recebe tudo que a API
+  # envia e mostra numa página web. Nenhum e-mail sai para a internet.
+  # Caixa de entrada: http://localhost:8125
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: devguard-mailpit
+    ports:
+      - "${DEVGUARD_MAIL_PORT:-1125}:1025"     # SMTP (a API envia por aqui)
+      - "${DEVGUARD_MAIL_UI_PORT:-8125}:8025"  # interface web
+
 volumes:
   devguard-pgdata:

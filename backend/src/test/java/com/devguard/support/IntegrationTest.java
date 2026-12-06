@@ -42,17 +42,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * cada teste cria usuários com e-mail único (UUID). Nenhum teste depende
  * de dados de outro, e a ordem de execução não importa.
  *
- * JOBS AGENDADOS: nos testes, o job de sequências só roda quando o teste
- * chama runOnce(). Se ele rodasse sozinho em segundo plano, poderia travar
+ * JOBS AGENDADOS: nos testes, os jobs (sequências e alertas) só rodam quando
+ * o teste chama runOnce(). Se ele rodasse sozinho em segundo plano, poderia travar
  * (SKIP LOCKED) justamente a operação que o teste está conferindo, e o
  * teste falharia "às vezes" — o pior tipo de teste.
  */
-@SpringBootTest(properties = IntegrationTest.DISABLE_SCHEDULED_JOBS)
+@SpringBootTest(properties = {
+        IntegrationTest.DISABLE_SEQUENCES_JOB,
+        IntegrationTest.DISABLE_ALERTS_JOB,
+        IntegrationTest.DISABLE_ALERT_EMAILS
+})
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
-    /** Adia a 1ª execução automática dos jobs para daqui a 1 hora (na prática, nunca durante os testes). */
-    public static final String DISABLE_SCHEDULED_JOBS = "devguard.sequences.initial-delay-ms=3600000";
+    /** Adiam a 1ª execução automática dos jobs para daqui a 1 hora (na prática, nunca durante os testes). */
+    public static final String DISABLE_SEQUENCES_JOB = "devguard.sequences.initial-delay-ms=3600000";
+    public static final String DISABLE_ALERTS_JOB = "devguard.alerts.initial-delay-ms=3600000";
+
+    /** Os testes conferem QUANDO o e-mail seria enviado (eventos), sem servidor SMTP. */
+    public static final String DISABLE_ALERT_EMAILS = "devguard.alerts.email.enabled=false";
 
     protected static final String PASSWORD = "senha-de-teste-123";
 
