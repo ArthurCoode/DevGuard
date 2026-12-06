@@ -106,14 +106,14 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value(nullValue()));
 
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId)
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[*].type").value(containsInAnyOrder(
+                .andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.items[*].type").value(containsInAnyOrder(
                         "VALUE_MISMATCH", "MISSING_IN_RIGHT", "STATUS_MISMATCH")))
-                .andExpect(jsonPath("$[?(@.type == 'VALUE_MISMATCH')].recordKey").value("1"))
-                .andExpect(jsonPath("$[?(@.type == 'VALUE_MISMATCH')].leftValue").value("10,00"))
-                .andExpect(jsonPath("$[?(@.type == 'VALUE_MISMATCH')].rightValue").value("9,00"))
-                .andExpect(jsonPath("$[?(@.type == 'MISSING_IN_RIGHT')].severity").value("HIGH"))
-                .andExpect(jsonPath("$[?(@.type == 'STATUS_MISMATCH')].status").value("NEW"));
+                .andExpect(jsonPath("$.items[?(@.type == 'VALUE_MISMATCH')].recordKey").value("1"))
+                .andExpect(jsonPath("$.items[?(@.type == 'VALUE_MISMATCH')].leftValue").value("10,00"))
+                .andExpect(jsonPath("$.items[?(@.type == 'VALUE_MISMATCH')].rightValue").value("9,00"))
+                .andExpect(jsonPath("$.items[?(@.type == 'MISSING_IN_RIGHT')].severity").value("HIGH"))
+                .andExpect(jsonPath("$.items[?(@.type == 'STATUS_MISMATCH')].status").value("NEW"));
 
         // Histórico: cada divergência nasce com um evento DETECTED.
         assertEquals(3, countEvents(ruleId, "DETECTED"));
@@ -130,8 +130,8 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.newDivergences").value(0));
 
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId)
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[*].occurrenceCount").value(containsInAnyOrder(2, 2, 2)));
+                .andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.items[*].occurrenceCount").value(containsInAnyOrder(2, 2, 2)));
 
         getAs(arthur, runUrl(ruleId) + "s")
                 .andExpect(jsonPath("$", hasSize(2)));
@@ -152,10 +152,10 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.divergences").value(2))
                 .andExpect(jsonPath("$.cleared").value(1));
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId + "&stillPresent=false")
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].recordKey").value("1"))
-                .andExpect(jsonPath("$[0].status").value("NEW"))
-                .andExpect(jsonPath("$[0].clearedAt").exists());
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].recordKey").value("1"))
+                .andExpect(jsonPath("$.items[0].status").value("NEW"))
+                .andExpect(jsonPath("$.items[0].clearedAt").exists());
 
         // Alguém marcou como resolvida (o fluxo pela API chega na etapa 2.4)...
         jdbc.update("UPDATE divergences SET status = 'RESOLVED' WHERE rule_id = ?::uuid AND record_key = '1'", ruleId);
@@ -165,9 +165,9 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.newDivergences").value(0));
 
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId + "&status=NEW&stillPresent=true")
-                .andExpect(jsonPath("$[?(@.recordKey == '1')].rightValue").value("8,00"))
+                .andExpect(jsonPath("$.items[?(@.recordKey == '1')].rightValue").value("8,00"))
                 // Filtro [?()] sempre devolve uma LISTA: [null], não null. Por isso contains(nullValue()).
-                .andExpect(jsonPath("$[?(@.recordKey == '1')].clearedAt").value(contains(nullValue())));
+                .andExpect(jsonPath("$.items[?(@.recordKey == '1')].clearedAt").value(contains(nullValue())));
         assertEquals(1, countEvents(ruleId, "CLEARED"));
         assertEquals(1, countEvents(ruleId, "REAPPEARED"));
     }
@@ -253,7 +253,7 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
 
         // numeric chega como texto "9.00" (via ::text) e o comparador entende os dois formatos.
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId)
-                .andExpect(jsonPath("$[?(@.type == 'VALUE_MISMATCH')].rightValue").value("9.00"));
+                .andExpect(jsonPath("$.items[?(@.type == 'VALUE_MISMATCH')].rightValue").value("9.00"));
     }
 
     @Test
@@ -280,16 +280,16 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
         addMember(arthur.organizationId(), viewer.userId(), Role.VIEWER);
         getAs(viewer, divergencesUrl())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].leftValue").value(nullValue()))
-                .andExpect(jsonPath("$[0].valuesHidden").value(true));
+                .andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.items[0].leftValue").value(nullValue()))
+                .andExpect(jsonPath("$.items[0].valuesHidden").value(true));
         getAs(viewer, runUrl(ruleId) + "s").andExpect(status().isOk());
 
         Account dev = register("Dev");
         addMember(arthur.organizationId(), dev.userId(), Role.DEVELOPER);
         getAs(dev, divergencesUrl() + "?status=NEW")
-                .andExpect(jsonPath("$[?(@.type == 'VALUE_MISMATCH')].leftValue").value("10,00"))
-                .andExpect(jsonPath("$[0].valuesHidden").value(false));
+                .andExpect(jsonPath("$.items[?(@.type == 'VALUE_MISMATCH')].leftValue").value("10,00"))
+                .andExpect(jsonPath("$.items[0].valuesHidden").value(false));
         postAs(dev, runUrl(ruleId), "{}").andExpect(status().isForbidden());
 
         Account intrusa = register("Intrusa");

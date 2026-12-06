@@ -1,23 +1,16 @@
 package com.devguard.integrity.run;
 
 import com.devguard.integrity.rule.IntegrityComparator.Finding;
-import com.devguard.integrity.rule.IntegrityComparator.FindingType;
 import com.devguard.integrity.rule.IntegrityRuleRepository.RuleRow;
 import com.devguard.integrity.run.DivergenceSync.Existing;
 import com.devguard.integrity.run.DivergenceSync.Insert;
 import com.devguard.integrity.run.DivergenceSync.Plan;
 import com.devguard.integrity.run.DivergenceSync.Reappear;
 import com.devguard.integrity.run.DivergenceSync.Refresh;
-import com.devguard.integrity.run.DivergenceSync.Severity;
 import com.devguard.integrity.run.DivergenceSync.Status;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,23 +18,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Divergências e o histórico delas. Aplica no banco o plano do DivergenceSync.
+ * Lado "máquina" das divergências: aplica no banco o plano do DivergenceSync.
+ * O lado "gente" (status, responsável, comentários) fica em integrity.divergence.
  *
  * Tudo em batchUpdate: uma execução pode ter milhares de achados, e mandar um
  * UPDATE por vez seria milhares de idas e voltas ao banco.
  */
 @Repository
 public class DivergenceRepository {
-
-    public record DivergenceRow(UUID id, UUID ruleId, String ruleName, FindingType type, Severity severity,
-                                String recordKey, String field, String leftValue, String rightValue, String message,
-                                Status status, UUID assigneeUserId, boolean stillPresent, Instant firstSeenAt,
-                                Instant lastSeenAt, Instant clearedAt, int occurrenceCount) {
-    }
-
-    /** Filtros da listagem (null = sem filtro). */
-    public record Filter(UUID ruleId, Status status, Boolean stillPresent) {
-    }
 
     private final JdbcTemplate jdbc;
 
@@ -109,7 +93,7 @@ public class DivergenceRepository {
         for (Reappear r : reappeared) {
             Finding f = r.finding();
             rows.add(new Object[]{cut(f.leftValue(), 2000), cut(f.rightValue(), 2000), cut(f.message(), 1000), runId,
-                    r.reopen(), r.id()});
+                    r.reopen(), r.reopen(), r.reopen(), r.reopen(), r.id()});
             events.add(new Object[]{r.id(), "REAPPEARED", r.previousStatus().name(),
                     r.reopen() ? Status.NEW.name() : r.previousStatus().name()});
         }
@@ -117,7 +101,11 @@ public class DivergenceRepository {
                 UPDATE divergences
                 SET left_value = ?, right_value = ?, message = ?, last_run_id = ?, last_seen_at = now(),
                     occurrence_count = occurrence_count + 1, still_present = TRUE, cleared_at = NULL,
-                    status = CASE WHEN ? THEN 'NEW' ELSE status END, updated_at = now()
+                    status = CASE WHEN ? THEN 'NEW' ELSE status END,
+                    resolution_note = CASE WHEN ? THEN NULL ELSE resolution_note END,
+                    resolved_at = CASE WHEN ? THEN NULL ELSE resolved_at END,
+                    resolved_by_user_id = CASE WHEN ? THEN NULL ELSE resolved_by_user_id END,
+                    updated_at = now()
                 WHERE id = ?
                 """, rows);
         insertEvents(events);
@@ -140,59 +128,6 @@ public class DivergenceRepository {
                 INSERT INTO divergence_events (divergence_id, action, from_status, to_status)
                 VALUES (?, ?, ?, ?)
                 """, events);
-    }
-
-    // ----------------------------------------------------------------- leitura
-
-    public List<DivergenceRow> list(UUID organizationId, UUID projectId, Filter filter, int limit) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT d.*, r.name AS rule_name
-                FROM divergences d
-                JOIN integrity_rules r ON r.id = d.rule_id
-                WHERE d.organization_id = ? AND d.project_id = ?
-                """);
-        List<Object> args = new ArrayList<>(List.of(organizationId, projectId));
-        if (filter.ruleId() != null) {
-            sql.append(" AND d.rule_id = ?");
-            args.add(filter.ruleId());
-        }
-        if (filter.status() != null) {
-            sql.append(" AND d.status = ?");
-            args.add(filter.status().name());
-        }
-        if (filter.stillPresent() != null) {
-            sql.append(" AND d.still_present = ?");
-            args.add(filter.stillPresent());
-        }
-        sql.append(" ORDER BY d.last_seen_at DESC, d.id DESC LIMIT ?");
-        args.add(limit);
-        return jdbc.query(sql.toString(), mapper(), args.toArray());
-    }
-
-    private static RowMapper<DivergenceRow> mapper() {
-        return (rs, i) -> new DivergenceRow(
-                rs.getObject("id", UUID.class),
-                rs.getObject("rule_id", UUID.class),
-                rs.getString("rule_name"),
-                FindingType.valueOf(rs.getString("type")),
-                Severity.valueOf(rs.getString("severity")),
-                rs.getString("record_key"),
-                rs.getString("field"),
-                rs.getString("left_value"),
-                rs.getString("right_value"),
-                rs.getString("message"),
-                Status.valueOf(rs.getString("status")),
-                rs.getObject("assignee_user_id", UUID.class),
-                rs.getBoolean("still_present"),
-                instant(rs, "first_seen_at"),
-                instant(rs, "last_seen_at"),
-                instant(rs, "cleared_at"),
-                rs.getInt("occurrence_count"));
-    }
-
-    private static Instant instant(ResultSet rs, String column) throws SQLException {
-        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
-        return value == null ? null : value.toInstant();
     }
 
     /** As colunas têm limite: um valor gigante numa célula não pode derrubar a execução inteira. */

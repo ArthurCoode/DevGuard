@@ -1,7 +1,5 @@
 package com.devguard.integrity.run;
 
-import com.devguard.integrity.run.DivergenceSync.Status;
-import com.devguard.integrity.run.IntegrityRunDtos.DivergenceView;
 import com.devguard.integrity.run.IntegrityRunDtos.RunView;
 import com.devguard.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,17 +37,5 @@ public class IntegrityRunController {
                               @PathVariable UUID projectId, @PathVariable UUID ruleId,
                               @RequestParam(required = false) Integer limit) {
         return service.runs(organizationId, CurrentUser.id(jwt), projectId, ruleId, limit);
-    }
-
-    /** Ex.: GET .../divergences?status=NEW&stillPresent=true&ruleId=... */
-    @GetMapping("/divergences")
-    public List<DivergenceView> divergences(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
-                                            @PathVariable UUID projectId,
-                                            @RequestParam(required = false) UUID ruleId,
-                                            @RequestParam(required = false) Status status,
-                                            @RequestParam(required = false) Boolean stillPresent,
-                                            @RequestParam(required = false) Integer limit) {
-        return service.divergences(organizationId, CurrentUser.id(jwt), projectId, ruleId, status, stillPresent,
-                limit);
     }
 }

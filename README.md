@@ -105,6 +105,7 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `DataSourceIntegrationTest` | Fontes de dados: PostgreSQL com senha cifrada e teste de conexão, CSV com prévia, permissões |
 | `IntegrityRuleIntegrationTest` | Regras de integridade: validação de fontes, tabelas e colunas, agenda, fonte em uso protegida |
 | `IntegrityRunIntegrationTest` | Motor de verificação: CSV x CSV e CSV x PostgreSQL real, deduplicação, divergência que some e reaparece, execução única por regra, job agendado, valores ocultos para VIEWER |
+| `DivergenceIntegrationTest` | Gestão de divergências: status com justificativa, reabertura automática, responsável, gravidade, comentários, histórico, filtros, cursor e resumo |
 | `AlertIntegrationTest` | Regras de alerta: abertura, deduplicação, resolução, preferências de e-mail e isolamento |
 
 ## Roadmap
@@ -112,6 +113,6 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 - [x] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
 - [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
 - [x] **Frontend do Event Intelligence:** login, projetos, chaves de API, operações, timeline, sequências, alertas e preferências
-- [ ] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) ✅ · regras de comparação ✅ · motor de verificação ✅ · gestão de divergências · telas
+- [ ] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) ✅ · regras de comparação ✅ · motor de verificação ✅ · gestão de divergências ✅ · telas
 - [ ] **Fase 3 — Unified Intelligence:** incidentes e diagnóstico assistido por IA
 - [ ] **Fase 4 — Architecture Intelligence:** análise de Pull Requests e risco de alterações
