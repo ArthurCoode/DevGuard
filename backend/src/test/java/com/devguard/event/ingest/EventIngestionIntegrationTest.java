@@ -5,8 +5,6 @@ import com.devguard.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -17,7 +15,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -203,20 +200,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
     }
 
     // ------------------------------------------------------------ utilidades
-
-    private String createApiKey(Account account, String url) throws Exception {
-        String response = body(postAs(account, url + "/api-keys", json("name", "backend"))
-                .andExpect(status().isCreated()));
-        return JsonPath.read(response, "$.key");
-    }
-
-    private ResultActions ingest(String key, String body) throws Exception {
-        var request = post("/api/ingest/events").contentType(MediaType.APPLICATION_JSON).content(body);
-        if (key != null) {
-            request.header("X-API-Key", key);
-        }
-        return mvc.perform(request);
-    }
 
     private static String event(String eventId, String name, String environment) {
         return """

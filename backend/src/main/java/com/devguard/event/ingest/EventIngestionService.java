@@ -7,6 +7,7 @@ import com.devguard.event.ingest.IngestExceptions.InvalidApiKeyException;
 import com.devguard.event.ingest.IngestExceptions.PayloadTooLargeException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,9 +29,11 @@ import java.util.stream.Collectors;
  * Regra prática: JPA para telas e regras de negócio ricas; SQL direto para
  * caminhos de alto volume e consultas que o ORM expressaria mal.
  *
- * POR QUE NÃO É @Transactional? Cada comando aqui é atômico sozinho, e a
- * rejeição precisa ficar gravada MESMO lançando exceção logo depois. Sem
- * transação envolvendo o método, cada comando é confirmado na hora.
+ * POR QUE NÃO É @Transactional NO MÉTODO TODO? A rejeição precisa ficar
+ * gravada MESMO lançando exceção logo depois; uma transação em volta de tudo
+ * a desfaria. Por isso a transação é PROGRAMÁTICA (TransactionTemplate) e
+ * envolve só o trecho que precisa dela: gravar o evento + atualizar a
+ * operação. Os dois acontecem juntos ou nenhum acontece.
  */
 @Service
 public class EventIngestionService {
@@ -66,6 +69,33 @@ public class EventIngestionService {
             RETURNING id, (xmax = 0) AS inserted
             """;
 
+    /**
+     * Mantém o resumo da operação (tabela operations) a cada evento NOVO.
+     *
+     * EVENTOS CHEGAM FORA DE ORDEM. Em sistemas distribuídos, o evento que
+     * aconteceu às 10:00:05 pode chegar depois do que aconteceu às 10:00:07
+     * (fila atrasada, retry, rede). Por isso:
+     *  - first_event_at usa LEAST e last_event_at usa GREATEST;
+     *  - o "último evento" só é trocado se o novo for de fato mais recente.
+     * "EXCLUDED" é a linha que TERIA sido inserida — ou seja, os dados do evento novo.
+     */
+    private static final String UPSERT_OPERATION_SQL = """
+            INSERT INTO operations (organization_id, project_id, environment_id, correlation_id,
+                                    first_event_at, last_event_at, event_count, failure_count,
+                                    last_event_name, last_event_source)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+            ON CONFLICT (project_id, correlation_id) DO UPDATE SET
+                first_event_at    = LEAST(operations.first_event_at, EXCLUDED.first_event_at),
+                last_event_at     = GREATEST(operations.last_event_at, EXCLUDED.last_event_at),
+                event_count       = operations.event_count + 1,
+                failure_count     = operations.failure_count + EXCLUDED.failure_count,
+                last_event_name   = CASE WHEN EXCLUDED.last_event_at >= operations.last_event_at
+                                         THEN EXCLUDED.last_event_name ELSE operations.last_event_name END,
+                last_event_source = CASE WHEN EXCLUDED.last_event_at >= operations.last_event_at
+                                         THEN EXCLUDED.last_event_source ELSE operations.last_event_source END,
+                updated_at        = now()
+            """;
+
     private static final String INSERT_REJECTION_SQL = """
             INSERT INTO rejected_events (organization_id, project_id, api_key_id, reason, errors, raw_body, ip_address)
             VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
@@ -87,11 +117,14 @@ public class EventIngestionService {
     private final ApiKeyService apiKeyService;
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transaction;
 
-    public EventIngestionService(ApiKeyService apiKeyService, JdbcTemplate jdbc, ObjectMapper objectMapper) {
+    public EventIngestionService(ApiKeyService apiKeyService, JdbcTemplate jdbc, ObjectMapper objectMapper,
+                                 TransactionTemplate transaction) {
         this.apiKeyService = apiKeyService;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
+        this.transaction = transaction;
     }
 
     public record IngestResult(UUID id, String eventId, boolean duplicate) {
@@ -133,17 +166,37 @@ public class EventIngestionService {
             throw reject(key, "Evento inválido", errors, rawBody, ipAddress);
         }
 
-        // 5. Grava (ou conta como duplicata).
+        // 5. Grava o evento (ou conta como duplicata) e atualiza a operação, juntos.
         EventStatus status = EventStatus.parse(event.status()).orElseThrow();
+        UUID environmentId = environments.get(event.environment());
+        String correlationId = blankToNull(event.correlationId());
+
+        return transaction.execute(tx -> {
+            IngestResult result = insertEvent(key, event, status, environmentId, correlationId);
+            // Duplicatas NÃO contam de novo na operação (spec 6.5: não contabilizar
+            // reenvios como operações/etapas novas).
+            if (!result.duplicate() && correlationId != null) {
+                jdbc.update(UPSERT_OPERATION_SQL,
+                        key.getOrganizationId(), key.getProjectId(), environmentId, correlationId,
+                        Timestamp.from(event.occurredAt()), Timestamp.from(event.occurredAt()),
+                        status == EventStatus.FAILURE ? 1 : 0,
+                        event.name(), event.source());
+            }
+            return result;
+        });
+    }
+
+    private IngestResult insertEvent(ApiKey key, IngestEventRequest event, EventStatus status,
+                                     UUID environmentId, String correlationId) {
         return jdbc.queryForObject(INSERT_EVENT_SQL,
                 (rs, row) -> new IngestResult(rs.getObject("id", UUID.class), event.eventId(), !rs.getBoolean("inserted")),
                 key.getOrganizationId(),
                 key.getProjectId(),
-                environments.get(event.environment()),
+                environmentId,
                 event.eventId(),
                 event.name(),
                 event.source(),
-                blankToNull(event.correlationId()),
+                correlationId,
                 status.name(),
                 blankToNull(event.errorMessage()),
                 // O driver do PostgreSQL não aceita Instant direto em setObject;

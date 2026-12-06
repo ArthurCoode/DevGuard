@@ -115,6 +115,26 @@ public abstract class IntegrationTest {
         return UUID.fromString(JsonPath.read(response, "$.id"));
     }
 
+    // ------------------------------------------------------- eventos (Fase 1)
+
+    /** Cria uma chave de API para o projeto em {@code projectUrl} e devolve a chave completa. */
+    protected String createApiKey(Account account, String projectUrl) throws Exception {
+        String response = body(postAs(account, projectUrl + "/api-keys", json("name", "backend"))
+                .andExpect(status().isCreated()));
+        return JsonPath.read(response, "$.key");
+    }
+
+    /** Envia um evento como um sistema externo faria: chave no header, sem JWT. */
+    protected ResultActions ingest(String apiKey, String jsonBody) throws Exception {
+        MockHttpServletRequestBuilder request = post("/api/ingest/events")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonBody);
+        if (apiKey != null) {
+            request.header("X-API-Key", apiKey);
+        }
+        return mvc.perform(request);
+    }
+
     // ------------------------------------------------------- requisições HTTP
 
     protected ResultActions getAs(Account account, String url) throws Exception {
