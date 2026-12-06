@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(properties = {
         IntegrationTest.DISABLE_SEQUENCES_JOB,
         IntegrationTest.DISABLE_ALERTS_JOB,
-        IntegrationTest.DISABLE_ALERT_EMAILS
+        IntegrationTest.DISABLE_ALERT_EMAILS,
+        IntegrationTest.ALLOW_LOCAL_DATA_SOURCES
 })
 @Import(TestcontainersConfiguration.class)
 class BackendApplicationTests {

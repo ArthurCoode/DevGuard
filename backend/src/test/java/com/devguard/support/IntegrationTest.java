@@ -50,7 +50,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         IntegrationTest.DISABLE_SEQUENCES_JOB,
         IntegrationTest.DISABLE_ALERTS_JOB,
-        IntegrationTest.DISABLE_ALERT_EMAILS
+        IntegrationTest.DISABLE_ALERT_EMAILS,
+        IntegrationTest.ALLOW_LOCAL_DATA_SOURCES
 })
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
@@ -61,6 +62,9 @@ public abstract class IntegrationTest {
 
     /** Os testes conferem QUANDO o e-mail seria enviado (eventos), sem servidor SMTP. */
     public static final String DISABLE_ALERT_EMAILS = "devguard.alerts.email.enabled=false";
+
+    /** O "banco do cliente" nos testes é o PostgreSQL do Testcontainers, que roda em localhost. */
+    public static final String ALLOW_LOCAL_DATA_SOURCES = "devguard.data-sources.allow-private-networks=true";
 
     protected static final String PASSWORD = "senha-de-teste-123";
 

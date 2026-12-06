@@ -8,11 +8,13 @@ import com.devguard.auth.AuthExceptions.TooManyLoginAttemptsException;
 import com.devguard.event.ingest.IngestExceptions.EventRejectedException;
 import com.devguard.event.ingest.IngestExceptions.InvalidApiKeyException;
 import com.devguard.event.ingest.IngestExceptions.PayloadTooLargeException;
+import com.devguard.integrity.source.CsvParser.CsvException;
 import com.devguard.shared.web.ApiExceptions.BadRequestException;
 import com.devguard.shared.web.ApiExceptions.ConflictException;
 import com.devguard.shared.web.ApiExceptions.ForbiddenException;
 import com.devguard.shared.web.ApiExceptions.NotFoundException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -129,6 +131,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PayloadTooLargeException.class)
     public ProblemDetail handlePayloadTooLarge(PayloadTooLargeException ex) {
         return problem(HttpStatus.CONTENT_TOO_LARGE, "Evento grande demais", ex.getMessage());
+    }
+
+    // ------------------------------------------------------ data integrity
+
+    @ExceptionHandler(CsvException.class)
+    public ProblemDetail handleCsv(CsvException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "CSV inválido", ex.getMessage());
+    }
+
+    /** Arquivo acima de spring.servlet.multipart.max-file-size. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "Arquivo grande demais", "O arquivo passa do limite de 10 MB.");
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

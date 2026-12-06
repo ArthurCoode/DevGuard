@@ -102,6 +102,7 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `EventIngestionIntegrationTest` | Ingestão com chave de API, idempotência, rejeições, paginação e isolamento |
 | `OperationIntegrationTest` | Operações por correlationId, eventos fora de ordem, timeline e falhas |
 | `SequenceIntegrationTest` | Sequências esperadas: operações concluídas, atrasadas e paradas |
+| `DataSourceIntegrationTest` | Fontes de dados: PostgreSQL com senha cifrada e teste de conexão, CSV com prévia, permissões |
 | `AlertIntegrationTest` | Regras de alerta: abertura, deduplicação, resolução, preferências de e-mail e isolamento |
 
 ## Roadmap
@@ -109,6 +110,6 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 - [x] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
 - [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
 - [x] **Frontend do Event Intelligence:** login, projetos, chaves de API, operações, timeline, sequências, alertas e preferências
-- [ ] **Fase 2 — Data Integrity:** conexões, regras de comparação, divergências
+- [ ] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) ✅ · regras de comparação · verificações · divergências
 - [ ] **Fase 3 — Unified Intelligence:** incidentes e diagnóstico assistido por IA
 - [ ] **Fase 4 — Architecture Intelligence:** análise de Pull Requests e risco de alterações
