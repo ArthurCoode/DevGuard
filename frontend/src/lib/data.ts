@@ -1,0 +1,52 @@
+import "server-only";
+
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { ApiError, api } from "./api";
+import type { ApiKey, Me, OrganizationMembership, Project } from "./types";
+
+/**
+ * DATA ACCESS LAYER: todas as leituras da API num lugar só.
+ * As páginas não montam URL nem tratam status HTTP; chamam getProjects(...).
+ *
+ * cache() do React: dentro de UMA mesma requisição, chamadas repetidas com
+ * os mesmos argumentos reaproveitam o resultado. O layout e a página podem
+ * pedir getMe() sem gerar duas idas à API. (Não é cache entre usuários nem
+ * entre requisições: acabou a requisição, acabou o cache.)
+ */
+
+export const getMe = cache(() => api<Me>("/api/me"));
+
+/** A organização da URL, se o usuário for membro. Senão, 404 (não revelamos que ela existe). */
+export const getMembership = cache(async (organizationId: string): Promise<OrganizationMembership> => {
+  const me = await getMe();
+  const membership = me.organizations.find((organization) => organization.id === organizationId);
+  if (!membership) {
+    notFound();
+  }
+  return membership;
+});
+
+export const getProjects = cache((organizationId: string) =>
+  api<Project[]>(`/api/organizations/${organizationId}/projects`),
+);
+
+export const getProject = cache((organizationId: string, projectId: string) =>
+  notFoundOn404(api<Project>(`/api/organizations/${organizationId}/projects/${projectId}`)),
+);
+
+export const getApiKeys = cache((organizationId: string, projectId: string) =>
+  api<ApiKey[]>(`/api/organizations/${organizationId}/projects/${projectId}/api-keys`),
+);
+
+/** 404 da API vira a página "não encontrado" do Next (e não um erro genérico). */
+async function notFoundOn404<T>(promise: Promise<T>): Promise<T> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
+      notFound();
+    }
+    throw error;
+  }
+}

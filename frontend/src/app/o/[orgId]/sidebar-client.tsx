@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { FolderKanban } from "lucide-react";
+import { cn } from "@/components/ui";
+
+/**
+ * Partes interativas da barra lateral. Precisam do navegador:
+ *  - saber a URL atual (usePathname) para destacar o item ativo;
+ *  - trocar de organização ao escolher no <select>.
+ * Recebem os dados prontos do Server Component pai, por props.
+ */
+
+export function OrganizationSwitcher({
+  currentId,
+  organizations,
+}: {
+  currentId: string;
+  organizations: Array<{ id: string; name: string }>;
+}) {
+  const router = useRouter();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor="organization" className="px-2 text-xs font-medium uppercase tracking-wide text-faint">
+        Organização
+      </label>
+      <select
+        id="organization"
+        value={currentId}
+        onChange={(event) => router.push(`/o/${event.target.value}/projects`)}
+        className="h-9 rounded-md border border-line-strong bg-canvas px-2 text-sm text-ink outline-none focus:border-accent"
+      >
+        {organizations.map((organization) => (
+          <option key={organization.id} value={organization.id}>
+            {organization.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function NavLinks({ organizationId }: { organizationId: string }) {
+  const pathname = usePathname();
+  const items = [{ href: `/o/${organizationId}/projects`, label: "Projetos", icon: FolderKanban }];
+
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                active ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
+              )}
+            >
+              <Icon className={cn("h-4 w-4", active && "text-accent")} />
+              {label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -10,7 +10,7 @@ Plataforma de inteligência de confiabilidade de software que relaciona **altera
 |---|---|
 | Backend | Java 25, Spring Boot 4, Spring Security, Spring Data JPA |
 | Banco | PostgreSQL 17, migrations com Flyway |
-| Frontend | Next.js *(em breve)* |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | Infra local | Docker Compose |
 
 ## Estrutura
@@ -37,7 +37,14 @@ cd backend
 # 3. Confere se está no ar (portas configuráveis: DEVGUARD_DB_PORT=5442, DEVGUARD_API_PORT=8090)
 curl http://localhost:8090/actuator/health
 # {"status":"UP"}
+
+# 4. Em outro terminal, sobe o frontend (http://localhost:3090)
+cd frontend
+npm install
+npm run dev
 ```
+
+Detalhes da arquitetura do frontend (BFF, cookies httpOnly, renovação de sessão) em [`frontend/README.md`](frontend/README.md).
 
 ## Enviando eventos
 
@@ -100,7 +107,8 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 ## Roadmap
 
 - [x] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
-- [ ] **Fase 1 — Event Intelligence:** ingestão, correlação, timeline, detecção de eventos ausentes e duplicados
+- [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
+- [ ] **Frontend:** login, projetos e chaves de API ✅ · operações e timeline · sequências e alertas
 - [ ] **Fase 2 — Data Integrity:** conexões, regras de comparação, divergências
 - [ ] **Fase 3 — Unified Intelligence:** incidentes e diagnóstico assistido por IA
 - [ ] **Fase 4 — Architecture Intelligence:** análise de Pull Requests e risco de alterações
