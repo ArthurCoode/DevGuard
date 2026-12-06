@@ -22,6 +22,7 @@ import com.devguard.shared.security.SecretCipher;
 import com.devguard.shared.web.ApiExceptions.BadRequestException;
 import com.devguard.shared.web.ApiExceptions.ConflictException;
 import com.devguard.shared.web.ApiExceptions.NotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -191,7 +192,13 @@ public class DataSourceService {
     public void delete(UUID organizationId, UUID userId, UUID projectId, UUID sourceId, String ipAddress) {
         access.require(organizationId, userId, Role.ADMIN);
         SourceRow row = find(organizationId, projectId, sourceId);
-        repository.delete(sourceId, organizationId); // csv_rows vão junto (ON DELETE CASCADE)
+        try {
+            repository.delete(sourceId, organizationId); // csv_rows vão junto (ON DELETE CASCADE)
+        } catch (DataIntegrityViolationException e) {
+            // FK com ON DELETE RESTRICT (V9): a fonte é usada por regras de integridade.
+            throw new ConflictException("Esta fonte é usada por regras de integridade. "
+                    + "Remova ou altere essas regras antes de apagá-la.");
+        }
         audit(organizationId, userId, "data_source.deleted", row, ipAddress, Map.of());
     }
 
