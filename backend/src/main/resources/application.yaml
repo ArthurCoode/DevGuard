@@ -93,6 +93,12 @@ devguard:
     # (ex.: gerada com: openssl rand -base64 32). Perder a chave = perder as senhas salvas.
     encryption-key: ${DEVGUARD_SECRETS_KEY:MVOuxCCZQaW/OzMZQay8XG/dVGGMAntVxpQN3ke3JmI=}
 
+  integrity:
+    # Job que executa as regras de integridade vencidas (cada regra tem a sua
+    # frequência; este intervalo é só de quanto em quanto tempo o job "olha").
+    initial-delay-ms: ${DEVGUARD_INTEGRITY_INITIAL_DELAY_MS:20000}
+    interval-ms: ${DEVGUARD_INTEGRITY_INTERVAL_MS:60000}
+
   data-sources:
     # Bloqueia conexões em localhost/redes internas (proteção contra SSRF).
     # Para testar com um banco na SUA máquina: DEVGUARD_ALLOW_PRIVATE_NETWORKS=true

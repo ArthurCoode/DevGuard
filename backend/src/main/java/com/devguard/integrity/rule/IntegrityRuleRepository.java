@@ -57,6 +57,11 @@ public class IntegrityRuleRepository {
                 mapper(), organizationId, projectId, id).stream().findFirst();
     }
 
+    /** Sem filtro de organização: uso interno do motor de verificação (o job não tem "usuário logado"). */
+    public Optional<RuleRow> findById(UUID id) {
+        return jdbc.query(SELECT + " WHERE r.id = ?", mapper(), id).stream().findFirst();
+    }
+
     /** RETURNING id: o banco gera o UUID e devolve na mesma ida. */
     public UUID insert(UUID organizationId, UUID projectId, RuleData data, UUID createdBy) {
         return jdbc.queryForObject("""

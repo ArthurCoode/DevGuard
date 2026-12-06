@@ -138,7 +138,9 @@ public final class IntegrityComparator {
         String name = side == Side.LEFT ? "A" : "B";
         byKey.forEach((key, rows) -> {
             if (rows.size() > 1) {
-                collector.add(new Finding(FindingType.DUPLICATE, key, null, null, null,
+                // field = a fonte: duplicado em A e em B são DOIS problemas distintos
+                // (e precisam de "impressões digitais" diferentes).
+                collector.add(new Finding(FindingType.DUPLICATE, key, "fonte " + name, String.valueOf(rows.size()), null,
                         "Identificador " + key + " aparece " + rows.size() + " vezes na fonte " + name + "."));
             }
         });
