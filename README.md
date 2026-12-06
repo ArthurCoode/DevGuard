@@ -71,6 +71,7 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `MemberManagementIntegrationTest` | Convites, mudança de papel, remoção e proteção do último OWNER |
 | `EventIngestionIntegrationTest` | Ingestão com chave de API, idempotência, rejeições, paginação e isolamento |
 | `OperationIntegrationTest` | Operações por correlationId, eventos fora de ordem, timeline e falhas |
+| `SequenceIntegrationTest` | Sequências esperadas: operações concluídas, atrasadas e paradas |
 
 ## Roadmap
 

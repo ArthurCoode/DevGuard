@@ -24,6 +24,8 @@ import java.util.UUID;
  * na URL: correlationIds vêm dos sistemas do cliente e podem conter "/", "?"
  * ou espaços, que quebrariam a rota. Para achar uma operação pelo
  * correlationId, use o filtro da listagem: /operations?correlationId=order-48213
+ *
+ * Operações paradas (eventos ausentes): /operations?sequenceStatus=STALLED
  */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/operations")
@@ -40,6 +42,7 @@ public class OperationController {
                                        @PathVariable UUID organizationId,
                                        @PathVariable UUID projectId,
                                        @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String sequenceStatus,
                                        @RequestParam(required = false) String environment,
                                        @RequestParam(required = false) String correlationId,
                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
@@ -47,7 +50,7 @@ public class OperationController {
                                        @RequestParam(required = false) String cursor,
                                        @RequestParam(required = false) Integer limit) {
         return queryService.list(organizationId, CurrentUser.id(jwt), projectId,
-                new OperationFilter(status, environment, correlationId, from, to, cursor, limit));
+                new OperationFilter(status, sequenceStatus, environment, correlationId, from, to, cursor, limit));
     }
 
     @GetMapping("/{operationId}")

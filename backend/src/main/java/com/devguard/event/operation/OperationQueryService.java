@@ -3,9 +3,12 @@ package com.devguard.event.operation;
 import com.devguard.event.operation.OperationViews.OperationDetail;
 import com.devguard.event.operation.OperationViews.OperationFilter;
 import com.devguard.event.operation.OperationViews.OperationSummary;
+import com.devguard.event.operation.OperationViews.SequenceProgress;
 import com.devguard.event.operation.TimelineBuilder.RawEvent;
 import com.devguard.event.query.EventCursor;
 import com.devguard.event.query.EventViews.Page;
+import com.devguard.event.sequence.SequenceEvaluator;
+import com.devguard.event.sequence.SequenceEvaluator.ExpectedStep;
 import com.devguard.organization.OrganizationAccess;
 import com.devguard.organization.Role;
 import com.devguard.project.ProjectRepository;
@@ -21,8 +24,11 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -38,11 +44,15 @@ public class OperationQueryService {
     /** Uma timeline com milhares de etapas não cabe numa tela nem numa resposta razoável. */
     static final int MAX_TIMELINE_EVENTS = 500;
 
+    private static final Set<String> SEQUENCE_STATUSES = Set.of("IN_PROGRESS", "COMPLETED", "COMPLETED_LATE", "STALLED");
+
     private static final String SUMMARY_SQL = """
             SELECT o.id, o.correlation_id, env.slug AS environment, o.first_event_at, o.last_event_at,
-                   o.event_count, o.failure_count, o.last_event_name, o.last_event_source
+                   o.event_count, o.failure_count, o.last_event_name, o.last_event_source,
+                   o.sequence_id, s.name AS sequence_name, o.sequence_status, o.missing_step
             FROM operations o
             JOIN environments env ON env.id = o.environment_id
+            LEFT JOIN sequences s ON s.id = o.sequence_id
             WHERE o.organization_id = :organizationId AND o.project_id = :projectId
             """;
 
@@ -74,6 +84,14 @@ public class OperationQueryService {
                 case "ok" -> sql.append(" AND o.failure_count = 0");
                 default -> throw new BadRequestException("status: use 'ok' ou 'failed'.");
             }
+        }
+        if (filter.sequenceStatus() != null && !filter.sequenceStatus().isBlank()) {
+            String sequenceStatus = filter.sequenceStatus().trim().toUpperCase(Locale.ROOT);
+            if (!SEQUENCE_STATUSES.contains(sequenceStatus)) {
+                throw new BadRequestException("sequenceStatus: use " + SEQUENCE_STATUSES + ".");
+            }
+            sql.append(" AND o.sequence_status = :sequenceStatus");
+            params.addValue("sequenceStatus", sequenceStatus);
         }
         if (filter.environment() != null && !filter.environment().isBlank()) {
             sql.append(" AND env.slug = :environment");
@@ -146,9 +164,41 @@ public class OperationQueryService {
 
         boolean truncated = events.size() > MAX_TIMELINE_EVENTS;
         List<RawEvent> shown = truncated ? events.subList(0, MAX_TIMELINE_EVENTS) : events;
+        Instant now = Instant.now();
 
         return new OperationDetail(operation.id(), operation.correlationId(), operation.environment(),
-                TimelineBuilder.build(shown, Instant.now()), truncated);
+                TimelineBuilder.build(shown, now), sequenceProgress(operation, events, now), truncated);
+    }
+
+    /**
+     * Na tela de detalhe, o progresso é calculado NA HORA com o mesmo
+     * SequenceEvaluator do job. Assim quem olha a timeline nunca vê um status
+     * de até 30 s atrás. A listagem usa o valor gravado pelo job, que é o que
+     * permite filtrar e paginar por status sem recalcular tudo.
+     */
+    private SequenceProgress sequenceProgress(OperationSummary operation, List<RawEvent> events, Instant now) {
+        if (operation.sequenceId() == null) {
+            return null;
+        }
+        List<ExpectedStep> steps = jdbc.query("""
+                SELECT position, event_name, max_delay_seconds FROM sequence_steps
+                WHERE sequence_id = :sequenceId ORDER BY position
+                """, new MapSqlParameterSource("sequenceId", operation.sequenceId()),
+                (rs, i) -> new ExpectedStep(rs.getInt("position"), rs.getString("event_name"),
+                        rs.getInt("max_delay_seconds")));
+        if (steps.isEmpty()) {
+            return null;
+        }
+
+        Map<String, Instant> firstOccurrences = new HashMap<>();
+        for (RawEvent event : events) {
+            firstOccurrences.merge(event.name(), event.occurredAt(), (a, b) -> a.isBefore(b) ? a : b);
+        }
+        if (!firstOccurrences.containsKey(steps.getFirst().eventName())) {
+            return null; // a sequência mudou e a operação ainda não foi reavaliada pelo job
+        }
+        return new SequenceProgress(operation.sequenceId(), operation.sequenceName(),
+                SequenceEvaluator.evaluate(steps, firstOccurrences, now));
     }
 
     private static OperationSummary mapSummary(ResultSet rs) throws SQLException {
@@ -166,7 +216,11 @@ public class OperationQueryService {
                 rs.getInt("event_count"),
                 failures,
                 rs.getString("last_event_name"),
-                rs.getString("last_event_source"));
+                rs.getString("last_event_source"),
+                rs.getObject("sequence_id", UUID.class),
+                rs.getString("sequence_name"),
+                rs.getString("sequence_status"),
+                rs.getString("missing_step"));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

@@ -48,3 +48,8 @@ devguard:
   session:
     # Por quanto tempo um login dura sem precisar digitar a senha de novo.
     refresh-token-ttl: ${DEVGUARD_REFRESH_TTL:30d}
+
+  sequences:
+    # Job que detecta operações paradas (eventos ausentes) e atrasadas.
+    initial-delay-ms: ${DEVGUARD_SEQUENCES_INITIAL_DELAY_MS:10000}
+    interval-ms: ${DEVGUARD_SEQUENCES_INTERVAL_MS:30000}

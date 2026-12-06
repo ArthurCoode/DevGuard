@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -40,10 +41,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * ISOLAMENTO ENTRE TESTES: o banco é compartilhado por toda a suíte, então
  * cada teste cria usuários com e-mail único (UUID). Nenhum teste depende
  * de dados de outro, e a ordem de execução não importa.
+ *
+ * JOBS AGENDADOS: nos testes, o job de sequências só roda quando o teste
+ * chama runOnce(). Se ele rodasse sozinho em segundo plano, poderia travar
+ * (SKIP LOCKED) justamente a operação que o teste está conferindo, e o
+ * teste falharia "às vezes" — o pior tipo de teste.
  */
-@SpringBootTest
+@SpringBootTest(properties = IntegrationTest.DISABLE_SCHEDULED_JOBS)
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
+
+    /** Adia a 1ª execução automática dos jobs para daqui a 1 hora (na prática, nunca durante os testes). */
+    public static final String DISABLE_SCHEDULED_JOBS = "devguard.sequences.initial-delay-ms=3600000";
 
     protected static final String PASSWORD = "senha-de-teste-123";
 
@@ -149,6 +158,12 @@ public abstract class IntegrationTest {
 
     protected ResultActions patchAs(Account account, String url, String jsonBody) throws Exception {
         return mvc.perform(authenticated(patch(url), account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonBody));
+    }
+
+    protected ResultActions putAs(Account account, String url, String jsonBody) throws Exception {
+        return mvc.perform(authenticated(put(url), account)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonBody));
     }
