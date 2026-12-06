@@ -1,0 +1,70 @@
+import type { OperationStatus, SequenceStatus, SequenceStepState } from "@/lib/types";
+import { cn } from "./ui";
+
+/**
+ * Cores com significado fixo em todo o app:
+ *   verde = ok · vermelho = falha/parada · amarelo = atrasada · azul = em andamento.
+ * Sempre com TEXTO junto: cor sozinha não serve para quem é daltônico.
+ */
+
+const SEQUENCE: Record<SequenceStatus, { label: string; tone: Tone }> = {
+  IN_PROGRESS: { label: "Em andamento", tone: "info" },
+  COMPLETED: { label: "Concluída", tone: "ok" },
+  COMPLETED_LATE: { label: "Concluída com atraso", tone: "warn" },
+  STALLED: { label: "Parada", tone: "bad" },
+};
+
+const STEP: Record<SequenceStepState, { label: string; tone: Tone }> = {
+  DONE: { label: "No prazo", tone: "ok" },
+  DONE_LATE: { label: "Atrasada", tone: "warn" },
+  PENDING: { label: "Aguardando", tone: "info" },
+  MISSING: { label: "Não chegou", tone: "bad" },
+};
+
+type Tone = "ok" | "bad" | "warn" | "info" | "neutral";
+
+export const TONE_TEXT: Record<Tone, string> = {
+  ok: "text-accent",
+  bad: "text-danger",
+  warn: "text-warning",
+  info: "text-sky-400",
+  neutral: "text-muted",
+};
+
+function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
+        tone === "ok" && "bg-accent/10 text-accent",
+        tone === "bad" && "bg-danger/10 text-danger",
+        tone === "warn" && "bg-warning/10 text-warning",
+        tone === "info" && "bg-sky-400/10 text-sky-400",
+        tone === "neutral" && "bg-surface-2 text-muted",
+      )}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+export function OperationStatusPill({ status, failureCount }: { status: OperationStatus; failureCount: number }) {
+  return status === "FAILED" ? (
+    <Pill tone="bad">
+      {failureCount} {failureCount === 1 ? "falha" : "falhas"}
+    </Pill>
+  ) : (
+    <Pill tone="ok">Sem falhas</Pill>
+  );
+}
+
+export function SequenceStatusPill({ status }: { status: SequenceStatus | null }) {
+  if (!status) return <span className="text-xs text-faint">Sem sequência</span>;
+  const { label, tone } = SEQUENCE[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function stepStateInfo(state: SequenceStepState) {
+  return STEP[state];
+}

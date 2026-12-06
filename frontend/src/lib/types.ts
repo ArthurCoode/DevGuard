@@ -56,3 +56,106 @@ const ROLE_LEVEL: Record<Role, number> = { VIEWER: 1, DEVELOPER: 2, ADMIN: 3, OW
 export function isAtLeast(role: Role, minimum: Role): boolean {
   return ROLE_LEVEL[role] >= ROLE_LEVEL[minimum];
 }
+
+// ------------------------------------------------------------------ Fase 1: operações
+
+/** Página de resultados com paginação por cursor (keyset). nextCursor nulo = acabou. */
+export type Page<T> = {
+  items: T[];
+  nextCursor: string | null;
+};
+
+export type OperationStatus = "OK" | "FAILED";
+export type SequenceStatus = "IN_PROGRESS" | "COMPLETED" | "COMPLETED_LATE" | "STALLED";
+
+export type OperationSummary = {
+  id: string;
+  correlationId: string;
+  environment: string;
+  status: OperationStatus;
+  firstEventAt: string;
+  lastEventAt: string;
+  durationMs: number;
+  eventCount: number;
+  failureCount: number;
+  lastEventName: string;
+  lastEventSource: string;
+  sequenceId: string | null;
+  sequenceName: string | null;
+  sequenceStatus: SequenceStatus | null;
+  missingStep: string | null;
+};
+
+export type TimelineStep = {
+  index: number;
+  id: string;
+  eventId: string;
+  name: string;
+  source: string;
+  status: "SUCCESS" | "FAILURE";
+  errorMessage: string | null;
+  occurredAt: string;
+  receivedAt: string;
+  sinceStartMs: number;
+  sincePreviousMs: number | null;
+  deliveryDelayMs: number;
+  duplicateCount: number;
+};
+
+export type StepRef = {
+  name: string;
+  source: string;
+  at: string;
+  errorMessage: string | null;
+};
+
+export type TimelineSummary = {
+  status: OperationStatus;
+  eventCount: number;
+  failureCount: number;
+  firstEventAt: string;
+  lastEventAt: string;
+  durationMs: number;
+  silentForMs: number;
+  sources: string[];
+  lastStep: StepRef;
+  firstFailure: StepRef | null;
+  slowestStep: { from: string; to: string; durationMs: number } | null;
+};
+
+export type SequenceStepState = "DONE" | "DONE_LATE" | "PENDING" | "MISSING";
+
+export type SequenceProgress = {
+  sequenceId: string;
+  name: string;
+  evaluation: {
+    status: SequenceStatus;
+    steps: Array<{
+      position: number;
+      eventName: string;
+      state: SequenceStepState;
+      deadline: string | null;
+      occurredAt: string | null;
+    }>;
+    missingStep: string | null;
+    nextDeadline: string | null;
+    lateSteps: string[];
+  };
+};
+
+export type OperationDetail = {
+  id: string;
+  correlationId: string;
+  environment: string;
+  timeline: { summary: TimelineSummary; steps: TimelineStep[] };
+  sequence: SequenceProgress | null;
+  truncated: boolean;
+};
+
+export type EventDetail = {
+  event: { id: string; eventId: string; name: string };
+  errorMessage: string | null;
+  payload: unknown;
+  metadata: unknown;
+  lastDuplicateAt: string | null;
+};

@@ -42,5 +42,10 @@ src/
 └── app/
     ├── (auth)/                  /login e /register
     ├── auth/expired/            Limpa a sessão quando a API responde 401
-    └── o/[orgId]/projects/      Painel: projetos, ambientes e chaves de API
+    └── o/[orgId]/projects/
+        ├── page.tsx                         Lista de projetos
+        └── [projectId]/
+            ├── page.tsx                     Operações (filtros na URL, paginação por cursor)
+            ├── operations/[operationId]/    Timeline: resumo, sequência esperada, eventos e payloads
+            └── settings/                    Ambientes e chaves de API
 ```

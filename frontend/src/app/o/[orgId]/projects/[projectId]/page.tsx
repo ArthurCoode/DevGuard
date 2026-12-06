@@ -1,115 +1,258 @@
+import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, KeyRound } from "lucide-react";
-import { Badge, Card, Skeleton } from "@/components/ui";
-import { getApiKeys, getMembership, getProject } from "@/lib/data";
-import { formatDateTime } from "@/lib/format";
-import { isAtLeast } from "@/lib/types";
-import { CreateApiKeyForm, RevokeApiKeyButton } from "./api-keys-client";
+import { Activity, ChevronRight, Search } from "lucide-react";
+import { OperationStatusPill, SequenceStatusPill } from "@/components/status";
+import { Button, Card, Skeleton, cn } from "@/components/ui";
+import { getOperations, getProject, getRequestTime, type OperationFilters } from "@/lib/data";
+import { formatDuration, formatRelative } from "@/lib/format";
 
-export default function ProjectPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]">) {
+export const metadata: Metadata = { title: "Operações" };
+
+/**
+ * Lista de operações do projeto (spec 6.3/6.4).
+ *
+ * Os filtros moram na URL (?status=failed&environment=production). Vantagens:
+ * o link pode ser compartilhado ("olha essas vendas paradas"), o botão
+ * voltar do navegador funciona, e recarregar a página mantém o filtro.
+ */
+export default function OperationsPage({ params, searchParams }: PageProps<"/o/[orgId]/projects/[projectId]">) {
   return (
-    <div className="mx-auto max-w-5xl">
-      <Suspense fallback={<ProjectSkeleton />}>
-        <ProjectContent params={params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<OperationsSkeleton />}>
+      <Operations params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function ProjectContent({ params }: { params: Promise<{ orgId: string; projectId: string }> }) {
-  const { orgId, projectId } = await params;
-  const [membership, project] = await Promise.all([getMembership(orgId), getProject(orgId, projectId)]);
-  const canManage = isAtLeast(membership.role, "ADMIN");
+/** Atalhos de filtro: cada um vira um link com os parâmetros certos. */
+const QUICK_FILTERS = [
+  { key: "all", label: "Todas", query: {} },
+  { key: "failed", label: "Com falha", query: { status: "failed" } },
+  { key: "stalled", label: "Paradas", query: { sequenceStatus: "STALLED" } },
+  { key: "late", label: "Atrasadas", query: { sequenceStatus: "COMPLETED_LATE" } },
+  { key: "running", label: "Em andamento", query: { sequenceStatus: "IN_PROGRESS" } },
+] as const;
 
-  return (
-    <>
-      <Link href={`/o/${orgId}/projects`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Projetos
-      </Link>
-      <h1 className="text-xl font-semibold tracking-tight">{project.name}</h1>
-      <p className="mt-1 text-sm text-muted">{project.description || "Sem descrição."}</p>
+type SearchParams = Record<string, string | string[] | undefined>;
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-faint">Ambientes</h2>
-        <div className="flex flex-wrap gap-2">
-          {project.environments.map((environment) => (
-            <span key={environment.id} className="rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-xs">
-              {environment.slug}
-            </span>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-faint">
-          Use o identificador no campo <code className="font-mono text-muted">environment</code> de cada evento.
-        </p>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-faint">
-          <KeyRound className="h-4 w-4" /> Chaves de API
-        </h2>
-        {canManage ? (
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <ApiKeys organizationId={orgId} projectId={projectId} />
-          </Suspense>
-        ) : (
-          <Card className="p-4 text-sm text-muted">Somente administradores gerenciam as chaves de API.</Card>
-        )}
-      </section>
-    </>
-  );
+function single(value: string | string[] | undefined): string | undefined {
+  const result = Array.isArray(value) ? value[0] : value;
+  return result?.trim() || undefined;
 }
 
-async function ApiKeys({ organizationId, projectId }: { organizationId: string; projectId: string }) {
-  const keys = await getApiKeys(organizationId, projectId);
+async function Operations({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orgId: string; projectId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ orgId, projectId }, query] = await Promise.all([params, searchParams]);
+  const filters: OperationFilters = {
+    status: single(query.status),
+    sequenceStatus: single(query.sequenceStatus),
+    environment: single(query.environment),
+    correlationId: single(query.correlationId),
+    cursor: single(query.cursor),
+  };
+
+  const [project, page] = await Promise.all([
+    getProject(orgId, projectId),
+    getOperations(orgId, projectId, filters),
+  ]);
+
+  const base = `/o/${orgId}/projects/${projectId}`;
+  const activeQuick =
+    QUICK_FILTERS.find(
+      (filter) =>
+        (filter.query as Record<string, string>).status === filters.status &&
+        (filter.query as Record<string, string>).sequenceStatus === filters.sequenceStatus,
+    )?.key ?? "custom";
+  const hasFilters = Boolean(filters.status || filters.sequenceStatus || filters.environment || filters.correlationId);
+  const now = await getRequestTime();
+
+  /** Monta a URL mantendo os filtros "laterais" (ambiente, busca) ao trocar o atalho. */
+  function hrefWith(extra: Record<string, string | undefined>) {
+    const next = new URLSearchParams();
+    const merged = { environment: filters.environment, correlationId: filters.correlationId, ...extra };
+    for (const [key, value] of Object.entries(merged)) {
+      if (value) next.set(key, value);
+    }
+    const qs = next.toString();
+    return qs ? `${base}?${qs}` : base;
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <CreateApiKeyForm organizationId={organizationId} projectId={projectId} />
-      <Card className="overflow-hidden">
-        {keys.length === 0 ? (
-          <p className="p-4 text-sm text-muted">Nenhuma chave criada.</p>
-        ) : (
-          <table className="w-full text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex flex-wrap gap-1" aria-label="Filtros rápidos">
+          {QUICK_FILTERS.map((filter) => (
+            <Link
+              key={filter.key}
+              href={hrefWith(filter.query)}
+              aria-current={activeQuick === filter.key ? "true" : undefined}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-sm transition-colors",
+                activeQuick === filter.key ? "bg-surface-2 text-ink" : "text-muted hover:text-ink",
+              )}
+            >
+              {filter.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/*
+          <Form> do Next: um <form method="get"> que navega sem recarregar a
+          página. Os campos viram ?environment=...&correlationId=... na URL.
+          Os hidden preservam o atalho escolhido.
+        */}
+        <Form action={base} className="flex flex-wrap items-center gap-2">
+          {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
+          {filters.sequenceStatus ? <input type="hidden" name="sequenceStatus" value={filters.sequenceStatus} /> : null}
+          <select
+            name="environment"
+            defaultValue={filters.environment ?? ""}
+            aria-label="Ambiente"
+            className="h-9 rounded-md border border-line-strong bg-canvas px-2 text-sm text-ink outline-none focus:border-accent"
+          >
+            <option value="">Todos os ambientes</option>
+            {project.environments.map((environment) => (
+              <option key={environment.id} value={environment.slug}>
+                {environment.name}
+              </option>
+            ))}
+          </select>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-faint" />
+            <input
+              name="correlationId"
+              defaultValue={filters.correlationId ?? ""}
+              placeholder="correlationId exato"
+              aria-label="Buscar por correlationId"
+              className="h-9 w-56 rounded-md border border-line-strong bg-canvas pl-8 pr-2 font-mono text-sm text-ink outline-none placeholder:font-sans placeholder:text-faint focus:border-accent"
+            />
+          </div>
+          <Button type="submit" variant="secondary">
+            Filtrar
+          </Button>
+        </Form>
+      </div>
+
+      {page.items.length === 0 ? (
+        <EmptyState hasFilters={hasFilters} settingsHref={`${base}/settings`} clearHref={base} />
+      ) : (
+        <Card className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-line text-left text-xs text-faint">
               <tr>
-                <th className="px-4 py-2 font-medium">Nome</th>
-                <th className="px-4 py-2 font-medium">Prefixo</th>
-                <th className="px-4 py-2 font-medium">Último uso</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2" />
+                <th className="px-4 py-2 font-medium">Operação</th>
+                <th className="px-4 py-2 font-medium">Onde está</th>
+                <th className="px-4 py-2 font-medium">Sequência</th>
+                <th className="px-4 py-2 font-medium">Falhas</th>
+                <th className="px-4 py-2 text-right font-medium">Eventos</th>
+                <th className="px-4 py-2 text-right font-medium">Duração</th>
+                <th className="px-4 py-2 text-right font-medium">Último evento</th>
+                <th className="w-8" />
               </tr>
             </thead>
             <tbody>
-              {keys.map((key) => (
-                <tr key={key.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2.5 font-medium">{key.name}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-muted">{key.prefix}…</td>
-                  <td className="px-4 py-2.5 text-muted">{formatDateTime(key.lastUsedAt)}</td>
+              {page.items.map((operation) => (
+                <tr key={operation.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
                   <td className="px-4 py-2.5">
-                    {key.revokedAt ? <Badge tone="danger">Revogada</Badge> : <Badge tone="accent">Ativa</Badge>}
+                    <Link
+                      href={`${base}/operations/${operation.id}`}
+                      className="font-mono text-[13px] font-medium hover:text-accent"
+                    >
+                      {operation.correlationId}
+                    </Link>
+                    <p className="text-xs text-faint">{operation.environment}</p>
                   </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {key.revokedAt ? null : (
-                      <RevokeApiKeyButton organizationId={organizationId} projectId={projectId} keyId={key.id} />
-                    )}
+                  <td className="px-4 py-2.5">
+                    <span className="font-mono text-xs">{operation.lastEventName}</span>
+                    <p className="text-xs text-faint">{operation.lastEventSource}</p>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <SequenceStatusPill status={operation.sequenceStatus} />
+                    {operation.missingStep ? (
+                      <p className="mt-0.5 text-xs text-danger">
+                        faltou <span className="font-mono">{operation.missingStep}</span>
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <OperationStatusPill status={operation.status} failureCount={operation.failureCount} />
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-muted">{operation.eventCount}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-muted">{formatDuration(operation.durationMs)}</td>
+                  <td className="px-4 py-2.5 text-right text-muted">{formatRelative(operation.lastEventAt, now)}</td>
+                  <td className="pr-3">
+                    <Link href={`${base}/operations/${operation.id}`} aria-label={`Abrir ${operation.correlationId}`} className="text-faint hover:text-ink">
+                      <ChevronRight className="h-4 w-4" />
+                    </Link>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </Card>
+        </Card>
+      )}
+
+      {/*
+        Paginação por cursor: a API devolve "nextCursor" (onde a página parou).
+        Diferente de ?page=3, não pula nem repete itens quando chegam operações
+        novas enquanto você navega — e continua rápida com milhões de linhas.
+      */}
+      <div className="flex justify-end gap-2">
+        {filters.cursor ? (
+          <Link href={hrefWith({ status: filters.status, sequenceStatus: filters.sequenceStatus })} className="text-sm text-muted hover:text-ink">
+            Voltar ao início
+          </Link>
+        ) : null}
+        {page.nextCursor ? (
+          <Link
+            href={hrefWith({ status: filters.status, sequenceStatus: filters.sequenceStatus, cursor: page.nextCursor })}
+            className="text-sm font-medium text-accent hover:underline"
+          >
+            Próxima página →
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function ProjectSkeleton() {
+function EmptyState({ hasFilters, settingsHref, clearHref }: { hasFilters: boolean; settingsHref: string; clearHref: string }) {
+  if (hasFilters) {
+    return (
+      <Card className="px-6 py-10 text-center text-sm text-muted">
+        Nenhuma operação com esses filtros.{" "}
+        <Link href={clearHref} className="font-medium text-accent hover:underline">
+          Limpar filtros
+        </Link>
+      </Card>
+    );
+  }
+  return (
+    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <Activity className="h-8 w-8 text-faint" />
+      <p className="font-medium">Nenhuma operação ainda</p>
+      <p className="max-w-md text-sm text-muted">
+        Uma operação nasce quando chegam eventos com o mesmo <code className="font-mono text-ink">correlationId</code> —
+        por exemplo, o pedido, o pagamento e a nota fiscal de uma venda.
+      </p>
+      <Link href={settingsHref} className="text-sm font-medium text-accent hover:underline">
+        Gerar uma chave de API e enviar o primeiro evento →
+      </Link>
+    </Card>
+  );
+}
+
+function OperationsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-7 w-64" />
-      <Skeleton className="h-4 w-96" />
-      <Skeleton className="mt-6 h-40" />
+      <Skeleton className="h-9" />
+      <Skeleton className="h-80" />
     </div>
   );
 }

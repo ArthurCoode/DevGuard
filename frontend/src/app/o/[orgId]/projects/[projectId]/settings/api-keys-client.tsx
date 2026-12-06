@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { Check, Copy } from "lucide-react";
 import { Alert, Button, Card, Field } from "@/components/ui";
-import { createApiKey, revokeApiKey, type ApiKeyState } from "../actions";
+import { createApiKey, revokeApiKey, type ApiKeyState } from "../../actions";
 
 export function CreateApiKeyForm({ organizationId, projectId }: { organizationId: string; projectId: string }) {
   const [state, formAction, pending] = useActionState<ApiKeyState, FormData>(

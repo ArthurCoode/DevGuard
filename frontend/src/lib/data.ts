@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ApiError, api } from "./api";
-import type { ApiKey, Me, OrganizationMembership, Project } from "./types";
+import type { ApiKey, Me, OperationDetail, OperationSummary, OrganizationMembership, Page, Project } from "./types";
 
 /**
  * DATA ACCESS LAYER: todas as leituras da API num lugar só.
@@ -50,3 +50,37 @@ async function notFoundOn404<T>(promise: Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+// ------------------------------------------------------------------ operações
+
+export type OperationFilters = {
+  status?: string;
+  sequenceStatus?: string;
+  environment?: string;
+  correlationId?: string;
+  cursor?: string;
+};
+
+export async function getOperations(organizationId: string, projectId: string, filters: OperationFilters) {
+  const query = new URLSearchParams({ limit: "25" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return api<Page<OperationSummary>>(
+    `/api/organizations/${organizationId}/projects/${projectId}/operations?${query}`,
+  );
+}
+
+export const getOperation = cache((organizationId: string, projectId: string, operationId: string) =>
+  notFoundOn404(
+    api<OperationDetail>(`/api/organizations/${organizationId}/projects/${projectId}/operations/${operationId}`),
+  ),
+);
+
+/**
+ * O "agora" desta requisição, igual para todos os componentes que o pedirem.
+ * Chamar Date.now() direto no componente deixaria cada parte da página com um
+ * instante diferente (e o React acusa: renderizar tem que ser previsível).
+ * Com cache(), a requisição inteira compartilha UM valor.
+ */
+export const getRequestTime = cache(async () => Date.now());
