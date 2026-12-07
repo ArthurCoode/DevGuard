@@ -1,5 +1,6 @@
 package com.devguard.incident;
 
+import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.integrity.run.DivergenceSync.Severity;
 
@@ -35,9 +36,10 @@ public final class IncidentDtos {
                             Instant createdAt) {
     }
 
+    /** diagnosis: hipóteses de causa calculadas a partir dos sinais (DiagnosisEngine). */
     public record IncidentDetail(IncidentView incident, boolean severityLocked, Instant acknowledgedAt,
                                  Instant mitigatedAt, UserRef resolvedBy, String rootCause, String resolutionSummary,
-                                 List<SignalView> signals, List<EventView> events) {
+                                 Diagnosis diagnosis, List<SignalView> signals, List<EventView> events) {
     }
 
     public record Page<T>(List<T> items, String nextCursor) {

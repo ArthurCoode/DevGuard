@@ -106,6 +106,7 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `IntegrityRuleIntegrationTest` | Regras de integridade: validação de fontes, tabelas e colunas, agenda, fonte em uso protegida |
 | `IntegrityRunIntegrationTest` | Motor de verificação: CSV x CSV e CSV x PostgreSQL real, deduplicação, divergência que some e reaparece, execução única por regra, job agendado, valores ocultos para VIEWER |
 | `DivergenceIntegrationTest` | Gestão de divergências: status com justificativa, reabertura automática, responsável, gravidade, comentários, histórico, filtros, cursor e resumo |
+| `DiagnosisEngineTest` | Diagnóstico por regras: cada padrão de sinais leva à causa provável certa, com confiança, evidências e ordem |
 | `IncidentIntegrationTest` | Incidentes: sinais reais de alertas e de integridade, correlação por janela, gravidade mínima, elevação de gravidade, mitigado que reabre, sinais ativos calculados, filtros e cursor |
 | `AlertIntegrationTest` | Regras de alerta: abertura, deduplicação, resolução, preferências de e-mail e isolamento |
 
@@ -115,5 +116,5 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 - [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
 - [x] **Frontend do Event Intelligence:** login, projetos, chaves de API, operações, timeline, sequências, alertas e preferências
 - [x] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) · regras de comparação · motor de verificação agendado · gestão de divergências · telas no Next.js
-- [ ] **Fase 3 — Unified Intelligence:** incidentes com correlação automática de sinais ✅ · diagnóstico por regras · gestão de incidentes · telas
+- [ ] **Fase 3 — Unified Intelligence:** incidentes com correlação automática de sinais ✅ · diagnóstico por regras ✅ · gestão de incidentes · telas
 - [ ] **Fase 4 — Architecture Intelligence:** análise de Pull Requests e risco de alterações

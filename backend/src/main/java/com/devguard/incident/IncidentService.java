@@ -1,5 +1,6 @@
 package com.devguard.incident;
 
+import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.incident.IncidentDtos.EventView;
 import com.devguard.incident.IncidentDtos.IncidentDetail;
@@ -9,6 +10,7 @@ import com.devguard.incident.IncidentDtos.SignalView;
 import com.devguard.incident.IncidentDtos.UserRef;
 import com.devguard.incident.IncidentRepository.Filter;
 import com.devguard.incident.IncidentRepository.IncidentRow;
+import com.devguard.incident.IncidentRepository.SignalRow;
 import com.devguard.organization.OrganizationAccess;
 import com.devguard.organization.Role;
 import com.devguard.project.ProjectRepository;
@@ -17,6 +19,7 @@ import com.devguard.shared.web.ApiExceptions.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -78,7 +81,8 @@ public class IncidentService {
     }
 
     IncidentDetail detail(IncidentRow row) {
-        List<SignalView> signals = repository.signals(row.id()).stream()
+        List<SignalRow> signalRows = repository.signals(row.id());
+        List<SignalView> signals = signalRows.stream()
                 .map(s -> new SignalView(s.id(), s.kind(), s.severity(), s.title(), s.occurredAt(), s.active(),
                         s.alertId(), s.alertType(), s.integrityRuleId(), s.integrityRuleName(), s.divergenceCount(),
                         s.divergenceTypes()))
@@ -88,8 +92,16 @@ public class IncidentService {
                         e.toStatus(), e.note(), e.createdAt()))
                 .toList();
         return new IncidentDetail(view(row), row.severityLocked(), row.acknowledgedAt(), row.mitigatedAt(),
-                ref(row.resolvedById(), row.resolvedByName()), row.rootCause(), row.resolutionSummary(), signals,
-                events);
+                ref(row.resolvedById(), row.resolvedByName()), row.rootCause(), row.resolutionSummary(),
+                diagnose(signalRows), signals, events);
+    }
+
+    /** Calculado a cada leitura: regra nova ou melhorada vale até para incidentes antigos. */
+    static Diagnosis diagnose(List<SignalRow> rows) {
+        return DiagnosisEngine.diagnose(rows.stream()
+                .map(s -> new DiagnosisEngine.Signal(s.id(), s.kind(), s.alertType(),
+                        new HashSet<>(s.divergenceTypes()), s.title(), s.active(), s.occurredAt()))
+                .toList());
     }
 
     static IncidentView view(IncidentRow row) {

@@ -103,7 +103,13 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.signals[0].divergenceTypes").value(
                         containsInAnyOrder("MISSING_IN_RIGHT", "STATUS_MISMATCH", "VALUE_MISMATCH")))
                 .andExpect(jsonPath("$.events[0].action").value("OPENED"))
-                .andExpect(jsonPath("$.events[0].actor").value(nullValue()));
+                .andExpect(jsonPath("$.events[0].actor").value(nullValue()))
+                // Só divergências, nenhum alerta: o fluxo de eventos parece normal -> falha silenciosa.
+                .andExpect(jsonPath("$.diagnosis.hypotheses[*].code").value(
+                        contains("SILENT_SYNC_FAILURE", "BUSINESS_RULE_MISMATCH")))
+                .andExpect(jsonPath("$.diagnosis.hypotheses[0].confidence").value("MEDIUM"))
+                .andExpect(jsonPath("$.diagnosis.observations[0]").value(
+                        "Primeiro sintoma: 3 divergências novas em \"Pedidos x ERP\"."));
     }
 
     /** Rodar de novo sem novidade não é sinal: o incidente não "reacende" a cada hora. */
@@ -134,7 +140,13 @@ class IncidentIntegrationTest extends IntegrationTest {
         getAs(arthur, incidentsUrl + "/" + firstIncidentId())
                 .andExpect(jsonPath("$.signals[*].kind").value(contains("DIVERGENCES", "ALERT")))
                 .andExpect(jsonPath("$.signals[1].alertType").value("FAILURE_SPIKE"))
-                .andExpect(jsonPath("$.events[*].action").value(contains("OPENED", "SIGNAL_ATTACHED")));
+                .andExpect(jsonPath("$.events[*].action").value(contains("OPENED", "SIGNAL_ATTACHED")))
+                // Falhas em série + pedidos ausentes/status errados = dois mundos, mesma causa.
+                .andExpect(jsonPath("$.diagnosis.hypotheses[0].code").value("DOWNSTREAM_FAILURE"))
+                .andExpect(jsonPath("$.diagnosis.hypotheses[0].confidence").value("HIGH"))
+                .andExpect(jsonPath("$.diagnosis.hypotheses[0].evidence", hasSize(2)))
+                .andExpect(jsonPath("$.diagnosis.hypotheses[*].code").value(
+                        org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("SILENT_SYNC_FAILURE"))));
     }
 
     @Test
@@ -226,7 +238,9 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].status").value("OPEN"))
                 .andExpect(jsonPath("$.items[0].activeSignals").value(0));
         getAs(arthur, incidentsUrl + "/" + firstIncidentId())
-                .andExpect(jsonPath("$.signals[0].active").value(false));
+                .andExpect(jsonPath("$.signals[0].active").value(false))
+                .andExpect(jsonPath("$.diagnosis.observations[1]").value(
+                        "Todos os sinais pararam. Se a causa foi entendida, o incidente pode ser encerrado."));
     }
 
     @Test
