@@ -99,6 +99,9 @@ devguard:
     initial-delay-ms: ${DEVGUARD_INTEGRITY_INITIAL_DELAY_MS:20000}
     interval-ms: ${DEVGUARD_INTEGRITY_INTERVAL_MS:60000}
 
+  # Endereço do frontend: usado nos links dos e-mails (ex.: o link do incidente).
+  app-url: ${DEVGUARD_APP_URL:http://localhost:3090}
+
   incidents:
     # Dois sinais com até este intervalo entre si caem no MESMO incidente
     # (problema real chega em rajada: alerta, operações paradas, divergências).

@@ -4,8 +4,13 @@ import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.integrity.run.DivergenceSync.Severity;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class IncidentDtos {
@@ -43,5 +48,28 @@ public final class IncidentDtos {
     }
 
     public record Page<T>(List<T> items, String nextCursor) {
+    }
+
+    /**
+     * Topo da tela: quantos ativos, por gravidade, sem responsável, e as
+     * métricas de resposta dos últimos 30 dias (MTTA e MTTR, em minutos).
+     */
+    public record Summary(Map<Status, Long> byStatus, long active, Map<Severity, Long> activeBySeverity,
+                          long activeUnassigned, Double meanMinutesToAcknowledge, Double meanMinutesToResolve,
+                          long resolvedLast30Days) {
+    }
+
+    /** rootCause e resolutionSummary: obrigatórios só para RESOLVED (IncidentWorkflow). */
+    public record StatusRequest(@NotNull Status status, @Size(max = 2000) String note,
+                                @Size(max = 5000) String rootCause, @Size(max = 5000) String resolutionSummary) {
+    }
+
+    public record AssigneeRequest(UUID userId) {
+    }
+
+    public record SeverityRequest(@NotNull Severity severity) {
+    }
+
+    public record CommentRequest(@NotBlank @Size(max = 2000) String note) {
     }
 }

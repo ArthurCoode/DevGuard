@@ -9,6 +9,7 @@ import com.devguard.integrity.run.DivergenceSync.Severity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,13 +32,15 @@ public class IncidentCorrelationService {
     private static final Logger log = LoggerFactory.getLogger(IncidentCorrelationService.class);
 
     private final IncidentRepository repository;
+    private final ApplicationEventPublisher events;
     private final Duration window;
     private final Severity minSeverityToOpen;
 
-    public IncidentCorrelationService(IncidentRepository repository,
+    public IncidentCorrelationService(IncidentRepository repository, ApplicationEventPublisher events,
                                       @Value("${devguard.incidents.correlation-window-minutes:60}") int windowMinutes,
                                       @Value("${devguard.incidents.min-severity-to-open:HIGH}") Severity minSeverityToOpen) {
         this.repository = repository;
+        this.events = events;
         this.window = Duration.ofMinutes(windowMinutes);
         this.minSeverityToOpen = minSeverityToOpen;
     }
@@ -75,6 +78,9 @@ public class IncidentCorrelationService {
                 repository.insertSignal(incidentId, signal);
                 repository.addEvent(incidentId, null, "OPENED", null, Status.OPEN, signal.title());
                 log.info("Incidente INC-{} aberto no projeto {}: {}", number, signal.projectId(), signal.title());
+                // Dentro da transação: o e-mail (AFTER_COMMIT) só sai se o incidente foi gravado.
+                events.publishEvent(new IncidentOpened(incidentId, signal.organizationId(), signal.projectId(), number,
+                        signal.title(), signal.severity(), signal.occurredAt()));
                 yield new Opened(incidentId, number);
             }
             case Attach attach -> {

@@ -46,7 +46,15 @@ public class IncidentRepository {
     }
 
     /** Filtros da lista (null = sem filtro). */
-    public record Filter(List<Status> statuses, Instant cursorOpenedAt, UUID cursorId) {
+    public record Filter(List<Status> statuses, List<Severity> severities, UUID assigneeId, boolean unassigned,
+                         Instant cursorOpenedAt, UUID cursorId) {
+    }
+
+    public record CountRow(Status status, Severity severity, boolean unassigned, long total) {
+    }
+
+    /** Médias em minutos (null = nenhum incidente no período). */
+    public record Timings(Double meanMinutesToAcknowledge, Double meanMinutesToResolve, long resolvedInPeriod) {
     }
 
     /** Sinal ainda ativo? Uma expressão por tipo de origem. */
@@ -191,6 +199,16 @@ public class IncidentRepository {
             sql.append(" AND i.status = ANY (?)");
             args.add(filter.statuses().stream().map(Enum::name).toArray(String[]::new));
         }
+        if (filter.severities() != null && !filter.severities().isEmpty()) {
+            sql.append(" AND i.severity = ANY (?)");
+            args.add(filter.severities().stream().map(Enum::name).toArray(String[]::new));
+        }
+        if (filter.unassigned()) {
+            sql.append(" AND i.assignee_user_id IS NULL");
+        } else if (filter.assigneeId() != null) {
+            sql.append(" AND i.assignee_user_id = ?");
+            args.add(filter.assigneeId());
+        }
         if (filter.cursorOpenedAt() != null) {
             sql.append(" AND (i.opened_at, i.id) < (?, ?)");
             args.add(Timestamp.from(filter.cursorOpenedAt()));
@@ -245,6 +263,82 @@ public class IncidentRepository {
                 status(rs.getString("to_status")),
                 rs.getString("note"),
                 instant(rs, "created_at")), incidentId);
+    }
+
+    // ---------------------------------------------------------- ações humanas
+
+    /** Trava a linha do incidente (mesmo motivo do FOR UPDATE nas divergências: duas pessoas ao mesmo tempo). */
+    public Optional<Status> lockStatus(UUID organizationId, UUID projectId, UUID incidentId) {
+        return jdbc.query("""
+                        SELECT status FROM incidents
+                        WHERE organization_id = ? AND project_id = ? AND id = ?
+                        FOR UPDATE
+                        """, (rs, i) -> Status.valueOf(rs.getString(1)), organizationId, projectId, incidentId)
+                .stream().findFirst();
+    }
+
+    /**
+     * Marcos do ciclo de vida, gravados UMA vez (COALESCE mantém o primeiro):
+     *   acknowledged_at: primeira saída de OPEN (alguém assumiu) -> base do MTTA;
+     *   mitigated_at:    primeira vez MITIGATED;
+     *   resolved_at:     ao resolver (limpo se reabrir) -> base do MTTR.
+     * Causa raiz e resumo ficam gravados mesmo se reabrir: são história.
+     */
+    public void changeStatus(UUID incidentId, Status target, UUID userId, String rootCause, String resolutionSummary) {
+        boolean resolving = target == Status.RESOLVED;
+        jdbc.update("""
+                UPDATE incidents
+                SET status = ?,
+                    acknowledged_at = CASE WHEN ? THEN COALESCE(acknowledged_at, now()) ELSE acknowledged_at END,
+                    mitigated_at = CASE WHEN ? THEN COALESCE(mitigated_at, now()) ELSE mitigated_at END,
+                    resolved_at = CASE WHEN ? THEN now() ELSE NULL END,
+                    resolved_by_user_id = CASE WHEN ? THEN ?::uuid ELSE NULL END,
+                    root_cause = CASE WHEN ? THEN ? ELSE root_cause END,
+                    resolution_summary = CASE WHEN ? THEN ? ELSE resolution_summary END,
+                    updated_at = now()
+                WHERE id = ?
+                """, target.name(), target != Status.OPEN, target == Status.MITIGATED, resolving, resolving, userId,
+                resolving, rootCause, resolving, resolutionSummary, incidentId);
+    }
+
+    public void changeAssignee(UUID incidentId, UUID assigneeId) {
+        jdbc.update("UPDATE incidents SET assignee_user_id = ?, updated_at = now() WHERE id = ?", assigneeId, incidentId);
+    }
+
+    /** Ajuste humano TRAVA a gravidade: sinais novos não sobem mais sozinhos. */
+    public void changeSeverity(UUID incidentId, Severity severity) {
+        jdbc.update("UPDATE incidents SET severity = ?, severity_locked = TRUE, updated_at = now() WHERE id = ?",
+                severity.name(), incidentId);
+    }
+
+    // ------------------------------------------------------------------ resumo
+
+    public List<CountRow> counts(UUID organizationId, UUID projectId) {
+        return jdbc.query("""
+                SELECT status, severity, assignee_user_id IS NULL AS unassigned, count(*) AS total
+                FROM incidents
+                WHERE organization_id = ? AND project_id = ?
+                GROUP BY status, severity, assignee_user_id IS NULL
+                """, (rs, i) -> new CountRow(Status.valueOf(rs.getString("status")),
+                Severity.valueOf(rs.getString("severity")), rs.getBoolean("unassigned"), rs.getLong("total")),
+                organizationId, projectId);
+    }
+
+    /**
+     * MTTA (tempo médio até alguém assumir) e MTTR (tempo médio até resolver),
+     * nos incidentes ABERTOS nos últimos {days} dias. São as duas métricas
+     * clássicas de resposta a incidentes: mostram se a equipe está
+     * melhorando, e não só "quantos problemas tivemos".
+     */
+    public Timings timings(UUID organizationId, UUID projectId, int days) {
+        return jdbc.queryForObject("""
+                SELECT (avg(EXTRACT(EPOCH FROM acknowledged_at - opened_at)) / 60)::float8 AS mtta,
+                       (avg(EXTRACT(EPOCH FROM resolved_at - opened_at)) / 60)::float8 AS mttr,
+                       count(resolved_at) AS resolved
+                FROM incidents
+                WHERE organization_id = ? AND project_id = ? AND opened_at >= now() - make_interval(days => ?)
+                """, (rs, i) -> new Timings(rs.getObject("mtta", Double.class), rs.getObject("mttr", Double.class),
+                rs.getLong("resolved")), organizationId, projectId, days);
     }
 
     // ------------------------------------------------------------------ apoio
