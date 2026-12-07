@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KeyRound } from "lucide-react";
 import { Badge, Card, Skeleton } from "@/components/ui";
+import { TERMS } from "@/lib/glossary";
 import { getApiKeys, getMembership, getProject } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 import { isAtLeast } from "@/lib/types";
@@ -41,14 +42,14 @@ async function ProjectContent({ params }: { params: Promise<{ orgId: string; pro
 
       <section className="mt-8">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-faint">
-          <KeyRound className="h-4 w-4" /> Chaves de API
+          <KeyRound className="h-4 w-4" /> {TERMS.apiKeys.label}
         </h2>
         {canManage ? (
           <Suspense fallback={<Skeleton className="h-40" />}>
             <ApiKeys organizationId={orgId} projectId={projectId} />
           </Suspense>
         ) : (
-          <Card className="p-4 text-sm text-muted">Somente administradores gerenciam as chaves de API.</Card>
+          <Card className="p-4 text-sm text-muted">Somente administradores gerenciam as chaves de integração.</Card>
         )}
       </section>
     </>
@@ -62,7 +63,7 @@ async function ApiKeys({ organizationId, projectId }: { organizationId: string; 
       <CreateApiKeyForm organizationId={organizationId} projectId={projectId} />
       <Card className="overflow-hidden">
         {keys.length === 0 ? (
-          <p className="p-4 text-sm text-muted">Nenhuma chave criada.</p>
+          <p className="p-4 text-[15px] text-muted">Nenhuma chave criada. Crie uma acima para o seu sistema começar a enviar informações.</p>
         ) : (
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-faint">

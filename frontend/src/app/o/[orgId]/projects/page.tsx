@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, FolderKanban } from "lucide-react";
-import { Card, PageHeader, Skeleton } from "@/components/ui";
+import { EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { getMembership, getProjects } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 import { isAtLeast } from "@/lib/types";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Projetos" };
 export default function ProjectsPage({ params }: PageProps<"/o/[orgId]/projects">) {
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Projetos" description="Cada projeto agrupa ambientes, chaves de API e os eventos de um sistema." />
+      <PageHeader title="Projetos" description="Um projeto é um sistema seu que a DevGuard acompanha (ex.: sua loja virtual). Dentro dele ficam as operações, os problemas e as conferências." />
       <Suspense fallback={<ProjectsSkeleton />}>
         <ProjectsContent params={params} />
       </Suspense>
@@ -32,15 +32,11 @@ async function ProjectsContent({ params }: { params: Promise<{ orgId: string }> 
       {canManage ? <CreateProjectForm organizationId={orgId} /> : null}
 
       {projects.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-          <FolderKanban className="h-8 w-8 text-faint" />
-          <p className="font-medium">Nenhum projeto ainda</p>
-          <p className="max-w-sm text-sm text-muted">
-            {canManage
-              ? "Crie o primeiro projeto para gerar uma chave de API e começar a enviar eventos."
-              : "Peça a um administrador para criar o primeiro projeto."}
-          </p>
-        </Card>
+        <EmptyState icon={<FolderKanban />} title="Você ainda não tem projetos">
+          {canManage
+            ? "Use o formulário acima: dê um nome ao sistema que quer acompanhar, como \"Loja virtual\". Leva menos de um minuto."
+            : "Peça a um administrador da empresa para criar o primeiro projeto."}
+        </EmptyState>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {projects.map((project) => (

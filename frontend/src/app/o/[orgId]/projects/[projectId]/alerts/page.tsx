@@ -108,7 +108,7 @@ async function Rules({ params }: Params) {
       {rules.length === 0 ? (
         <Card className="flex items-center gap-3 p-4 text-sm text-muted">
           <BellOff className="h-5 w-5 text-faint" />
-          Nenhuma regra. Sem regras, ninguém é avisado quando algo dá errado.
+          Nenhuma regra de alerta ainda. Sem regras, ninguém é avisado quando algo dá errado — crie a primeira acima.
         </Card>
       ) : (
         <Card className="overflow-x-auto">

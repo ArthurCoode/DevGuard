@@ -158,8 +158,18 @@ async function DivergenceList({ params, searchParams }: { params: Params; search
           <CheckCircle2 className="h-8 w-8 text-success" />
           {view === "open" && !ruleId && !recordKey ? (
             <>
-              <p className="font-medium text-ink">Nenhuma divergência aberta</p>
-              <p>Os dados batem. Se você ainda não tem regras, comece em Fontes de dados e Regras.</p>
+              <p className="text-base font-semibold text-ink-strong">Nenhum dado fora do lugar</p>
+              <p className="max-w-md text-[15px]">
+                Tudo o que foi conferido bate. Ainda não configurou nada? Comece em{" "}
+                <Link href={`${base}/sources`} className="font-medium text-link hover:underline">
+                  Conexões
+                </Link>{" "}
+                e depois crie uma{" "}
+                <Link href={`${base}/rules/new`} className="font-medium text-link hover:underline">
+                  regra de conferência
+                </Link>
+                .
+              </p>
             </>
           ) : (
             <p>Nada com esses filtros.</p>

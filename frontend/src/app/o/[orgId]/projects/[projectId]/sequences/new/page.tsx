@@ -22,7 +22,7 @@ async function NewSequence({ params }: { params: Promise<{ orgId: string; projec
   const { orgId, projectId } = await params;
   const membership = await getMembership(orgId);
   if (!isAtLeast(membership.role, "ADMIN")) {
-    return <Card className="p-4 text-sm text-muted">Somente administradores criam sequências.</Card>;
+    return <Card className="p-4 text-sm text-muted">Somente administradores criam fluxos esperados.</Card>;
   }
   return <SequenceForm organizationId={orgId} projectId={projectId} />;
 }

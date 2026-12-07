@@ -183,6 +183,35 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
   );
 }
 
+/**
+ * TELA VAZIA que ensina. Uma lista vazia é o primeiro contato da pessoa com
+ * a funcionalidade — o pior momento para "Nenhum item." seco. A receita:
+ * 1) o que vai aparecer aqui (título), 2) por que ainda não apareceu e um
+ * exemplo concreto (texto), 3) o próximo passo, como botão (ação).
+ */
+export function EmptyState({
+  icon,
+  title,
+  children,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <Card className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+      <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-faint [&>svg]:h-6 [&>svg]:w-6">
+        {icon}
+      </div>
+      <p className="text-base font-semibold text-ink-strong">{title}</p>
+      {children ? <div className="max-w-md text-[15px] text-muted">{children}</div> : null}
+      {action ? <div className="mt-3">{action}</div> : null}
+    </Card>
+  );
+}
+
 /** Bloco cinza pulsante: o "esqueleto" que aparece enquanto os dados chegam. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded-md bg-surface-2", className)} />;

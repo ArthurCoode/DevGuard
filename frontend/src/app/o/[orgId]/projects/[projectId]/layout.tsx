@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { PageHelp } from "@/components/help";
 import { Skeleton } from "@/components/ui";
 import { getProject } from "@/lib/data";
 import { TERMS, technicalHint, type TermKey } from "@/lib/glossary";
@@ -16,6 +17,16 @@ export default function ProjectLayout({ children, params }: LayoutProps<"/o/[org
       <Suspense fallback={<HeaderSkeleton />}>
         <ProjectHeader params={params} />
       </Suspense>
+      {/*
+        empty:hidden: antes de o navegador assumir, a ajuda ainda não existe e a div não ocupa espaço.
+        Suspense: o endereço (usePathname) de uma rota com [projectId] só existe na hora do pedido,
+        então o Next exige uma fronteira de Suspense em volta para poder pré-montar o resto.
+      */}
+      <div className="mt-6 empty:hidden">
+        <Suspense>
+          <PageHelp />
+        </Suspense>
+      </div>
       <div className="mt-6">{children}</div>
     </div>
   );

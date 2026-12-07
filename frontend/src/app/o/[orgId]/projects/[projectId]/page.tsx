@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Activity, ChevronRight, Search } from "lucide-react";
 import { OperationStatusPill, SequenceStatusPill } from "@/components/status";
-import { Button, Card, Skeleton, cn } from "@/components/ui";
+import { Button, buttonClasses, Card, EmptyState, Skeleton, cn } from "@/components/ui";
 import { getOperations, getProject, getRequestTime, type OperationFilters } from "@/lib/data";
 import { formatDuration, formatRelative } from "@/lib/format";
 
@@ -128,7 +128,7 @@ async function Operations({
             <input
               name="correlationId"
               defaultValue={filters.correlationId ?? ""}
-              placeholder="correlationId exato"
+              placeholder="Buscar pelo código (ex.: venda-1000)"
               aria-label="Buscar por correlationId"
               className="h-9 w-56 rounded-md border border-line-strong bg-canvas pl-8 pr-2 font-mono text-sm text-ink outline-none placeholder:font-sans placeholder:text-faint focus:border-accent"
             />
@@ -140,7 +140,7 @@ async function Operations({
       </div>
 
       {page.items.length === 0 ? (
-        <EmptyState hasFilters={hasFilters} settingsHref={`${base}/settings`} clearHref={base} />
+        <OperationsEmpty hasFilters={hasFilters} settingsHref={`${base}/settings`} clearHref={base} />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
@@ -148,7 +148,7 @@ async function Operations({
               <tr>
                 <th className="px-4 py-2 font-medium">Operação</th>
                 <th className="px-4 py-2 font-medium">Onde está</th>
-                <th className="px-4 py-2 font-medium">Sequência</th>
+                <th className="px-4 py-2 font-medium">Fluxo esperado</th>
                 <th className="px-4 py-2 font-medium">Falhas</th>
                 <th className="px-4 py-2 text-right font-medium">Eventos</th>
                 <th className="px-4 py-2 text-right font-medium">Duração</th>
@@ -222,7 +222,7 @@ async function Operations({
   );
 }
 
-function EmptyState({ hasFilters, settingsHref, clearHref }: { hasFilters: boolean; settingsHref: string; clearHref: string }) {
+function OperationsEmpty({ hasFilters, settingsHref, clearHref }: { hasFilters: boolean; settingsHref: string; clearHref: string }) {
   if (hasFilters) {
     return (
       <Card className="px-6 py-10 text-center text-sm text-muted">
@@ -234,17 +234,23 @@ function EmptyState({ hasFilters, settingsHref, clearHref }: { hasFilters: boole
     );
   }
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <Activity className="h-8 w-8 text-faint" />
-      <p className="font-medium">Nenhuma operação ainda</p>
-      <p className="max-w-md text-sm text-muted">
-        Uma operação nasce quando chegam eventos com o mesmo <code className="font-mono text-ink">correlationId</code> —
-        por exemplo, o pedido, o pagamento e a nota fiscal de uma venda.
+    <EmptyState
+      icon={<Activity />}
+      title="Nenhuma operação ainda"
+      action={
+        <Link href={settingsHref} className={buttonClasses("primary")}>
+          Criar chave de integração
+        </Link>
+      }
+    >
+      <p>
+        As operações aparecem quando o seu sistema começa a enviar informações para a DevGuard. Por exemplo: o pedido, o
+        pagamento e a nota fiscal de uma venda viram uma operação só.
       </p>
-      <Link href={settingsHref} className="text-sm font-medium text-link hover:underline">
-        Gerar uma chave de API e enviar o primeiro evento →
-      </Link>
-    </Card>
+      <p className="mt-2 text-sm text-faint">
+        Para quem programa: eventos com o mesmo <code className="font-mono">correlationId</code> formam uma operação.
+      </p>
+    </EmptyState>
   );
 }
 

@@ -30,7 +30,7 @@ export function NewSourceForms({
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-sm font-medium">Nova fonte de dados</p>
+        <p className="mr-auto text-sm font-medium">Nova conexão</p>
         <Button variant={open === "POSTGRESQL" ? "primary" : "secondary"} onClick={() => setOpen(open === "POSTGRESQL" ? null : "POSTGRESQL")}>
           <Database className="h-4 w-4" /> Banco PostgreSQL
         </Button>
@@ -108,7 +108,7 @@ function PostgresForm({
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-faint">Depois de salvar, use &quot;Testar conexão&quot; para conferir acesso e tabelas.</p>
         <Button type="submit" disabled={pending}>
-          {pending ? "Salvando..." : "Salvar fonte"}
+          {pending ? "Salvando..." : "Salvar conexão"}
         </Button>
       </div>
     </form>

@@ -173,9 +173,9 @@ public final class DiagnosisEngine {
         // 9. A verificação não conseguiu ler: o problema pode estar escondido.
         rules.when(RUN_FAILED)
                 .strongerWith(NO_EVENTS)
-                .add("BLIND_SPOT", "Fonte de dados inacessível",
-                        "A verificação de integridade não conseguiu ler uma das fontes. Enquanto isso durar, divergências "
-                                + "novas ficam invisíveis. Junto com \"nenhum evento\", indica infraestrutura fora do ar "
+                .add("BLIND_SPOT", "Conexão de dados inacessível",
+                        "A conferência de dados não conseguiu ler uma das conexões. Enquanto isso durar, dados novos que "
+                                + "não batem ficam invisíveis. Junto com \"nenhum evento\", indica infraestrutura fora do ar "
                                 + "(banco, rede, VPN).",
                         List.of("A mensagem de erro da execução diz o motivo (senha, tabela, rede)?",
                                 "O banco de origem está no ar e aceitando conexões do IP da DevGuard?",
@@ -193,7 +193,7 @@ public final class DiagnosisEngine {
                 .ifPresent(first -> observations.add("Primeiro sintoma: " + first.title() + "."));
         long active = signals.stream().filter(Signal::active).count();
         if (!signals.isEmpty() && active == 0) {
-            observations.add("Todos os sinais pararam. Se a causa foi entendida, o incidente pode ser encerrado.");
+            observations.add("Todos os sinais pararam. Se a causa foi entendida, o problema pode ser encerrado.");
         } else if (active < signals.size()) {
             observations.add(active + " de " + signals.size() + " sinais ainda ativos.");
         }

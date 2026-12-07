@@ -49,7 +49,7 @@ async function Rule({ params }: { params: Promise<{ orgId: string; projectId: st
           </div>
           <div className="flex items-center gap-3">
             <Link href={`${base}?ruleId=${rule.id}`} className="text-sm font-medium text-link hover:underline">
-              Ver divergências →
+              Ver dados que não batem →
             </Link>
             {canManage ? <RunNowButton organizationId={orgId} projectId={projectId} ruleId={rule.id} /> : null}
           </div>
@@ -100,7 +100,7 @@ async function Runs({ orgId, projectId, ruleId }: { orgId: string; projectId: st
             <th className="px-4 py-2 text-right font-medium">Linhas A / B</th>
             <th className="px-4 py-2 text-right font-medium">Analisados</th>
             <th className="px-4 py-2 text-right font-medium">Válidos</th>
-            <th className="px-4 py-2 text-right font-medium">Divergências</th>
+            <th className="px-4 py-2 text-right font-medium">Não batem</th>
             <th className="px-4 py-2 text-right font-medium">Duração</th>
           </tr>
         </thead>

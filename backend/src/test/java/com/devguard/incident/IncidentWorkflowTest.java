@@ -55,10 +55,10 @@ class IncidentWorkflowTest {
         UUID project = UUID.randomUUID();
         UUID incident = UUID.randomUUID();
         SimpleMailMessage message = notifier.buildMessage(new IncidentOpened(incident, org, project, 7,
-                "3 divergências novas em \"Pedidos x ERP\"", Severity.HIGH, Instant.parse("2026-12-07T21:00:00Z")),
+                "3 registros novos que não batem em \"Pedidos x ERP\"", Severity.HIGH, Instant.parse("2026-12-07T21:00:00Z")),
                 "Loja", "arthur@empresa.com");
 
-        assertEquals("[DevGuard] INC-7 (HIGH) 3 divergências novas em \"Pedidos x ERP\"", message.getSubject());
+        assertEquals("[DevGuard] INC-7 (HIGH) 3 registros novos que não batem em \"Pedidos x ERP\"", message.getSubject());
         assertTrue(message.getText().contains("Um incidente foi aberto em Loja."));
         assertTrue(message.getText().contains("07/12/2026 21:00 UTC"));
         // Barra final da URL configurada não pode virar "//" no link.

@@ -39,7 +39,7 @@ export function RunNowButton({ organizationId, projectId, ruleId, compact = fals
         <span role="status" className={run.status === "FAILED" ? "text-xs text-danger" : "text-xs text-muted"}>
           {run.status === "FAILED"
             ? run.error
-            : `${run.divergences ?? 0} ${run.divergences === 1 ? "divergência" : "divergências"} (${run.newDivergences ?? 0} nova${run.newDivergences === 1 ? "" : "s"}) em ${run.analyzed ?? 0} registros`}
+            : `${run.analyzed ?? 0} registros conferidos: ${run.divergences ?? 0} ${run.divergences === 1 ? "não bate" : "não batem"} (${run.newDivergences ?? 0} ${run.newDivergences === 1 ? "novo" : "novos"})`}
         </span>
       ) : null}
     </span>
@@ -79,7 +79,7 @@ export function DeleteRuleButton({ organizationId, projectId, ruleId }: Props) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted">Apaga também as execuções e as divergências desta regra. Confirmar?</span>
+      <span className="text-sm text-muted">Apaga também o histórico e os dados que não batem desta regra. Confirmar?</span>
       <Button
         variant="danger"
         disabled={pending}

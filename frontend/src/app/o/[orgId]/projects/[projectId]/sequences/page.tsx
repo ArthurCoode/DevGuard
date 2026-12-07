@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GitBranch, Pencil, Plus } from "lucide-react";
-import { Badge, buttonClasses, Card, Skeleton } from "@/components/ui";
+import { Badge, buttonClasses, Card, EmptyState, Skeleton } from "@/components/ui";
 import { getMembership, getSequences } from "@/lib/data";
 import { formatSeconds } from "@/lib/format";
 import { isAtLeast } from "@/lib/types";
@@ -31,11 +31,8 @@ async function Sequences({ params }: { params: Promise<{ orgId: string; projectI
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted">
-          Descreva a ordem em que os eventos de uma operação devem chegar e o prazo de cada etapa. Quando uma etapa não chega
-          a tempo, a operação fica <span className="text-danger">parada</span> e pode disparar um alerta.
-        </p>
+      {/* A explicação do que é um fluxo agora fica na caixa de ajuda do topo (glossário). */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {canManage ? (
           <Link
             href={`${base}/new`}
@@ -47,13 +44,10 @@ async function Sequences({ params }: { params: Promise<{ orgId: string; projectI
       </div>
 
       {sequences.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-          <GitBranch className="h-8 w-8 text-faint" />
-          <p className="font-medium">Nenhuma sequência configurada</p>
-          <p className="max-w-md text-sm text-muted">
-            Sem sequência, o DevGuard mostra o que chegou, mas não sabe o que <em>deveria</em> ter chegado.
-          </p>
-        </Card>
+        <EmptyState icon={<GitBranch />} title="Nenhum fluxo esperado ainda">
+          Sem um fluxo, a DevGuard mostra o que chegou, mas não sabe o que <em>deveria</em> ter chegado. Exemplo: &quot;depois do
+          pedido criado, o pagamento precisa chegar em até 5 minutos&quot;.
+        </EmptyState>
       ) : (
         <ul className="flex flex-col gap-3">
           {sequences.map((sequence) => (
@@ -62,7 +56,7 @@ async function Sequences({ params }: { params: Promise<{ orgId: string; projectI
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{sequence.name}</span>
-                    {sequence.enabled ? <Badge tone="accent">Ativa</Badge> : <Badge>Pausada</Badge>}
+                    {sequence.enabled ? <Badge tone="accent">Ativo</Badge> : <Badge>Pausado</Badge>}
                   </div>
                   {canManage ? (
                     <div className="flex items-center gap-1">

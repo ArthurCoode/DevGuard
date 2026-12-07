@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ListChecks, Plus } from "lucide-react";
 import { RunStatusPill } from "@/components/status";
-import { Badge, buttonClasses, Card, Skeleton } from "@/components/ui";
+import { Badge, buttonClasses, Card, EmptyState, Skeleton } from "@/components/ui";
 import { getIntegrityRules, getIntegrityRuns, getMembership, getRequestTime } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
 import { frequencyLabel } from "@/lib/integrity";
@@ -40,14 +40,10 @@ async function Rules({ params }: { params: Promise<{ orgId: string; projectId: s
       ) : null}
 
       {rules.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-          <ListChecks className="h-8 w-8 text-faint" />
-          <p className="font-medium">Nenhuma regra de integridade</p>
-          <p className="max-w-md text-sm text-muted">
-            Uma regra diz o que deve &quot;bater&quot; entre duas fontes. Exemplo: todo pedido pago no checkout existe no ERP com o
-            mesmo valor e o mesmo status.
-          </p>
-        </Card>
+        <EmptyState icon={<ListChecks />} title="Nenhuma regra de conferência ainda">
+          Uma regra diz o que precisa ser igual entre dois sistemas. Exemplo: &quot;todo pedido pago na loja existe no ERP,
+          com o mesmo valor e a mesma situação&quot;. Você precisa de duas conexões cadastradas antes.
+        </EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
           {rules.map((rule) => (
@@ -99,7 +95,7 @@ async function LastRun({ orgId, projectId, ruleId, now }: { orgId: string; proje
   return (
     <span className="flex items-center gap-2 text-xs text-muted">
       <RunStatusPill status={last.status} />
-      {last.status === "SUCCEEDED" ? `${last.divergences} divergência(s)` : null}
+      {last.status === "SUCCEEDED" ? `${last.divergences} ${last.divergences === 1 ? "não bate" : "não batem"}` : null}
       <span className="text-faint">{formatRelative(last.startedAt, now)}</span>
     </span>
   );

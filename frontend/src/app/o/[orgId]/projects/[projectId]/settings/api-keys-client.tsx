@@ -58,8 +58,11 @@ function NewKey({ value }: { value: string }) {
           {copied ? "Copiada" : "Copiar"}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-faint">
-        Envie no header <code className="font-mono text-muted">X-API-Key</code> para{" "}
+      <p className="mt-2 text-[15px] text-ink">
+        Copie agora e entregue a quem cuida do seu sistema: por segurança, a chave não aparece de novo.
+      </p>
+      <p className="mt-1 text-xs text-faint">
+        Para quem programa: envie no header <code className="font-mono text-muted">X-API-Key</code> para{" "}
         <code className="font-mono text-muted">POST /api/ingest/events</code>.
       </p>
     </div>

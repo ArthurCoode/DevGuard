@@ -73,7 +73,7 @@ export function OperationStatusPill({ status, failureCount }: { status: Operatio
 }
 
 export function SequenceStatusPill({ status }: { status: SequenceStatus | null }) {
-  if (!status) return <span className="text-xs text-faint">Sem sequência</span>;
+  if (!status) return <span className="text-xs text-faint">Sem fluxo</span>;
   const { label, tone } = SEQUENCE[status];
   return <Pill tone={tone}>{label}</Pill>;
 }

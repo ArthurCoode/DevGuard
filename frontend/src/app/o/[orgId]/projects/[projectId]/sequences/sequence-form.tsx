@@ -88,7 +88,7 @@ export function SequenceForm({
             onChange={(event) => setEnabled(event.target.checked)}
             className="h-4 w-4 accent-[var(--color-accent)]"
           />
-          Ativa (o DevGuard avalia as operações com esta sequência)
+          Ativo (a DevGuard confere as operações com este fluxo)
         </label>
       </Card>
 
@@ -205,7 +205,7 @@ export function SequenceForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Salvando..." : sequence ? "Salvar alterações" : "Criar sequência"}
+          {pending ? "Salvando..." : sequence ? "Salvar alterações" : "Criar fluxo"}
         </Button>
         <Link href={`/o/${organizationId}/projects/${projectId}/sequences`} className="text-sm text-muted hover:text-ink">
           Cancelar

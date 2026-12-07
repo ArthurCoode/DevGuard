@@ -23,12 +23,12 @@ export const CONFIDENCE: Record<Confidence, { label: string; tone: "bad" | "warn
 
 export const SIGNAL_KIND: Record<SignalKind, string> = {
   ALERT: "Alerta de eventos",
-  DIVERGENCES: "Divergências de dados",
-  INTEGRITY_RUN_FAILED: "Verificação de integridade falhou",
+  DIVERGENCES: "Dados que não batem",
+  INTEGRITY_RUN_FAILED: "Conferência de dados falhou",
 };
 
 export const INCIDENT_EVENT: Record<string, string> = {
-  OPENED: "abriu o incidente",
+  OPENED: "abriu o problema",
   SIGNAL_ATTACHED: "anexou um sinal novo",
   SEVERITY_RAISED: "elevou a gravidade",
   STATUS_CHANGED: "mudou o status",

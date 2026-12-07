@@ -32,7 +32,7 @@ function parseSteps(formData: FormData) {
 }
 
 const sequenceSchema = z.object({
-  name: z.string().trim().min(1, "Dê um nome para a sequência.").max(120),
+  name: z.string().trim().min(1, "Dê um nome para o fluxo.").max(120),
   enabled: z.boolean(),
   steps: z
     .array(
@@ -50,7 +50,7 @@ const sequenceSchema = z.object({
           .optional(),
       }),
     )
-    .min(2, "Uma sequência precisa de pelo menos 2 etapas: o gatilho e o que deve vir depois.")
+    .min(2, "Um fluxo precisa de pelo menos 2 etapas: a primeira (que começa o fluxo) e o que deve vir depois.")
     .max(20, "No máximo 20 etapas."),
 });
 

@@ -214,12 +214,12 @@ export function RuleForm({
   if (sources.length < 1) {
     return (
       <Card className="p-6 text-sm text-muted">
-        Uma regra compara duas fontes. Cadastre-as primeiro em{" "}
+        Uma regra compara duas conexões (por exemplo, o banco da loja e a planilha do ERP). Cadastre-as primeiro em{" "}
         <Link
           href={`/o/${organizationId}/projects/${projectId}/integrity/sources`}
           className="font-medium text-link hover:underline"
         >
-          Fontes de dados
+          Conexões
         </Link>
         .
       </Card>

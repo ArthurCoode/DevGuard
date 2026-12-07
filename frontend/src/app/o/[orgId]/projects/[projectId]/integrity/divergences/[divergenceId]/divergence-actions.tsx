@@ -77,7 +77,7 @@ export function DivergenceActions({
           {pending ? "Salvando..." : "Atualizar status"}
         </Button>
         {target === "RESOLVED" ? (
-          <p className="text-xs text-faint">Se o dado continuar errado, a próxima execução da regra reabre a divergência.</p>
+          <p className="text-xs text-faint">Se o dado continuar errado, a próxima conferência mostra este item de novo.</p>
         ) : null}
       </div>
 

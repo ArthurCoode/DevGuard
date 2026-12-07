@@ -57,13 +57,13 @@ public record IncidentSignal(
             // Não conseguir verificar é um problema por si só: os dados podem estar
             // errados e ninguém fica sabendo. MEDIUM: não abre incidente sozinho.
             return new IncidentSignal(Kind.INTEGRITY_RUN_FAILED, event.organizationId(), event.projectId(),
-                    Severity.MEDIUM, "Verificação \"" + event.ruleName() + "\" falhou: " + event.error(), null, null,
+                    Severity.MEDIUM, "Conferência \"" + event.ruleName() + "\" falhou: " + event.error(), null, null,
                     event.runId(), event.ruleId(), null, List.of(), event.at());
         }
         if (event.newFindings() == 0) {
             return null;
         }
-        String title = event.newFindings() + (event.newFindings() == 1 ? " divergência nova" : " divergências novas")
+        String title = event.newFindings() + (event.newFindings() == 1 ? " registro novo que não bate" : " registros novos que não batem")
                 + " em \"" + event.ruleName() + "\"";
         return new IncidentSignal(Kind.DIVERGENCES, event.organizationId(), event.projectId(), event.maxSeverity(),
                 title, null, null, event.runId(), event.ruleId(), event.newFindings(),

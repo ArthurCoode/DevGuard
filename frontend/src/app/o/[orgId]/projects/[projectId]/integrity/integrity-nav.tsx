@@ -10,7 +10,7 @@ type NavLink = { href: string; label: string; segments: Array<string | null> };
 export function IntegrityNav({ links }: { links: NavLink[] }) {
   const segment = useSelectedLayoutSegment();
   return (
-    <nav className="flex gap-1" aria-label="Integridade de dados">
+    <nav className="flex gap-1" aria-label="Conferência de dados">
       {links.map((link) => {
         const active = link.segments.includes(segment);
         return (

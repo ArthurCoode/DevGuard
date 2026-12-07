@@ -112,10 +112,10 @@ async function IncidentList({ params, searchParams }: { params: Params; searchPa
           <ShieldCheck className="h-8 w-8 text-success" />
           {view === "active" ? (
             <>
-              <p className="font-medium text-ink">Nenhum incidente ativo</p>
-              <p className="max-w-md">
-                Incidentes abrem sozinhos quando alertas de eventos e divergências de dados apontam um problema grave. Sinais do
-                mesmo período são agrupados num incidente só.
+              <p className="text-base font-semibold text-ink-strong">Nenhum problema agora. Tudo certo!</p>
+              <p className="max-w-md text-[15px]">
+                Você não precisa criar problemas: eles abrem sozinhos quando um alerta grave dispara ou quando a conferência
+                encontra dados que não batem. Avisos da mesma hora são juntados num problema só.
               </p>
             </>
           ) : (

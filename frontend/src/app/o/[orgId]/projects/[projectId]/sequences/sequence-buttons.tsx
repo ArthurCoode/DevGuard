@@ -46,7 +46,7 @@ export function DeleteSequenceButton({ organizationId, projectId, sequenceId }: 
   if (!confirming) {
     return (
       <Button variant="danger" onClick={() => setConfirming(true)}>
-        Excluir sequência
+        Excluir fluxo
       </Button>
     );
   }

@@ -23,7 +23,7 @@ async function EditSequence({ params }: { params: Promise<{ orgId: string; proje
   const [membership, sequence] = await Promise.all([getMembership(orgId), getSequence(orgId, projectId, sequenceId)]);
 
   if (!isAtLeast(membership.role, "ADMIN")) {
-    return <Card className="p-4 text-sm text-muted">Somente administradores editam sequências.</Card>;
+    return <Card className="p-4 text-sm text-muted">Somente administradores editam fluxos esperados.</Card>;
   }
 
   return (
@@ -37,7 +37,7 @@ async function EditSequence({ params }: { params: Promise<{ orgId: string; proje
       <Card className="mt-10 flex flex-wrap items-center justify-between gap-3 border-danger/30 p-4">
         <div>
           <p className="text-sm font-medium">Zona de perigo</p>
-          <p className="text-xs text-muted">Excluir remove a sequência. Os eventos e operações continuam guardados.</p>
+          <p className="text-xs text-muted">Excluir remove só o fluxo. Os eventos e operações continuam guardados.</p>
         </div>
         <DeleteSequenceButton organizationId={orgId} projectId={projectId} sequenceId={sequence.id} />
       </Card>

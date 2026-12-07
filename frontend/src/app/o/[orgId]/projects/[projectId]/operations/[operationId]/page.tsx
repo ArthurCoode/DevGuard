@@ -132,7 +132,7 @@ function SequencePanel({ sequence, now }: { sequence: NonNullable<OperationDetai
   return (
     <section>
       <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-faint">
-        Sequência esperada · <span className="normal-case">{sequence.name}</span>
+        Fluxo esperado · <span className="normal-case">{sequence.name}</span>
       </h3>
       <Card className="p-4">
         <ol className="flex flex-wrap items-stretch gap-2">

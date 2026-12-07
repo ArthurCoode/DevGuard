@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Database, FileSpreadsheet, ShieldCheck } from "lucide-react";
 import { SourceStatusPill } from "@/components/status";
-import { Badge, Card, Skeleton } from "@/components/ui";
+import { Badge, Card, EmptyState, Skeleton } from "@/components/ui";
 import { getDataSources, getMembership, getProject, getRequestTime } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
 import { isAtLeast, type DataSource } from "@/lib/types";
@@ -45,13 +45,10 @@ async function Sources({ params }: { params: Promise<{ orgId: string; projectId:
       ) : null}
 
       {sources.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-          <Database className="h-8 w-8 text-faint" />
-          <p className="font-medium">Nenhuma fonte de dados</p>
-          <p className="max-w-md text-sm text-muted">
-            Cadastre as duas pontas que devem &quot;bater&quot;: por exemplo, o banco do checkout e a exportação do ERP.
-          </p>
-        </Card>
+        <EmptyState icon={<Database />} title="Nenhuma conexão ainda">
+          Cadastre os dois lugares que devem ter os mesmos dados. Exemplo: o banco de dados da loja e a planilha exportada
+          do ERP.
+        </EmptyState>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {sources.map((source) => (

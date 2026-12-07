@@ -52,7 +52,7 @@ export const TRANSFORM: Record<Transform, string> = {
 
 /** Ações do histórico, em frase. */
 export const EVENT_LABEL: Record<string, string> = {
-  DETECTED: "detectou a divergência",
+  DETECTED: "encontrou a diferença",
   CLEARED: "não encontrou mais na última execução",
   REAPPEARED: "encontrou de novo",
   STATUS_CHANGED: "mudou o status",

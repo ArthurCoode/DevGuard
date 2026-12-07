@@ -92,7 +92,7 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].key").value("INC-1"))
                 .andExpect(jsonPath("$.items[0].status").value("OPEN"))
                 .andExpect(jsonPath("$.items[0].severity").value("HIGH"))
-                .andExpect(jsonPath("$.items[0].title").value("3 divergências novas em \"Pedidos x ERP\""))
+                .andExpect(jsonPath("$.items[0].title").value("3 registros novos que não batem em \"Pedidos x ERP\""))
                 .andExpect(jsonPath("$.items[0].signalCount").value(1))
                 .andExpect(jsonPath("$.items[0].activeSignals").value(1));
 
@@ -109,7 +109,7 @@ class IncidentIntegrationTest extends IntegrationTest {
                         contains("SILENT_SYNC_FAILURE", "BUSINESS_RULE_MISMATCH")))
                 .andExpect(jsonPath("$.diagnosis.hypotheses[0].confidence").value("MEDIUM"))
                 .andExpect(jsonPath("$.diagnosis.observations[0]").value(
-                        "Primeiro sintoma: 3 divergências novas em \"Pedidos x ERP\"."));
+                        "Primeiro sintoma: 3 registros novos que não batem em \"Pedidos x ERP\"."));
     }
 
     /** Rodar de novo sem novidade não é sinal: o incidente não "reacende" a cada hora. */
@@ -240,7 +240,7 @@ class IncidentIntegrationTest extends IntegrationTest {
         getAs(arthur, incidentsUrl + "/" + firstIncidentId())
                 .andExpect(jsonPath("$.signals[0].active").value(false))
                 .andExpect(jsonPath("$.diagnosis.observations[1]").value(
-                        "Todos os sinais pararam. Se a causa foi entendida, o incidente pode ser encerrado."));
+                        "Todos os sinais pararam. Se a causa foi entendida, o problema pode ser encerrado."));
     }
 
     @Test
