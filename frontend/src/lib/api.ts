@@ -28,11 +28,17 @@ export class ApiError extends Error {
 type ApiOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /**
+   * Upload (multipart). NÃO definimos o Content-Type: o fetch monta sozinho
+   * "multipart/form-data; boundary=..." — se escrevermos à mão, falta o
+   * boundary e o servidor não consegue separar as partes.
+   */
+  form?: FormData;
   /** Para login/cadastro/refresh: rotas que não levam o access token. */
   anonymous?: boolean;
 };
 
-export async function api<T>(path: string, { method = "GET", body, anonymous = false }: ApiOptions = {}): Promise<T> {
+export async function api<T>(path: string, { method = "GET", body, form, anonymous = false }: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -49,7 +55,7 @@ export async function api<T>(path: string, { method = "GET", body, anonymous = f
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       cache: "no-store",
     });
   } catch {

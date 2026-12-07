@@ -37,6 +37,7 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
           { href: base, label: "Operações", segment: null },
           { href: `${base}/alerts`, label: "Alertas", segment: "alerts" },
           { href: `${base}/sequences`, label: "Sequências", segment: "sequences" },
+          { href: `${base}/integrity`, label: "Integridade de dados", segment: "integrity" },
           { href: `${base}/settings`, label: "Configurações", segment: "settings" },
         ]}
       />

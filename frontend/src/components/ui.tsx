@@ -1,4 +1,11 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
 /**
  * Componentes visuais básicos, feitos à mão com Tailwind.
@@ -77,6 +84,62 @@ export function Field({ label, name, error, hint, className, id, ...props }: Fie
       ) : hint ? (
         <p className="text-xs text-faint">{hint}</p>
       ) : null}
+    </div>
+  );
+}
+
+type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; name: string; error?: string };
+
+/** O mesmo que Field, para <select>. */
+export function SelectField({ label, name, error, className, children, ...props }: SelectFieldProps) {
+  const id = `${name}-${useId()}`;
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="text-sm font-medium text-ink">
+        {label}
+      </label>
+      <select
+        id={id}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        className={cn(
+          "h-10 rounded-md border bg-canvas px-2 text-sm text-ink outline-none focus:border-accent",
+          error ? "border-danger" : "border-line-strong",
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
+    </div>
+  );
+}
+
+type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  name: string;
+  error?: string;
+  hint?: string;
+};
+
+export function TextAreaField({ label, name, error, hint, className, ...props }: TextAreaFieldProps) {
+  const id = `${name}-${useId()}`;
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="text-sm font-medium text-ink">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        className={cn(
+          "min-h-20 rounded-md border bg-canvas px-3 py-2 text-sm text-ink placeholder:text-faint outline-none focus:border-accent",
+          error ? "border-danger" : "border-line-strong",
+        )}
+        {...props}
+      />
+      {error ? <p className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-faint">{hint}</p> : null}
     </div>
   );
 }

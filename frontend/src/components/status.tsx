@@ -1,4 +1,13 @@
-import type { OperationStatus, SequenceStatus, SequenceStepState } from "@/lib/types";
+import { DIVERGENCE_STATUS, SEVERITY } from "@/lib/integrity";
+import type {
+  DivergenceStatus,
+  OperationStatus,
+  RunStatus,
+  SequenceStatus,
+  SequenceStepState,
+  Severity,
+  SourceStatus,
+} from "@/lib/types";
 import { cn } from "./ui";
 
 /**
@@ -31,7 +40,7 @@ export const TONE_TEXT: Record<Tone, string> = {
   neutral: "text-muted",
 };
 
-function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+export function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
     <span
       className={cn(
@@ -67,4 +76,39 @@ export function SequenceStatusPill({ status }: { status: SequenceStatus | null }
 
 export function stepStateInfo(state: SequenceStepState) {
   return STEP[state];
+}
+
+// ------------------------------------------------------------------ integridade de dados
+
+export function DivergenceStatusPill({ status }: { status: DivergenceStatus }) {
+  const { label, tone } = DIVERGENCE_STATUS[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function SeverityPill({ severity }: { severity: Severity }) {
+  const { label, tone } = SEVERITY[severity];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+const RUN: Record<RunStatus, { label: string; tone: Tone }> = {
+  RUNNING: { label: "Executando", tone: "info" },
+  SUCCEEDED: { label: "Concluída", tone: "ok" },
+  FAILED: { label: "Falhou", tone: "bad" },
+};
+
+export function RunStatusPill({ status }: { status: RunStatus }) {
+  const { label, tone } = RUN[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+const SOURCE: Record<SourceStatus, { label: string; tone: Tone }> = {
+  UNTESTED: { label: "Não testada", tone: "neutral" },
+  CONNECTED: { label: "Conectada", tone: "ok" },
+  FAILED: { label: "Falha na conexão", tone: "bad" },
+  READY: { label: "Pronta", tone: "ok" },
+};
+
+export function SourceStatusPill({ status }: { status: SourceStatus }) {
+  const { label, tone } = SOURCE[status];
+  return <Pill tone={tone}>{label}</Pill>;
 }

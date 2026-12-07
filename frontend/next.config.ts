@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   // navegador; o resto chega em seguida, dentro dos <Suspense>.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Upload de CSV passa por uma Server Action, cujo limite padrão é 1 MB.
+    // A API aceita até 10 MB; 11 MB aqui cobre o arquivo + os outros campos.
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

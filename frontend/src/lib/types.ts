@@ -209,3 +209,168 @@ export type Alert = {
 export type NotificationPreferences = {
   emailAlerts: boolean;
 };
+
+// ------------------------------------------------------------------ Fase 2: integridade de dados
+
+export type SourceType = "POSTGRESQL" | "CSV";
+export type SourceStatus = "UNTESTED" | "CONNECTED" | "FAILED" | "READY";
+
+export type DataSource = {
+  id: string;
+  name: string;
+  type: SourceType;
+  status: SourceStatus;
+  environment: { id: string; name: string };
+  owner: { id: string; name: string } | null;
+  /** A senha nunca vem: só se existe e quando foi trocada. */
+  postgres: {
+    host: string;
+    port: number;
+    database: string;
+    username: string;
+    sslMode: string;
+    passwordSet: boolean;
+    passwordUpdatedAt: string | null;
+  } | null;
+  csv: { fileName: string; columns: string[]; rowCount: number } | null;
+  lastTestedAt: string | null;
+  lastTestError: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ConnectionTest = {
+  ok: boolean;
+  status: SourceStatus;
+  serverVersion: string | null;
+  latencyMs: number;
+  tables: string[];
+  error: string | null;
+};
+
+export type CsvPreview = { columns: string[]; rows: Record<string, string>[]; totalRows: number };
+
+export type Transform = "NONE" | "LOWERCASE" | "UPPERCASE" | "DIGITS_ONLY";
+export type ComparisonType = "TEXT" | "NUMBER" | "DATE" | "STATUS";
+
+export type Comparison = {
+  left: string;
+  right: string;
+  type: ComparisonType;
+  transform: Transform;
+  tolerance: number | null;
+  toleranceMinutes: number | null;
+  statusMap: Record<string, string> | null;
+};
+
+export type RuleSpec = {
+  key: { left: string; right: string; transform: Transform };
+  checks: { missingInRight: boolean; missingInLeft: boolean; duplicates: boolean };
+  comparisons: Comparison[];
+  timeZone: string;
+};
+
+export type IntegrityRule = {
+  id: string;
+  name: string;
+  description: string | null;
+  left: { source: { id: string; name: string; type: SourceType }; table: string | null };
+  right: { source: { id: string; name: string; type: SourceType }; table: string | null };
+  spec: RuleSpec;
+  frequencyMinutes: number;
+  enabled: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RunStatus = "RUNNING" | "SUCCEEDED" | "FAILED";
+
+export type IntegrityRun = {
+  id: string;
+  ruleId: string;
+  trigger: "SCHEDULED" | "MANUAL";
+  status: RunStatus;
+  leftSource: string;
+  rightSource: string;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  leftRows: number | null;
+  rightRows: number | null;
+  analyzed: number | null;
+  valid: number | null;
+  skipped: number | null;
+  divergences: number | null;
+  newDivergences: number | null;
+  reappeared: number | null;
+  cleared: number | null;
+  truncated: boolean;
+  error: string | null;
+};
+
+export type DivergenceType =
+  | "MISSING_IN_RIGHT"
+  | "MISSING_IN_LEFT"
+  | "DUPLICATE"
+  | "VALUE_MISMATCH"
+  | "STATUS_MISMATCH"
+  | "TIME_MISMATCH";
+export type DivergenceStatus = "NEW" | "INVESTIGATING" | "ACKNOWLEDGED" | "RESOLVED" | "IGNORED";
+export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export type UserRef = { id: string; name: string };
+
+export type Divergence = {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  type: DivergenceType;
+  severity: Severity;
+  recordKey: string;
+  field: string | null;
+  /** null para VIEWER (valuesHidden = true): podem ser dados do cliente. */
+  leftValue: string | null;
+  rightValue: string | null;
+  valuesHidden: boolean;
+  message: string;
+  status: DivergenceStatus;
+  assignee: UserRef | null;
+  stillPresent: boolean;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  clearedAt: string | null;
+  occurrenceCount: number;
+};
+
+export type DivergenceEvent = {
+  id: string;
+  action: string;
+  /** null = a própria DevGuard (motor de verificação). */
+  actor: UserRef | null;
+  fromStatus: DivergenceStatus | null;
+  toStatus: DivergenceStatus | null;
+  note: string | null;
+  createdAt: string;
+};
+
+export type DivergenceDetail = {
+  divergence: Divergence;
+  resolutionNote: string | null;
+  resolvedBy: UserRef | null;
+  resolvedAt: string | null;
+  lastRunId: string | null;
+  events: DivergenceEvent[];
+};
+
+export type DivergenceSummary = {
+  byStatus: Record<DivergenceStatus, number>;
+  open: number;
+  openBySeverity: Record<Severity, number>;
+  openUnassigned: number;
+  openStillPresent: number;
+};
+
+export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };

@@ -8,6 +8,13 @@ import type {
   Alert,
   AlertRule,
   ApiKey,
+  DataSource,
+  Divergence,
+  DivergenceDetail,
+  DivergenceSummary,
+  IntegrityRule,
+  IntegrityRun,
+  Member,
   Me,
   NotificationPreferences,
   OperationDetail,
@@ -113,6 +120,55 @@ export const getAlerts = cache((organizationId: string, projectId: string, statu
 
 export const getNotificationPreferences = cache((organizationId: string) =>
   api<NotificationPreferences>(`/api/organizations/${organizationId}/notification-preferences`),
+);
+
+// ------------------------------------------------------------------ integridade de dados
+
+export const getMembers = cache((organizationId: string) =>
+  api<Member[]>(`/api/organizations/${organizationId}/members`),
+);
+
+export const getDataSources = cache((organizationId: string, projectId: string) =>
+  api<DataSource[]>(`${projectPath(organizationId, projectId)}/data-sources`),
+);
+
+export const getIntegrityRules = cache((organizationId: string, projectId: string) =>
+  api<IntegrityRule[]>(`${projectPath(organizationId, projectId)}/integrity-rules`),
+);
+
+export const getIntegrityRule = cache((organizationId: string, projectId: string, ruleId: string) =>
+  notFoundOn404(api<IntegrityRule>(`${projectPath(organizationId, projectId)}/integrity-rules/${ruleId}`)),
+);
+
+export const getIntegrityRuns = cache((organizationId: string, projectId: string, ruleId: string, limit = 20) =>
+  api<IntegrityRun[]>(`${projectPath(organizationId, projectId)}/integrity-rules/${ruleId}/runs?limit=${limit}`),
+);
+
+/** Filtros da central de divergências. Valores com vírgula viram listas na API (status=NEW,INVESTIGATING). */
+export type DivergenceFilters = {
+  status?: string;
+  severity?: string;
+  assignee?: string;
+  ruleId?: string;
+  type?: string;
+  recordKey?: string;
+  cursor?: string;
+};
+
+export async function getDivergences(organizationId: string, projectId: string, filters: DivergenceFilters) {
+  const query = new URLSearchParams({ limit: "25" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return api<Page<Divergence>>(`${projectPath(organizationId, projectId)}/divergences?${query}`);
+}
+
+export const getDivergenceSummary = cache((organizationId: string, projectId: string) =>
+  api<DivergenceSummary>(`${projectPath(organizationId, projectId)}/divergences/summary`),
+);
+
+export const getDivergence = cache((organizationId: string, projectId: string, divergenceId: string) =>
+  notFoundOn404(api<DivergenceDetail>(`${projectPath(organizationId, projectId)}/divergences/${divergenceId}`)),
 );
 
 /**
