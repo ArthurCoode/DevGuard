@@ -374,3 +374,84 @@ export type DivergenceSummary = {
 };
 
 export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
+
+// ------------------------------------------------------------------ Fase 3: incidentes
+
+export type IncidentStatus = "OPEN" | "INVESTIGATING" | "MITIGATED" | "RESOLVED";
+export type SignalKind = "ALERT" | "DIVERGENCES" | "INTEGRITY_RUN_FAILED";
+export type Confidence = "LOW" | "MEDIUM" | "HIGH";
+
+export type Incident = {
+  id: string;
+  number: number;
+  /** "INC-7": o número humano, para falar numa call. */
+  key: string;
+  title: string;
+  status: IncidentStatus;
+  severity: Severity;
+  assignee: UserRef | null;
+  openedAt: string;
+  lastSignalAt: string;
+  signalCount: number;
+  /** Sinais que AINDA estão acontecendo (calculado na API a partir da origem). */
+  activeSignals: number;
+  resolvedAt: string | null;
+};
+
+export type IncidentSignal = {
+  id: string;
+  kind: SignalKind;
+  severity: Severity;
+  title: string;
+  occurredAt: string;
+  active: boolean;
+  alertId: string | null;
+  alertType: string | null;
+  integrityRuleId: string | null;
+  integrityRuleName: string | null;
+  divergenceCount: number | null;
+  divergenceTypes: DivergenceType[];
+};
+
+export type Hypothesis = {
+  code: string;
+  title: string;
+  confidence: Confidence;
+  explanation: string;
+  evidence: { signalId: string; title: string; active: boolean }[];
+  checks: string[];
+};
+
+export type IncidentEvent = {
+  id: string;
+  action: string;
+  actor: UserRef | null;
+  fromStatus: IncidentStatus | null;
+  toStatus: IncidentStatus | null;
+  note: string | null;
+  createdAt: string;
+};
+
+export type IncidentDetail = {
+  incident: Incident;
+  severityLocked: boolean;
+  acknowledgedAt: string | null;
+  mitigatedAt: string | null;
+  resolvedBy: UserRef | null;
+  rootCause: string | null;
+  resolutionSummary: string | null;
+  diagnosis: { hypotheses: Hypothesis[]; observations: string[] };
+  signals: IncidentSignal[];
+  events: IncidentEvent[];
+};
+
+export type IncidentSummary = {
+  byStatus: Record<IncidentStatus, number>;
+  active: number;
+  activeBySeverity: Record<Severity, number>;
+  activeUnassigned: number;
+  /** Médias em minutos nos últimos 30 dias; null = nenhum incidente no período. */
+  meanMinutesToAcknowledge: number | null;
+  meanMinutesToResolve: number | null;
+  resolvedLast30Days: number;
+};

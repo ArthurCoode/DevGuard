@@ -117,5 +117,5 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 - [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
 - [x] **Frontend do Event Intelligence:** login, projetos, chaves de API, operações, timeline, sequências, alertas e preferências
 - [x] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) · regras de comparação · motor de verificação agendado · gestão de divergências · telas no Next.js
-- [ ] **Fase 3 — Unified Intelligence:** incidentes com correlação automática de sinais ✅ · diagnóstico por regras ✅ · gestão de incidentes com causa raiz, MTTA e MTTR ✅ · telas
+- [x] **Fase 3 — Unified Intelligence (sem IA):** incidentes com correlação automática de sinais · diagnóstico por regras · gestão com causa raiz, MTTA e MTTR · telas no Next.js
 - [ ] **Fase 4 — Architecture Intelligence:** análise de Pull Requests e risco de alterações

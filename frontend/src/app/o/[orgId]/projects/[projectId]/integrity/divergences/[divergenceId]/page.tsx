@@ -6,7 +6,7 @@ import { DivergenceStatusPill, SeverityPill } from "@/components/status";
 import { Card, Skeleton } from "@/components/ui";
 import { getDivergence, getMembers, getMembership } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
-import { DIVERGENCE_STATUS, DIVERGENCE_TYPE, EVENT_LABEL } from "@/lib/integrity";
+import { DIVERGENCE_STATUS, DIVERGENCE_TYPE, EVENT_LABEL, severityChangeLabel } from "@/lib/integrity";
 import { isAtLeast, type DivergenceDetail, type DivergenceEvent } from "@/lib/types";
 import { DivergenceActions } from "./divergence-actions";
 
@@ -167,7 +167,7 @@ function Timeline({ events }: { events: DivergenceEvent[] }) {
                 {DIVERGENCE_STATUS[event.toStatus].label}
               </span>
             ) : null}
-            {event.action === "SEVERITY_CHANGED" ? <span className="text-muted"> ({event.note})</span> : null}
+            {event.action === "SEVERITY_CHANGED" ? <span className="text-muted"> ({severityChangeLabel(event.note)})</span> : null}
           </p>
           {event.note && ["STATUS_CHANGED", "COMMENTED"].includes(event.action) ? (
             <p className="mt-1 whitespace-pre-wrap rounded-md border border-line bg-surface px-3 py-2 text-sm">{event.note}</p>

@@ -35,6 +35,8 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
       <ProjectTabs
         tabs={[
           { href: base, label: "Operações", segment: null },
+          // Incidentes logo depois de Operações: é a "visão de crise" do projeto.
+          { href: `${base}/incidents`, label: "Incidentes", segment: "incidents" },
           { href: `${base}/alerts`, label: "Alertas", segment: "alerts" },
           { href: `${base}/sequences`, label: "Sequências", segment: "sequences" },
           { href: `${base}/integrity`, label: "Integridade de dados", segment: "integrity" },

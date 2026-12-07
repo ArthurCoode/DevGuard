@@ -75,3 +75,9 @@ export const FREQUENCIES = [
 export function frequencyLabel(minutes: number): string {
   return FREQUENCIES.find((f) => f.minutes === minutes)?.label ?? `A cada ${minutes} min`;
 }
+
+/** "HIGH → CRITICAL" (como a API grava no histórico) -> "Alta → Crítica" (como a tela mostra). */
+export function severityChangeLabel(note: string | null): string {
+  if (!note) return "";
+  return note.replace(/\b(LOW|MEDIUM|HIGH|CRITICAL)\b/g, (code) => SEVERITY[code as keyof typeof SEVERITY].label);
+}

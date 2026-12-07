@@ -1,6 +1,9 @@
+import { CONFIDENCE, INCIDENT_STATUS } from "@/lib/incidents";
 import { DIVERGENCE_STATUS, SEVERITY } from "@/lib/integrity";
 import type {
+  Confidence,
   DivergenceStatus,
+  IncidentStatus,
   OperationStatus,
   RunStatus,
   SequenceStatus,
@@ -110,5 +113,17 @@ const SOURCE: Record<SourceStatus, { label: string; tone: Tone }> = {
 
 export function SourceStatusPill({ status }: { status: SourceStatus }) {
   const { label, tone } = SOURCE[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+// ------------------------------------------------------------------ incidentes
+
+export function IncidentStatusPill({ status }: { status: IncidentStatus }) {
+  const { label, tone } = INCIDENT_STATUS[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function ConfidencePill({ confidence }: { confidence: Confidence }) {
+  const { label, tone } = CONFIDENCE[confidence];
   return <Pill tone={tone}>{label}</Pill>;
 }

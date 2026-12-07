@@ -12,6 +12,9 @@ import type {
   Divergence,
   DivergenceDetail,
   DivergenceSummary,
+  Incident,
+  IncidentDetail,
+  IncidentSummary,
   IntegrityRule,
   IntegrityRun,
   Member,
@@ -169,6 +172,26 @@ export const getDivergenceSummary = cache((organizationId: string, projectId: st
 
 export const getDivergence = cache((organizationId: string, projectId: string, divergenceId: string) =>
   notFoundOn404(api<DivergenceDetail>(`${projectPath(organizationId, projectId)}/divergences/${divergenceId}`)),
+);
+
+// ------------------------------------------------------------------ incidentes
+
+export type IncidentFilters = { status?: string; severity?: string; assignee?: string; cursor?: string };
+
+export async function getIncidents(organizationId: string, projectId: string, filters: IncidentFilters) {
+  const query = new URLSearchParams({ limit: "25" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return api<Page<Incident>>(`${projectPath(organizationId, projectId)}/incidents?${query}`);
+}
+
+export const getIncidentSummary = cache((organizationId: string, projectId: string) =>
+  api<IncidentSummary>(`${projectPath(organizationId, projectId)}/incidents/summary`),
+);
+
+export const getIncident = cache((organizationId: string, projectId: string, incidentId: string) =>
+  notFoundOn404(api<IncidentDetail>(`${projectPath(organizationId, projectId)}/incidents/${incidentId}`)),
 );
 
 /**
