@@ -99,6 +99,14 @@ devguard:
     initial-delay-ms: ${DEVGUARD_INTEGRITY_INITIAL_DELAY_MS:20000}
     interval-ms: ${DEVGUARD_INTEGRITY_INTERVAL_MS:60000}
 
+  incidents:
+    # Dois sinais com até este intervalo entre si caem no MESMO incidente
+    # (problema real chega em rajada: alerta, operações paradas, divergências).
+    correlation-window-minutes: ${DEVGUARD_INCIDENT_WINDOW_MINUTES:60}
+    # Sinal sozinho só ABRE incidente a partir desta gravidade (LOW, MEDIUM, HIGH, CRITICAL).
+    # Mais leve que isso, ele só entra se já houver um incidente ativo.
+    min-severity-to-open: ${DEVGUARD_INCIDENT_MIN_SEVERITY:HIGH}
+
   data-sources:
     # Bloqueia conexões em localhost/redes internas (proteção contra SSRF).
     # Para testar com um banco na SUA máquina: DEVGUARD_ALLOW_PRIVATE_NETWORKS=true

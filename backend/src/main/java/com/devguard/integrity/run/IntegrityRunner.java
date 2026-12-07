@@ -13,10 +13,15 @@ import com.devguard.integrity.source.SourceReader;
 import com.devguard.integrity.source.SourceReader.SourceReadException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -46,15 +51,17 @@ public class IntegrityRunner {
     private final IntegrityRunRepository runRepository;
     private final DivergenceRepository divergenceRepository;
     private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher events;
 
     public IntegrityRunner(DataSourceRepository sourceRepository, SourceReader reader,
                            IntegrityRunRepository runRepository, DivergenceRepository divergenceRepository,
-                           TransactionTemplate transaction) {
+                           TransactionTemplate transaction, ApplicationEventPublisher events) {
         this.sourceRepository = sourceRepository;
         this.reader = reader;
         this.runRepository = runRepository;
         this.divergenceRepository = divergenceRepository;
         this.transaction = transaction;
+        this.events = events;
     }
 
     public void execute(UUID runId, RuleRow rule) {
@@ -72,16 +79,43 @@ public class IntegrityRunner {
                 runRepository.finishSuccess(runId, rule.id(), new RunStats(left.size(), right.size(),
                         result.analyzed(), result.valid(), result.skipped(), found, plan.inserts().size(),
                         plan.reappeared().size(), plan.cleared().size(), result.truncated()));
+                // Publicado DENTRO da transação: quem escuta com AFTER_COMMIT só
+                // recebe se tudo acima foi gravado de verdade.
+                events.publishEvent(finished(runId, rule, plan));
             });
         } catch (SourceReadException e) {
             // Erro "esperado" (tabela não existe, senha trocada...): a mensagem já é para o usuário.
-            runRepository.finishFailure(runId, rule.id(), e.getMessage());
+            fail(runId, rule, e.getMessage());
         } catch (RuntimeException e) {
             // Erro inesperado: detalhes técnicos vão para o LOG, não para a tela.
             log.error("Falha inesperada ao executar a regra de integridade {}", rule.id(), e);
-            runRepository.finishFailure(runId, rule.id(),
-                    "Erro interno ao executar a regra. A equipe da DevGuard foi avisada pelos logs.");
+            fail(runId, rule, "Erro interno ao executar a regra. A equipe da DevGuard foi avisada pelos logs.");
         }
+    }
+
+    private void fail(UUID runId, RuleRow rule, String error) {
+        runRepository.finishFailure(runId, rule.id(), error);
+        // Sem transação aqui: o listener precisa de fallbackExecution = true para receber.
+        events.publishEvent(new IntegrityRunFinished(runId, rule.organizationId(), rule.projectId(), rule.id(),
+                rule.name(), false, 0, null, Set.of(), error, Instant.now()));
+    }
+
+    /** Resume a NOVIDADE da execução: divergências novas + reaparecidas, a mais grave e os tipos. */
+    static IntegrityRunFinished finished(UUID runId, RuleRow rule, Plan plan) {
+        List<DivergenceSync.Severity> severities = new ArrayList<>();
+        Set<String> types = new TreeSet<>();
+        plan.inserts().forEach(insert -> {
+            severities.add(insert.severity());
+            types.add(insert.finding().type().name());
+        });
+        plan.reappeared().forEach(reappear -> {
+            severities.add(DivergenceSync.severity(reappear.finding().type()));
+            types.add(reappear.finding().type().name());
+        });
+        // Enum compara pela ordem de declaração: LOW < MEDIUM < HIGH < CRITICAL.
+        DivergenceSync.Severity max = severities.stream().max(Comparator.naturalOrder()).orElse(null);
+        return new IntegrityRunFinished(runId, rule.organizationId(), rule.projectId(), rule.id(), rule.name(), true,
+                severities.size(), max, types, null, Instant.now());
     }
 
     private List<Map<String, String>> read(RuleRow rule, UUID sourceId, String table, List<String> columns) {
