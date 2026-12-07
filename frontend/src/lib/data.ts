@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ApiError, api } from "./api";
 import type {
   Alert,
+  AuditLog,
   AlertRule,
   ApiKey,
   DataSource,
@@ -204,6 +205,18 @@ export const getIncident = cache((organizationId: string, projectId: string, inc
  * durante a pré-renderização o Next não sabe se o horário deveria ser
  * "congelado" no build — e acusa erro.
  */
+// ------------------------------------------------------------------ auditoria
+
+export type AuditFilters = { category?: string; actor?: string; cursor?: string };
+
+export async function getAuditLogs(organizationId: string, filters: AuditFilters) {
+  const query = new URLSearchParams({ limit: "50" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return api<Page<AuditLog>>(`/api/organizations/${organizationId}/audit-logs?${query}`);
+}
+
 export const getRequestTime = cache(async () => {
   await connection();
   return Date.now();

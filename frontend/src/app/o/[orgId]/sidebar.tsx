@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { getMe, getMembership } from "@/lib/data";
 import { ROLE_LABEL } from "@/lib/format";
+import { isAtLeast } from "@/lib/types";
 import { NavLinks, OrganizationSwitcher } from "./sidebar-client";
 
 /** Seletor de organização + menu. Server Component: busca os dados e entrega prontos. */
@@ -15,7 +16,7 @@ export async function OrganizationNav({ params }: { params: Promise<{ orgId: str
         currentId={membership.id}
         organizations={me.organizations.map(({ id, name }) => ({ id, name }))}
       />
-      <NavLinks organizationId={membership.id} />
+      <NavLinks organizationId={membership.id} canSeeAudit={isAtLeast(membership.role, "ADMIN")} />
       <p className="px-3 text-xs text-faint">Seu papel: {ROLE_LABEL[membership.role]}</p>
     </nav>
   );

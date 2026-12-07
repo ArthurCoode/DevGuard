@@ -125,6 +125,16 @@ export const TERMS = {
       "Se a chave vazar, revogue e crie outra.",
     ],
   },
+  audit: {
+    label: "Histórico de atividades",
+    technical: "Auditoria",
+    short: "Tudo o que as pessoas fizeram na empresa: quem criou, mudou ou apagou o quê, e quando.",
+    steps: [
+      "Use os filtros para ver só um assunto (ex.: Equipe) ou só o que uma pessoa fez.",
+      "Clique em “Detalhes” numa linha para ver o endereço de onde a ação veio.",
+      "Nada aqui pode ser editado ou apagado: é o registro oficial do que aconteceu.",
+    ],
+  },
 } satisfies Record<string, Term>;
 
 export type TermKey = keyof typeof TERMS;

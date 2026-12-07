@@ -455,3 +455,21 @@ export type IncidentSummary = {
   meanMinutesToResolve: number | null;
   resolvedLast30Days: number;
 };
+
+// ------------------------------------------------------------------ auditoria
+
+/** Uma linha do histórico: quem fez o quê, em quê, quando e de onde. */
+export type AuditLog = {
+  id: string;
+  at: string;
+  action: string;
+  category: string;
+  /** null: ação do sistema ou conta já excluída. */
+  actor: { id: string; name: string; email: string } | null;
+  targetType: string | null;
+  targetId: string | null;
+  targetLabel: string | null;
+  project: { id: string; name: string } | null;
+  details: Record<string, unknown>;
+  ipAddress: string | null;
+};
