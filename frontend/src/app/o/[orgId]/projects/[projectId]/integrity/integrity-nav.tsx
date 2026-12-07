@@ -19,8 +19,8 @@ export function IntegrityNav({ links }: { links: NavLink[] }) {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-full border px-3 py-1 text-sm transition-colors",
-              active ? "border-accent/50 bg-accent/10 text-ink" : "border-line text-muted hover:text-ink",
+              "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+              active ? "border-accent/60 bg-accent/12 font-medium text-ink-strong" : "border-line text-muted hover:border-line-strong hover:text-ink",
             )}
           >
             {link.label}

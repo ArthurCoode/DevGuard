@@ -21,7 +21,7 @@ export default function LoginPage() {
       </Suspense>
       <p className="mt-6 text-center text-sm text-muted">
         Ainda não tem conta?{" "}
-        <Link href="/register" className="font-medium text-accent hover:underline">
+        <Link href="/register" className="font-medium text-link hover:underline">
           Criar conta
         </Link>
       </p>

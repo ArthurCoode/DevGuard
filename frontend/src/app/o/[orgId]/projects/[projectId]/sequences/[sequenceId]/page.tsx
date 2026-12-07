@@ -6,7 +6,7 @@ import { isAtLeast } from "@/lib/types";
 import { DeleteSequenceButton } from "../sequence-buttons";
 import { SequenceForm } from "../sequence-form";
 
-export const metadata: Metadata = { title: "Editar sequência" };
+export const metadata: Metadata = { title: "Editar fluxo esperado" };
 
 export default function EditSequencePage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/sequences/[sequenceId]">) {
   return (

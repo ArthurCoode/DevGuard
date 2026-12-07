@@ -24,21 +24,26 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
 };
 
-export function Button({ variant = "primary", className, ...props }: ButtonProps) {
-  return (
-    <button
-      className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors",
-        "disabled:cursor-not-allowed disabled:opacity-60",
-        variant === "primary" && "bg-accent text-accent-ink hover:bg-accent-strong",
-        variant === "secondary" && "border border-line-strong bg-surface-2 text-ink hover:border-faint",
-        variant === "ghost" && "text-muted hover:bg-surface-2 hover:text-ink",
-        variant === "danger" && "border border-danger/40 text-danger hover:bg-danger/10",
-        className,
-      )}
-      {...props}
-    />
+/**
+ * As classes do botão numa função: um <Link> que PARECE botão (ex.: "Nova regra"
+ * leva a outra página) usa exatamente o mesmo visual, sem copiar classes —
+ * cópias ficam para trás quando o estilo muda.
+ */
+export function buttonClasses(variant: NonNullable<ButtonProps["variant"]> = "primary", className?: string) {
+  return cn(
+    // h-10 (40px): alvo de clique confortável, inclusive no celular.
+    "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors",
+    "disabled:cursor-not-allowed disabled:opacity-50",
+    variant === "primary" && "bg-accent text-accent-ink shadow-sm shadow-black/30 hover:bg-accent-strong",
+    variant === "secondary" && "border border-line-strong bg-surface-2 text-ink hover:border-muted hover:bg-surface",
+    variant === "ghost" && "font-medium text-muted hover:bg-surface-2 hover:text-ink",
+    variant === "danger" && "border border-danger/50 text-danger hover:bg-danger/10",
+    className,
   );
+}
+
+export function Button({ variant = "primary", className, ...props }: ButtonProps) {
+  return <button className={buttonClasses(variant, className)} {...props} />;
 }
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -71,8 +76,8 @@ export function Field({ label, name, error, hint, className, id, ...props }: Fie
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cn(
-          "h-10 rounded-md border bg-canvas px-3 text-sm text-ink placeholder:text-faint",
-          "outline-none transition-colors focus:border-accent",
+          "h-11 rounded-lg border bg-field px-3 text-[15px] text-ink placeholder:text-faint/80",
+          "outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25",
           error ? "border-danger" : "border-line-strong",
         )}
         {...props}
@@ -103,7 +108,7 @@ export function SelectField({ label, name, error, className, children, ...props 
         name={name}
         aria-invalid={error ? true : undefined}
         className={cn(
-          "h-10 rounded-md border bg-canvas px-2 text-sm text-ink outline-none focus:border-accent",
+          "h-11 rounded-lg border bg-field px-2.5 text-[15px] text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25",
           error ? "border-danger" : "border-line-strong",
         )}
         {...props}
@@ -134,7 +139,7 @@ export function TextAreaField({ label, name, error, hint, className, ...props }:
         name={name}
         aria-invalid={error ? true : undefined}
         className={cn(
-          "min-h-20 rounded-md border bg-canvas px-3 py-2 text-sm text-ink placeholder:text-faint outline-none focus:border-accent",
+          "min-h-24 rounded-lg border bg-field px-3 py-2.5 text-[15px] text-ink placeholder:text-faint/80 outline-none focus:border-accent focus:ring-2 focus:ring-accent/25",
           error ? "border-danger" : "border-line-strong",
         )}
         {...props}
@@ -145,7 +150,7 @@ export function TextAreaField({ label, name, error, hint, className, ...props }:
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-lg border border-line bg-surface", className)}>{children}</div>;
+  return <div className={cn("rounded-xl border border-line bg-surface shadow-sm shadow-black/20", className)}>{children}</div>;
 }
 
 export function Alert({ children, tone = "danger" }: { children: ReactNode; tone?: "danger" | "success" }) {
@@ -153,9 +158,9 @@ export function Alert({ children, tone = "danger" }: { children: ReactNode; tone
     <div
       role="alert"
       className={cn(
-        "rounded-md border px-3 py-2 text-sm",
+        "rounded-lg border px-3.5 py-2.5 text-sm",
         tone === "danger" && "border-danger/40 bg-danger/10 text-danger",
-        tone === "success" && "border-accent/40 bg-accent/10 text-accent",
+        tone === "success" && "border-success/40 bg-success/10 text-success",
       )}
     >
       {children}
@@ -169,7 +174,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
       className={cn(
         "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium",
         tone === "neutral" && "bg-surface-2 text-muted",
-        tone === "accent" && "bg-accent/15 text-accent",
+        tone === "accent" && "bg-accent/15 text-link",
         tone === "danger" && "bg-danger/15 text-danger",
       )}
     >
@@ -187,8 +192,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{description}</p> : null}
       </div>
       {actions}
     </div>
@@ -198,7 +203,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-accent" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-6 w-6 text-accent" aria-hidden="true">
         <path
           fill="currentColor"
           d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"

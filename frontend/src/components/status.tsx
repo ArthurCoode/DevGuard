@@ -16,6 +16,7 @@ import { cn } from "./ui";
 /**
  * Cores com significado fixo em todo o app:
  *   verde = ok · vermelho = falha/parada · amarelo = atrasada · azul = em andamento.
+ * (O laranja é a cor da MARCA e de ação; nunca é usado como "status".)
  * Sempre com TEXTO junto: cor sozinha não serve para quem é daltônico.
  */
 
@@ -36,10 +37,10 @@ const STEP: Record<SequenceStepState, { label: string; tone: Tone }> = {
 type Tone = "ok" | "bad" | "warn" | "info" | "neutral";
 
 export const TONE_TEXT: Record<Tone, string> = {
-  ok: "text-accent",
+  ok: "text-success",
   bad: "text-danger",
   warn: "text-warning",
-  info: "text-sky-400",
+  info: "text-info",
   neutral: "text-muted",
 };
 
@@ -47,11 +48,11 @@ export function Pill({ tone, children }: { tone: Tone; children: React.ReactNode
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
-        tone === "ok" && "bg-accent/10 text-accent",
-        tone === "bad" && "bg-danger/10 text-danger",
-        tone === "warn" && "bg-warning/10 text-warning",
-        tone === "info" && "bg-sky-400/10 text-sky-400",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        tone === "ok" && "bg-success/12 text-success",
+        tone === "bad" && "bg-danger/12 text-danger",
+        tone === "warn" && "bg-warning/12 text-warning",
+        tone === "info" && "bg-info/12 text-info",
         tone === "neutral" && "bg-surface-2 text-muted",
       )}
     >

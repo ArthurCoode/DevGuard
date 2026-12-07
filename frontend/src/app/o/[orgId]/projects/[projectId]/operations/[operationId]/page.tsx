@@ -9,7 +9,7 @@ import { formatDateTime, formatDuration, formatRelative, formatTime } from "@/li
 import { isAtLeast, type OperationDetail, type TimelineStep } from "@/lib/types";
 import { PayloadToggle } from "./payload-toggle";
 
-export const metadata: Metadata = { title: "Timeline" };
+export const metadata: Metadata = { title: "Linha do tempo" };
 
 /**
  * A tela que responde "o que aconteceu com ESTA venda?" (spec 6.4):
@@ -198,7 +198,7 @@ function TimelineItem({
       <span
         className={cn(
           "relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border",
-          failed ? "border-danger/60 bg-danger/10 text-danger" : "border-accent/50 bg-accent/10 text-accent",
+          failed ? "border-danger/60 bg-danger/10 text-danger" : "border-success/50 bg-success/10 text-success",
         )}
       >
         {failed ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}

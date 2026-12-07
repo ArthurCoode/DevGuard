@@ -10,7 +10,7 @@ import { DIVERGENCE_STATUS, DIVERGENCE_TYPE, EVENT_LABEL, severityChangeLabel } 
 import { isAtLeast, type DivergenceDetail, type DivergenceEvent } from "@/lib/types";
 import { DivergenceActions } from "./divergence-actions";
 
-export const metadata: Metadata = { title: "Divergência" };
+export const metadata: Metadata = { title: "Dado que não bate" };
 
 /**
  * Detalhe de uma divergência (spec 7.7): o que foi encontrado, o valor em
@@ -39,7 +39,7 @@ async function Divergence({ params }: { params: Promise<{ orgId: string; project
     <div className="flex flex-col gap-5">
       <div>
         <Link href={base} className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="h-4 w-4" /> Divergências
+          <ArrowLeft className="h-4 w-4" /> Dados que não batem
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{DIVERGENCE_TYPE[d.type].label}</h2>
@@ -49,7 +49,7 @@ async function Divergence({ params }: { params: Promise<{ orgId: string; project
         </div>
         <p className="mt-1 text-sm text-muted">
           {d.message} Regra{" "}
-          <Link href={`${base}/rules/${d.ruleId}`} className="text-ink hover:text-accent">
+          <Link href={`${base}/rules/${d.ruleId}`} className="text-ink hover:text-link">
             {d.ruleName}
           </Link>
           .

@@ -51,7 +51,7 @@ async function OpenAlerts({ params }: Params) {
   if (alerts.length === 0) {
     return (
       <Card className="flex items-center gap-3 p-4 text-sm text-muted">
-        <CheckCircle2 className="h-5 w-5 text-accent" /> Nenhum alerta aberto. Tudo dentro do esperado.
+        <CheckCircle2 className="h-5 w-5 text-success" /> Nenhum alerta aberto. Tudo dentro do esperado.
       </Card>
     );
   }

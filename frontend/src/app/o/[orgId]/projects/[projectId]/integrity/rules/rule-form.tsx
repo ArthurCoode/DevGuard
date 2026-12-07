@@ -217,7 +217,7 @@ export function RuleForm({
         Uma regra compara duas fontes. Cadastre-as primeiro em{" "}
         <Link
           href={`/o/${organizationId}/projects/${projectId}/integrity/sources`}
-          className="font-medium text-accent hover:underline"
+          className="font-medium text-link hover:underline"
         >
           Fontes de dados
         </Link>

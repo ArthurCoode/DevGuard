@@ -4,12 +4,12 @@ import { Skeleton } from "@/components/ui";
 import { getDataSources } from "@/lib/data";
 import { RuleForm } from "../rule-form";
 
-export const metadata: Metadata = { title: "Nova regra de integridade" };
+export const metadata: Metadata = { title: "Nova regra de conferência" };
 
 export default function NewRulePage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/integrity/rules/new">) {
   return (
     <div className="mx-auto max-w-4xl">
-      <h2 className="mb-4 text-lg font-semibold">Nova regra</h2>
+      <h2 className="mb-4 text-xl font-semibold">Nova regra de conferência</h2>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <NewRule params={params} />
       </Suspense>

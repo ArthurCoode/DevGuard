@@ -15,7 +15,7 @@ import {
 import { formatRelative } from "@/lib/format";
 import { DIVERGENCE_TYPE } from "@/lib/integrity";
 
-export const metadata: Metadata = { title: "Divergências" };
+export const metadata: Metadata = { title: "Dados que não batem" };
 
 /**
  * Central de divergências (spec 7.6 e 7.7). A pergunta da tela é
@@ -63,7 +63,7 @@ async function SummaryCards({ params }: { params: Params }) {
   const summary = await getDivergenceSummary(orgId, projectId);
   const urgent = summary.openBySeverity.CRITICAL + summary.openBySeverity.HIGH;
   const cards = [
-    { label: "Abertas", value: summary.open, tone: summary.open > 0 ? "text-ink" : "text-accent" },
+    { label: "Abertas", value: summary.open, tone: summary.open > 0 ? "text-ink" : "text-success" },
     { label: "Críticas e altas", value: urgent, tone: urgent > 0 ? "text-danger" : "text-muted" },
     { label: "Sem responsável", value: summary.openUnassigned, tone: summary.openUnassigned > 0 ? "text-warning" : "text-muted" },
     { label: "Resolvidas", value: summary.byStatus.RESOLVED, tone: "text-muted" },
@@ -155,7 +155,7 @@ async function DivergenceList({ params, searchParams }: { params: Params; search
 
       {page.items.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-muted">
-          <CheckCircle2 className="h-8 w-8 text-accent" />
+          <CheckCircle2 className="h-8 w-8 text-success" />
           {view === "open" && !ruleId && !recordKey ? (
             <>
               <p className="font-medium text-ink">Nenhuma divergência aberta</p>
@@ -183,7 +183,7 @@ async function DivergenceList({ params, searchParams }: { params: Params; search
               {page.items.map((d) => (
                 <tr key={d.id} className="border-b border-line align-top last:border-0 hover:bg-surface-2/50">
                   <td className="px-4 py-2.5">
-                    <Link href={`${base}/divergences/${d.id}`} className="font-mono text-[13px] font-medium hover:text-accent">
+                    <Link href={`${base}/divergences/${d.id}`} className="font-mono text-[13px] font-medium hover:text-link">
                       {d.recordKey}
                     </Link>
                     <p className="text-xs text-faint">{d.ruleName}</p>
@@ -197,7 +197,7 @@ async function DivergenceList({ params, searchParams }: { params: Params; search
                   </td>
                   <td className="px-4 py-2.5">
                     <DivergenceStatusPill status={d.status} />
-                    {!d.stillPresent ? <p className="mt-1 text-xs text-accent">não encontrada na última execução</p> : null}
+                    {!d.stillPresent ? <p className="mt-1 text-xs text-success">não encontrada na última execução</p> : null}
                   </td>
                   <td className="px-4 py-2.5 text-muted">
                     {d.assignee ? (
@@ -231,7 +231,7 @@ async function DivergenceList({ params, searchParams }: { params: Params; search
           </Link>
         ) : null}
         {page.nextCursor ? (
-          <Link href={hrefWith({ cursor: page.nextCursor })} className="text-sm font-medium text-accent hover:underline">
+          <Link href={hrefWith({ cursor: page.nextCursor })} className="text-sm font-medium text-link hover:underline">
             Próxima página →
           </Link>
         ) : null}

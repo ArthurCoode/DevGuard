@@ -22,14 +22,14 @@ export function OrganizationSwitcher({
   const router = useRouter();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor="organization" className="px-2 text-xs font-medium uppercase tracking-wide text-faint">
-        Organização
+      <label htmlFor="organization" className="px-2 text-xs font-semibold uppercase tracking-wider text-faint">
+        Empresa
       </label>
       <select
         id="organization"
         value={currentId}
         onChange={(event) => router.push(`/o/${event.target.value}/projects`)}
-        className="h-9 rounded-md border border-line-strong bg-canvas px-2 text-sm text-ink outline-none focus:border-accent"
+        className="h-10 rounded-lg border border-line-strong bg-field px-2.5 text-sm text-ink outline-none focus:border-accent"
       >
         {organizations.map((organization) => (
           <option key={organization.id} value={organization.id}>
@@ -49,7 +49,7 @@ export function NavLinks({ organizationId }: { organizationId: string }) {
   ];
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-1">
       {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -58,8 +58,11 @@ export function NavLinks({ organizationId }: { organizationId: string }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
-                active ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
+                // Item ativo: fundo + barrinha laranja à esquerda (não depende só de cor: tem forma).
+                "relative flex h-10 items-center gap-2.5 rounded-lg px-3 text-[15px] transition-colors",
+                active
+                  ? "bg-surface-2 font-medium text-ink-strong before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-accent"
+                  : "text-muted hover:bg-surface hover:text-ink",
               )}
             >
               <Icon className={cn("h-4 w-4", active && "text-accent")} />

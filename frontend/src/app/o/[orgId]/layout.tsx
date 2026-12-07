@@ -15,22 +15,22 @@ import { OrganizationNav, UserMenu } from "./sidebar";
 export default function OrganizationLayout({ children, params }: LayoutProps<"/o/[orgId]">) {
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-surface">
-        <Link href="/" className="flex h-14 items-center border-b border-line px-4">
-          <Logo />
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-line/70 bg-sidebar">
+        <Link href="/" className="flex h-16 items-center border-b border-line/70 px-5">
+          <Logo className="text-lg" />
         </Link>
         <div className="flex-1 overflow-y-auto p-3">
           <Suspense fallback={<NavSkeleton />}>
             <OrganizationNav params={params} />
           </Suspense>
         </div>
-        <div className="border-t border-line p-3">
+        <div className="border-t border-line/70 p-3">
           <Suspense fallback={<Skeleton className="h-10" />}>
             <UserMenu />
           </Suspense>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-8 py-8">{children}</main>
+      <main className="min-w-0 flex-1 px-6 py-8 lg:px-10">{children}</main>
     </div>
   );
 }

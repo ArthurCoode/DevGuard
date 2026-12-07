@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="max-w-sm text-sm text-muted">
         O endereço não existe ou você não tem acesso a ele nesta organização.
       </p>
-      <Link href="/" className="mt-2 text-sm font-medium text-accent hover:underline">
+      <Link href="/" className="mt-2 text-sm font-medium text-link hover:underline">
         Voltar ao início
       </Link>
     </main>

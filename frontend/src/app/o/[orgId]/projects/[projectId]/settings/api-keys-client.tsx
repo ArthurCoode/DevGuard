@@ -50,11 +50,11 @@ function NewKey({ value }: { value: string }) {
 
   return (
     <div className="mt-4 rounded-md border border-accent/40 bg-accent/5 p-3">
-      <p className="mb-2 text-sm font-medium text-accent">Copie agora: esta chave não será exibida novamente.</p>
+      <p className="mb-2 text-sm font-medium text-link">Copie agora: esta chave não será exibida novamente.</p>
       <div className="flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded bg-canvas px-2 py-1.5 font-mono text-xs">{value}</code>
         <Button type="button" variant="secondary" onClick={copy} aria-label="Copiar chave">
-          {copied ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
           {copied ? "Copiada" : "Copiar"}
         </Button>
       </div>

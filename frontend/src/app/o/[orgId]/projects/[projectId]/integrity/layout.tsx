@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
+import { TERMS } from "@/lib/glossary";
 import { IntegrityNav } from "./integrity-nav";
 
 /**
@@ -27,9 +28,9 @@ async function Nav({ params }: { params: Promise<{ orgId: string; projectId: str
   return (
     <IntegrityNav
       links={[
-        { href: base, label: "Divergências", segments: [null, "divergences"] },
-        { href: `${base}/rules`, label: "Regras", segments: ["rules"] },
-        { href: `${base}/sources`, label: "Fontes de dados", segments: ["sources"] },
+        { href: base, label: TERMS.divergences.label, segments: [null, "divergences"] },
+        { href: `${base}/rules`, label: TERMS.rules.label, segments: ["rules"] },
+        { href: `${base}/sources`, label: TERMS.sources.label, segments: ["sources"] },
       ]}
     />
   );

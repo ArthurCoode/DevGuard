@@ -5,12 +5,12 @@ import { getMembership } from "@/lib/data";
 import { isAtLeast } from "@/lib/types";
 import { SequenceForm } from "../sequence-form";
 
-export const metadata: Metadata = { title: "Nova sequência" };
+export const metadata: Metadata = { title: "Novo fluxo esperado" };
 
 export default function NewSequencePage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/sequences/new">) {
   return (
     <div className="max-w-3xl">
-      <h2 className="mb-4 text-base font-semibold">Nova sequência</h2>
+      <h2 className="mb-4 text-xl font-semibold">Novo fluxo esperado</h2>
       <Suspense fallback={<Skeleton className="h-80" />}>
         <NewSequence params={params} />
       </Suspense>

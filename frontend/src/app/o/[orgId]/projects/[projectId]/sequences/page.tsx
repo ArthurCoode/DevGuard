@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GitBranch, Pencil, Plus } from "lucide-react";
-import { Badge, Card, Skeleton } from "@/components/ui";
+import { Badge, buttonClasses, Card, Skeleton } from "@/components/ui";
 import { getMembership, getSequences } from "@/lib/data";
 import { formatSeconds } from "@/lib/format";
 import { isAtLeast } from "@/lib/types";
 import { ToggleSequenceButton } from "./sequence-buttons";
 
-export const metadata: Metadata = { title: "Sequências" };
+export const metadata: Metadata = { title: "Fluxos esperados" };
 
 /**
  * Sequências esperadas (spec 6.5): "depois do pedido, o pagamento tem que
@@ -39,9 +39,9 @@ async function Sequences({ params }: { params: Promise<{ orgId: string; projectI
         {canManage ? (
           <Link
             href={`${base}/new`}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-sm font-medium text-accent-ink hover:bg-accent-strong"
+            className={buttonClasses("primary")}
           >
-            <Plus className="h-4 w-4" /> Nova sequência
+            <Plus className="h-4 w-4" /> Novo fluxo esperado
           </Link>
         ) : null}
       </div>

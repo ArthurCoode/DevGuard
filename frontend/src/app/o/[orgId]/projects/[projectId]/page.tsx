@@ -162,7 +162,7 @@ async function Operations({
                   <td className="px-4 py-2.5">
                     <Link
                       href={`${base}/operations/${operation.id}`}
-                      className="font-mono text-[13px] font-medium hover:text-accent"
+                      className="font-mono text-[13px] font-medium hover:text-link"
                     >
                       {operation.correlationId}
                     </Link>
@@ -212,7 +212,7 @@ async function Operations({
         {page.nextCursor ? (
           <Link
             href={hrefWith({ status: filters.status, sequenceStatus: filters.sequenceStatus, cursor: page.nextCursor })}
-            className="text-sm font-medium text-accent hover:underline"
+            className="text-sm font-medium text-link hover:underline"
           >
             Próxima página →
           </Link>
@@ -227,7 +227,7 @@ function EmptyState({ hasFilters, settingsHref, clearHref }: { hasFilters: boole
     return (
       <Card className="px-6 py-10 text-center text-sm text-muted">
         Nenhuma operação com esses filtros.{" "}
-        <Link href={clearHref} className="font-medium text-accent hover:underline">
+        <Link href={clearHref} className="font-medium text-link hover:underline">
           Limpar filtros
         </Link>
       </Card>
@@ -241,7 +241,7 @@ function EmptyState({ hasFilters, settingsHref, clearHref }: { hasFilters: boole
         Uma operação nasce quando chegam eventos com o mesmo <code className="font-mono text-ink">correlationId</code> —
         por exemplo, o pedido, o pagamento e a nota fiscal de uma venda.
       </p>
-      <Link href={settingsHref} className="text-sm font-medium text-accent hover:underline">
+      <Link href={settingsHref} className="text-sm font-medium text-link hover:underline">
         Gerar uma chave de API e enviar o primeiro evento →
       </Link>
     </Card>

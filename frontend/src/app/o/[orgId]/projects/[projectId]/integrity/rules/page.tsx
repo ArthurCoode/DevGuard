@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ListChecks, Plus } from "lucide-react";
 import { RunStatusPill } from "@/components/status";
-import { Badge, Card, Skeleton } from "@/components/ui";
+import { Badge, buttonClasses, Card, Skeleton } from "@/components/ui";
 import { getIntegrityRules, getIntegrityRuns, getMembership, getRequestTime } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
 import { frequencyLabel } from "@/lib/integrity";
 import { isAtLeast, type IntegrityRule } from "@/lib/types";
 import { RunNowButton, ToggleRuleButton } from "./rule-buttons";
 
-export const metadata: Metadata = { title: "Regras de integridade" };
+export const metadata: Metadata = { title: "Regras de conferência" };
 
 export default function RulesPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/integrity/rules">) {
   return (
@@ -32,9 +32,9 @@ async function Rules({ params }: { params: Promise<{ orgId: string; projectId: s
         <div className="flex justify-end">
           <Link
             href={`${base}/new`}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-sm font-medium text-accent-ink hover:bg-accent-strong"
+            className={buttonClasses("primary")}
           >
-            <Plus className="h-4 w-4" /> Nova regra
+            <Plus className="h-4 w-4" /> Nova regra de conferência
           </Link>
         </div>
       ) : null}
@@ -55,7 +55,7 @@ async function Rules({ params }: { params: Promise<{ orgId: string; projectId: s
               <Card className="flex flex-wrap items-center gap-4 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Link href={`${base}/${rule.id}`} className="font-medium hover:text-accent">
+                    <Link href={`${base}/${rule.id}`} className="font-medium hover:text-link">
                       {rule.name}
                     </Link>
                     {rule.enabled ? null : <Badge>Pausada</Badge>}

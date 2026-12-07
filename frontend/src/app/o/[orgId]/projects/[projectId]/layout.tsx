@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Skeleton } from "@/components/ui";
 import { getProject } from "@/lib/data";
-import { ProjectTabs } from "./project-tabs";
+import { TERMS, technicalHint, type TermKey } from "@/lib/glossary";
+import { ProjectTabs, type TabIcon } from "./project-tabs";
 
 /**
  * Moldura de um projeto: voltar, nome e abas. As abas trocam só o conteúdo
@@ -30,18 +31,26 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
       <Link href={`/o/${orgId}/projects`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" /> Projetos
       </Link>
-      <h1 className="text-xl font-semibold tracking-tight">{project.name}</h1>
-      {project.description ? <p className="mt-1 text-sm text-muted">{project.description}</p> : null}
+      <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
+      {project.description ? <p className="mt-1.5 text-[15px] text-muted">{project.description}</p> : null}
       <ProjectTabs
-        tabs={[
-          { href: base, label: "Operações", segment: null },
-          // Incidentes logo depois de Operações: é a "visão de crise" do projeto.
-          { href: `${base}/incidents`, label: "Incidentes", segment: "incidents" },
-          { href: `${base}/alerts`, label: "Alertas", segment: "alerts" },
-          { href: `${base}/sequences`, label: "Sequências", segment: "sequences" },
-          { href: `${base}/integrity`, label: "Integridade de dados", segment: "integrity" },
-          { href: `${base}/settings`, label: "Configurações", segment: "settings" },
-        ]}
+        tabs={(
+          [
+            ["operations", "", null],
+            // Problemas logo depois de Operações: é a "visão de crise" do projeto.
+            ["incidents", "/incidents", "incidents"],
+            ["alerts", "/alerts", "alerts"],
+            ["sequences", "/sequences", "sequences"],
+            ["integrity", "/integrity", "integrity"],
+            ["settings", "/settings", "settings"],
+          ] as Array<[TermKey & TabIcon, string, string | null]>
+        ).map(([key, path, segment]) => ({
+          href: base + path,
+          label: TERMS[key].label,
+          segment,
+          icon: key,
+          hint: technicalHint(key) ?? TERMS[key].short,
+        }))}
       />
     </header>
   );

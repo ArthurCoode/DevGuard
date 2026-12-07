@@ -16,7 +16,7 @@ export async function OrganizationNav({ params }: { params: Promise<{ orgId: str
         organizations={me.organizations.map(({ id, name }) => ({ id, name }))}
       />
       <NavLinks organizationId={membership.id} />
-      <p className="px-2 text-xs text-faint">Seu papel: {ROLE_LABEL[membership.role]}</p>
+      <p className="px-3 text-xs text-faint">Seu papel: {ROLE_LABEL[membership.role]}</p>
     </nav>
   );
 }
@@ -25,7 +25,7 @@ export async function UserMenu() {
   const me = await getMe();
   return (
     <div className="flex items-center gap-2">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-link">
         {initials(me.name)}
       </div>
       <div className="min-w-0 flex-1">

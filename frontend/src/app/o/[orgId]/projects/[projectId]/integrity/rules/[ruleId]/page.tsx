@@ -11,7 +11,7 @@ import { isAtLeast, type IntegrityRule } from "@/lib/types";
 import { RuleForm } from "../rule-form";
 import { DeleteRuleButton, RunNowButton } from "../rule-buttons";
 
-export const metadata: Metadata = { title: "Regra de integridade" };
+export const metadata: Metadata = { title: "Regra de conferência" };
 
 /**
  * Uma regra: o histórico de execuções (spec 7.5) primeiro — é o que se vem
@@ -48,7 +48,7 @@ async function Rule({ params }: { params: Promise<{ orgId: string; projectId: st
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Link href={`${base}?ruleId=${rule.id}`} className="text-sm font-medium text-accent hover:underline">
+            <Link href={`${base}?ruleId=${rule.id}`} className="text-sm font-medium text-link hover:underline">
               Ver divergências →
             </Link>
             {canManage ? <RunNowButton organizationId={orgId} projectId={projectId} ruleId={rule.id} /> : null}
@@ -120,7 +120,7 @@ async function Runs({ orgId, projectId, ruleId }: { orgId: string; projectId: st
                 {run.leftRows ?? "—"} / {run.rightRows ?? "—"}
               </td>
               <td className="px-4 py-2.5 text-right tabular-nums">{run.analyzed ?? "—"}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums text-accent">{run.valid ?? "—"}</td>
+              <td className="px-4 py-2.5 text-right tabular-nums text-success">{run.valid ?? "—"}</td>
               <td className="px-4 py-2.5 text-right tabular-nums">
                 {run.divergences ?? "—"}
                 {run.status === "SUCCEEDED" ? (

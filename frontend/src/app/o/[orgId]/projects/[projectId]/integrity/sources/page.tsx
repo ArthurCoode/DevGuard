@@ -8,7 +8,7 @@ import { formatRelative } from "@/lib/format";
 import { isAtLeast, type DataSource } from "@/lib/types";
 import { NewSourceForms, SourceActions } from "./sources-client";
 
-export const metadata: Metadata = { title: "Fontes de dados" };
+export const metadata: Metadata = { title: "Conexões" };
 
 /**
  * Fontes de dados (spec 7.2): de onde a DevGuard lê para comparar.

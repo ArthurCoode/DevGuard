@@ -8,7 +8,7 @@ import { getIncidentSummary, getIncidents, getRequestTime, type IncidentFilters 
 import { formatRelative } from "@/lib/format";
 import { formatMinutes } from "@/lib/incidents";
 
-export const metadata: Metadata = { title: "Incidentes" };
+export const metadata: Metadata = { title: "Problemas" };
 
 /**
  * Lista de incidentes (Fase 3). A pergunta da tela é "o que está pegando
@@ -57,7 +57,7 @@ async function SummaryCards({ params }: { params: Params }) {
   const summary = await getIncidentSummary(orgId, projectId);
   const urgent = summary.activeBySeverity.CRITICAL + summary.activeBySeverity.HIGH;
   const cards = [
-    { label: "Ativos", value: String(summary.active), tone: summary.active > 0 ? "text-ink" : "text-accent" },
+    { label: "Ativos", value: String(summary.active), tone: summary.active > 0 ? "text-ink" : "text-success" },
     { label: "Críticos e altos", value: String(urgent), tone: urgent > 0 ? "text-danger" : "text-muted" },
     { label: "Sem responsável", value: String(summary.activeUnassigned), tone: summary.activeUnassigned > 0 ? "text-warning" : "text-muted" },
     { label: "Tempo até assumir (MTTA)", value: formatMinutes(summary.meanMinutesToAcknowledge), tone: "text-ink", hint: "média, 30 dias" },
@@ -109,7 +109,7 @@ async function IncidentList({ params, searchParams }: { params: Params; searchPa
 
       {page.items.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-muted">
-          <ShieldCheck className="h-8 w-8 text-accent" />
+          <ShieldCheck className="h-8 w-8 text-success" />
           {view === "active" ? (
             <>
               <p className="font-medium text-ink">Nenhum incidente ativo</p>
@@ -130,7 +130,7 @@ async function IncidentList({ params, searchParams }: { params: Params; searchPa
                 <Card className="flex flex-wrap items-center gap-4 p-4 transition-colors group-hover:border-line-strong">
                   <span className="w-16 shrink-0 font-mono text-sm font-semibold text-muted">{incident.key}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium group-hover:text-accent">{incident.title}</p>
+                    <p className="truncate font-medium group-hover:text-link">{incident.title}</p>
                     <p className="mt-0.5 text-xs text-faint">
                       aberto {formatRelative(incident.openedAt, now)} · {incident.signalCount}{" "}
                       {incident.signalCount === 1 ? "sinal" : "sinais"}
@@ -138,7 +138,7 @@ async function IncidentList({ params, searchParams }: { params: Params; searchPa
                         incident.activeSignals > 0 ? (
                           <span className="text-danger"> · {incident.activeSignals} ainda ativo(s)</span>
                         ) : (
-                          <span className="text-accent"> · sintomas pararam</span>
+                          <span className="text-success"> · sintomas pararam</span>
                         )
                       ) : null}
                     </p>
@@ -169,7 +169,7 @@ async function IncidentList({ params, searchParams }: { params: Params; searchPa
           </Link>
         ) : null}
         {page.nextCursor ? (
-          <Link href={hrefWith({ cursor: page.nextCursor })} className="text-sm font-medium text-accent hover:underline">
+          <Link href={hrefWith({ cursor: page.nextCursor })} className="text-sm font-medium text-link hover:underline">
             Próxima página →
           </Link>
         ) : null}

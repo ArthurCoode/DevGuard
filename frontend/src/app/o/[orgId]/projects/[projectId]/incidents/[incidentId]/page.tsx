@@ -11,7 +11,7 @@ import { DIVERGENCE_TYPE, severityChangeLabel } from "@/lib/integrity";
 import { isAtLeast, type Hypothesis, type IncidentDetail, type IncidentEvent, type IncidentSignal } from "@/lib/types";
 import { IncidentActions } from "./incident-actions";
 
-export const metadata: Metadata = { title: "Incidente" };
+export const metadata: Metadata = { title: "Problema" };
 
 /**
  * Detalhe do incidente. Ordem pensada para quem chega no meio da crise:
@@ -42,7 +42,7 @@ async function IncidentView({ params }: { params: Promise<{ orgId: string; proje
     <div className="flex flex-col gap-5">
       <div>
         <Link href={`${projectBase}/incidents`} className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="h-4 w-4" /> Incidentes
+          <ArrowLeft className="h-4 w-4" /> Problemas
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-lg font-semibold text-muted">{incident.key}</span>
@@ -119,8 +119,8 @@ async function IncidentView({ params }: { params: Promise<{ orgId: string; proje
 
 function Resolution({ detail }: { detail: IncidentDetail }) {
   return (
-    <Card className="border-accent/30 bg-accent/5 p-4 text-sm">
-      <p className="flex items-center gap-2 font-medium text-accent">
+    <Card className="border-success/30 bg-success/5 p-4 text-sm">
+      <p className="flex items-center gap-2 font-medium text-success">
         <CheckCircle2 className="h-4 w-4" /> Resolvido
       </p>
       <p className="mt-3 text-xs text-faint">Causa raiz</p>
@@ -219,7 +219,7 @@ function SignalCard({ signal, projectBase }: { signal: IncidentSignal; projectBa
       <div className="flex shrink-0 flex-col items-end gap-1">
         {signal.active ? <Pill tone="bad">acontecendo</Pill> : <Pill tone="ok">normalizado</Pill>}
         {signal.integrityRuleId || signal.kind === "ALERT" ? (
-          <Link href={href} className="text-xs text-accent hover:underline">
+          <Link href={href} className="text-xs text-link hover:underline">
             ver origem →
           </Link>
         ) : null}

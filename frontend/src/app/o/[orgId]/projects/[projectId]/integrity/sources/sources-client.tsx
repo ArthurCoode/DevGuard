@@ -245,13 +245,13 @@ export function SourceActions({
         <div
           className={cn(
             "rounded-md border px-2.5 py-2 text-xs",
-            test.ok ? "border-accent/30 bg-accent/5" : "border-danger/30 bg-danger/5 text-danger",
+            test.ok ? "border-success/30 bg-success/5" : "border-danger/30 bg-danger/5 text-danger",
           )}
           role="status"
         >
           {test.ok ? (
             <>
-              <p className="text-accent">
+              <p className="text-success">
                 Conectado · PostgreSQL {test.serverVersion} · {test.latencyMs} ms
               </p>
               <p className="mt-1 text-muted">
