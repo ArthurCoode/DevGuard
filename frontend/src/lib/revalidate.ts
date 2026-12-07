@@ -15,5 +15,7 @@ import { revalidatePath } from "next/cache";
  * páginas abaixo dele, e limpa essas rotas do cache do roteador no navegador.
  */
 export function revalidateIntegrity(organizationId: string, projectId: string) {
-  revalidatePath(`/o/${organizationId}/projects/${projectId}/integrity`, "layout");
+  // Layout do PROJETO (e não só o da integridade): o guia de primeiros passos
+  // mora lá em cima e também muda ("cadastrar uma conexão" vira feito).
+  revalidatePath(`/o/${organizationId}/projects/${projectId}`, "layout");
 }

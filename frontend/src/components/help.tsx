@@ -1,9 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
 import { HelpCircle, Lightbulb, X } from "lucide-react";
 import { TERMS, type Term, type TermKey } from "@/lib/glossary";
+import { useLocalFlag } from "@/lib/use-local-flag";
 
 /**
  * AJUDA EM CADA TELA: a caixa "O que é isto?" no topo de cada aba.
@@ -13,14 +13,10 @@ import { TERMS, type Term, type TermKey } from "@/lib/glossary";
  * já entendeu fecha com um clique. Fechada, ela vira um botão discreto
  * "O que é isto?" para reabrir — a ajuda nunca some de vez.
  *
- * Onde fica guardado "já fechei"? No localStorage do navegador, por tela.
- * É uma preferência de conforto, não um dado importante: se a pessoa trocar
- * de computador, ver a ajuda de novo não faz mal nenhum. Por isso não vale
- * criar tabela e endpoint no backend para isso.
+ * "Já fechei" fica no navegador (useLocalFlag), por tela.
  */
 
 const STORAGE_KEY = "devguard:help-hidden";
-const CHANGE_EVENT = "devguard:help-change";
 
 /** Qual termo do glossário explica cada tela (caminho depois de /projects/[id]). */
 const HELP_BY_PATH: Array<[RegExp, TermKey]> = [
@@ -34,49 +30,6 @@ const HELP_BY_PATH: Array<[RegExp, TermKey]> = [
   [/^\/settings$/, "settings"],
 ];
 
-function readHidden(): string {
-  // localStorage pode lançar erro (modo privado, bloqueio de cookies): sem ele,
-  // a ajuda simplesmente aparece sempre.
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function setHidden(key: TermKey, hidden: boolean) {
-  const keys = new Set(readHidden().split(",").filter(Boolean));
-  if (hidden) keys.add(key);
-  else keys.delete(key);
-  try {
-    window.localStorage.setItem(STORAGE_KEY, [...keys].join(","));
-  } catch {
-    // sem armazenamento: fecha só até recarregar a página
-  }
-  // O evento "storage" só avisa OUTRAS abas; esta aba precisa do próprio aviso.
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(CHANGE_EVENT, onChange);
-  };
-}
-
-/**
- * useSyncExternalStore: o jeito oficial de o React ler algo que vive FORA
- * dele (aqui, o localStorage) sem descompasso. No servidor não existe
- * localStorage, então o "retrato do servidor" é null e a caixa só aparece
- * depois de o navegador assumir — assim o HTML do servidor e o do
- * navegador nunca discordam (erro de hidratação).
- */
-function useHiddenKeys(): string | null {
-  return useSyncExternalStore(subscribe, readHidden, () => null);
-}
-
 const PROJECT_PATH = /^\/o\/[^/]+\/projects\/[^/]+(.*)$/;
 
 /** Ajuda da tela atual, escolhida pelo endereço. Fica no layout do projeto. */
@@ -89,18 +42,17 @@ export function PageHelp() {
 }
 
 export function HelpBox({ termKey }: { termKey: TermKey }) {
-  const hiddenKeys = useHiddenKeys();
-  if (hiddenKeys === null) return null;
+  const [hidden, setHidden] = useLocalFlag(STORAGE_KEY, termKey);
+  if (hidden === null) return null;
 
   const term: Term = TERMS[termKey];
-  const hidden = hiddenKeys.split(",").includes(termKey);
 
   if (hidden) {
     return (
       <div className="-mb-3 flex justify-end">
         <button
           type="button"
-          onClick={() => setHidden(termKey, false)}
+          onClick={() => setHidden(false)}
           className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-ink"
         >
           <HelpCircle className="h-4 w-4" /> O que é isto?
@@ -140,7 +92,7 @@ export function HelpBox({ termKey }: { termKey: TermKey }) {
         </div>
         <button
           type="button"
-          onClick={() => setHidden(termKey, true)}
+          onClick={() => setHidden(true)}
           className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-ink"
         >
           <X className="h-4 w-4" aria-hidden="true" /> Entendi, esconder

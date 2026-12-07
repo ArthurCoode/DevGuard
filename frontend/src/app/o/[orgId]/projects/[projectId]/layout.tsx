@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Checklist } from "@/components/checklist";
 import { PageHelp } from "@/components/help";
 import { Skeleton } from "@/components/ui";
-import { getProject } from "@/lib/data";
+import { getMembership, getProject } from "@/lib/data";
+import { getOnboarding } from "@/lib/onboarding";
+import { isAtLeast } from "@/lib/types";
 import { TERMS, technicalHint, type TermKey } from "@/lib/glossary";
 import { ProjectTabs, type TabIcon } from "./project-tabs";
 
@@ -17,6 +20,12 @@ export default function ProjectLayout({ children, params }: LayoutProps<"/o/[org
       <Suspense fallback={<HeaderSkeleton />}>
         <ProjectHeader params={params} />
       </Suspense>
+      {/* Suspense próprio: o guia faz 6 leituras; o cabeçalho e a página não esperam por ele. */}
+      <div className="mt-6 empty:hidden">
+        <Suspense>
+          <GettingStarted params={params} />
+        </Suspense>
+      </div>
       {/*
         empty:hidden: antes de o navegador assumir, a ajuda ainda não existe e a div não ocupa espaço.
         Suspense: o endereço (usePathname) de uma rota com [projectId] só existe na hora do pedido,
@@ -65,6 +74,21 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
       />
     </header>
   );
+}
+
+/**
+ * Guia de primeiros passos: só para quem configura (ADMIN e DONO) — quem só
+ * consulta não pode criar chave nem regra, então o guia seria só frustração.
+ * Some sozinho quando todos os passos estão feitos.
+ */
+async function GettingStarted({ params }: { params: Promise<{ orgId: string; projectId: string }> }) {
+  const { orgId, projectId } = await params;
+  const membership = await getMembership(orgId);
+  if (!isAtLeast(membership.role, "ADMIN")) return null;
+
+  const steps = await getOnboarding(orgId, projectId);
+  if (steps.every((step) => step.done)) return null;
+  return <Checklist projectId={projectId} steps={steps} />;
 }
 
 function HeaderSkeleton() {
