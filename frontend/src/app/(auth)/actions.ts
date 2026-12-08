@@ -81,18 +81,24 @@ export async function register(_previous: FormState, formData: FormData): Promis
     return { error: describe(error), fieldErrors: error instanceof ApiError ? error.fieldErrors : undefined, values };
   }
 
-  redirect("/");
+  // Quem veio de um convite volta para ele (safeNextPath só aceita caminhos internos).
+  redirect(safeNextPath(formData.get("next")));
 }
 
-/** Revoga a sessão NA API (o refresh token deixa de valer) e apaga os cookies. */
-export async function logout(): Promise<void> {
+/**
+ * Revoga a sessão NA API (o refresh token deixa de valer) e apaga os cookies.
+ * Opcional: um campo "next" no formulário — usado no convite aberto com a
+ * conta errada ("sair e entrar com o e-mail convidado" e voltar ao convite).
+ */
+export async function logout(formData?: FormData): Promise<void> {
   try {
     await api("/api/auth/logout", { method: "POST" });
   } catch {
     // Mesmo se a API falhar, o usuário quer sair: apagamos os cookies de qualquer jeito.
   }
   clearAuthCookies(await cookies());
-  redirect("/login");
+  const next = safeNextPath(formData?.get("next"));
+  redirect(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
 }
 
 function flatten(error: z.ZodError): Record<string, string> {

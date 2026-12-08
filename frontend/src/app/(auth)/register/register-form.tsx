@@ -1,16 +1,19 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { register, type FormState } from "../actions";
 
 export function RegisterForm() {
+  const next = useSearchParams().get("next") ?? "/";
   const [state, formAction, pending] = useActionState<FormState, FormData>(register, {});
   const errors = state.fieldErrors ?? {};
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {state.error ? <Alert>{state.error}</Alert> : null}
+      <input type="hidden" name="next" value={next} />
       <Field label="Seu nome" name="name" autoComplete="name" required defaultValue={state.values?.name} error={errors.name} />
       <Field
         label="E-mail"

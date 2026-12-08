@@ -86,3 +86,21 @@ h3 {
 * {
   scrollbar-color: var(--color-line-strong) transparent;
 }
+
+/*
+ * MENOS MOVIMENTO para quem pede. Algumas pessoas ativam no sistema
+ * operacional a opção "reduzir movimento" (enjoo, labirintite, distração).
+ * O navegador avisa por esta media query, e nós desligamos transições e
+ * animações. 0.01ms e não 0: assim eventos como "transitionend" continuam
+ * disparando para o código que depende deles.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

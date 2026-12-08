@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FolderKanban, History, SlidersHorizontal } from "lucide-react";
+import { FolderKanban, History, SlidersHorizontal, Users } from "lucide-react";
 import { cn } from "@/components/ui";
 
 /**
@@ -45,6 +45,7 @@ export function NavLinks({ organizationId, canSeeAudit }: { organizationId: stri
   const pathname = usePathname();
   const items = [
     { href: `/o/${organizationId}/projects`, label: "Projetos", icon: FolderKanban },
+    { href: `/o/${organizationId}/team`, label: "Equipe", icon: Users },
     // Só aparece para quem pode ver: um menu que leva a "sem permissão" é frustração gratuita.
     ...(canSeeAudit ? [{ href: `/o/${organizationId}/audit`, label: "Histórico", icon: History }] : []),
     { href: `/o/${organizationId}/preferences`, label: "Preferências", icon: SlidersHorizontal },

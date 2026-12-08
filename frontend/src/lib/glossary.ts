@@ -125,6 +125,16 @@ export const TERMS = {
       "Se a chave vazar, revogue e crie outra.",
     ],
   },
+  team: {
+    label: "Equipe",
+    technical: "Membros e convites",
+    short: "As pessoas que usam a DevGuard na sua empresa e o que cada uma pode fazer.",
+    steps: [
+      "Convide alguém pelo e-mail e escolha o papel (Leitor só consulta; Desenvolvedor também mexe nos problemas; Admin configura tudo).",
+      "Copie o link do convite e mande para a pessoa (WhatsApp, e-mail…). Ele vale por 7 dias e só funciona para aquele e-mail.",
+      "Quando a pessoa aceitar, ela aparece na lista. Dá para mudar o papel ou remover quando precisar.",
+    ],
+  },
   audit: {
     label: "Histórico de atividades",
     technical: "Auditoria",

@@ -473,3 +473,12 @@ export type AuditLog = {
   details: Record<string, unknown>;
   ipAddress: string | null;
 };
+
+// ------------------------------------------------------------------ equipe (convites)
+
+export type Invitation = { id: string; email: string; role: Role; createdAt: string; expiresAt: string };
+
+/** O token só existe nesta resposta: o banco guarda apenas o hash (como uma senha). */
+export type CreatedInvitation = { invitation: Invitation; token: string };
+
+export type JoinedOrganization = { id: string; name: string; slug: string; role: Role };

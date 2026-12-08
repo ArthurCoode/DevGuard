@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Skeleton } from "@/components/ui";
+import { InviteNotice, NextAwareLink } from "../next-aware-link";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -17,13 +18,22 @@ export default function LoginPage() {
         (pré-renderizado) e o formulário "entra" logo em seguida.
       */}
       <Suspense fallback={<Skeleton className="h-56" />}>
+        <div className="mb-4 empty:hidden">
+          <InviteNotice />
+        </div>
         <LoginForm />
       </Suspense>
       <p className="mt-6 text-center text-sm text-muted">
         Ainda não tem conta?{" "}
-        <Link href="/register" className="font-medium text-link hover:underline">
-          Criar conta
-        </Link>
+        <Suspense
+          fallback={
+            <Link href="/register" className="font-medium text-link hover:underline">
+              Criar conta
+            </Link>
+          }
+        >
+          <NextAwareLink href="/register">Criar conta</NextAwareLink>
+        </Suspense>
       </p>
     </Card>
   );

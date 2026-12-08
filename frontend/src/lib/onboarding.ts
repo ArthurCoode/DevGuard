@@ -1,7 +1,7 @@
 import "server-only";
 
 import { api } from "./api";
-import { getApiKeys, getAlertRules, getDataSources, getIntegrityRules, getSequences } from "./data";
+import { getApiKeys, getAlertRules, getDataSources, getIntegrityRules, getInvitations, getMembers, getSequences } from "./data";
 import type { OperationSummary, Page } from "./types";
 
 /**
@@ -13,7 +13,7 @@ import type { OperationSummary, Page } from "./types";
  *   - nunca mente (não dá para marcar sem fazer, nem esquecer de marcar);
  *   - não precisa de tabela nova no banco: tudo já existe nos endpoints.
  *
- * Custo: 6 leituras em paralelo (Promise.allSettled). Para um MVP é ok,
+ * Custo: 8 leituras em paralelo (Promise.allSettled). Para um MVP é ok,
  * porque o layout do projeto não é refeito a cada troca de aba. Se pesar,
  * o próximo passo é um endpoint único no backend (GET .../onboarding) que
  * responde tudo com um SELECT de vários EXISTS(...) — uma ida ao banco.
@@ -47,13 +47,15 @@ function settled<T>(result: PromiseSettledResult<T>, fallback: T): T {
 }
 
 export async function getOnboarding(organizationId: string, projectId: string): Promise<OnboardingStep[]> {
-  const [keys, operations, sequences, sources, rules, alertRules] = await Promise.allSettled([
+  const [keys, operations, sequences, sources, rules, alertRules, members, invitations] = await Promise.allSettled([
     getApiKeys(organizationId, projectId),
     hasOperations(organizationId, projectId),
     getSequences(organizationId, projectId),
     getDataSources(organizationId, projectId),
     getIntegrityRules(organizationId, projectId),
     getAlertRules(organizationId, projectId),
+    getMembers(organizationId),
+    getInvitations(organizationId),
   ]);
   const base = `/o/${organizationId}/projects/${projectId}`;
 
@@ -89,6 +91,16 @@ export async function getOnboarding(organizationId: string, projectId: string): 
       href: `${base}/alerts`,
       action: "Criar alerta",
       done: settled(alertRules, []).length > 0,
+    },
+    {
+      // Passo da EMPRESA (não do projeto): feito em qualquer projeto, vale para todos.
+      id: "team",
+      title: "Convidar a equipe",
+      description: "Chame quem também precisa acompanhar o sistema. Basta o e-mail da pessoa.",
+      href: `/o/${organizationId}/team`,
+      action: "Convidar",
+      // Feito se já tem mais alguém OU um convite esperando resposta.
+      done: settled(members, []).length > 1 || settled(invitations, []).length > 0,
     },
     {
       id: "sequence",

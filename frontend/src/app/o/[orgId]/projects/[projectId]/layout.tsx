@@ -20,7 +20,7 @@ export default function ProjectLayout({ children, params }: LayoutProps<"/o/[org
       <Suspense fallback={<HeaderSkeleton />}>
         <ProjectHeader params={params} />
       </Suspense>
-      {/* Suspense próprio: o guia faz 6 leituras; o cabeçalho e a página não esperam por ele. */}
+      {/* Suspense próprio: o guia faz 8 leituras; o cabeçalho e a página não esperam por ele. */}
       <div className="mt-6 empty:hidden">
         <Suspense>
           <GettingStarted params={params} />
