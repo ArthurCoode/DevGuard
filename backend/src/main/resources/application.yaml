@@ -87,6 +87,13 @@ devguard:
       enabled: ${DEVGUARD_ALERTS_EMAIL_ENABLED:true}
       from: ${DEVGUARD_ALERTS_EMAIL_FROM:alertas@devguard.local}
 
+  account:
+    # E-mails de conta: redefinir senha e confirmar e-mail. Separado dos alertas:
+    # desligar alertas não pode impedir alguém de recuperar a própria conta.
+    email:
+      enabled: ${DEVGUARD_ACCOUNT_EMAIL_ENABLED:true}
+      from: ${DEVGUARD_ACCOUNT_EMAIL_FROM:conta@devguard.local}
+
   secrets:
     # Chave AES-256 (32 bytes em Base64) que cifra as senhas dos bancos dos clientes.
     # Em produção: DEVGUARD_SECRETS_KEY com uma chave própria, guardada fora do banco

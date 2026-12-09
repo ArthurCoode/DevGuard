@@ -39,6 +39,11 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
+                        // Recuperação de conta: quem esqueceu a senha não tem como estar logado,
+                        // e o link de confirmação de e-mail pode ser aberto em outro aparelho.
+                        // A "credencial" destas rotas é o token de uso único do e-mail.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/password/forgot",
+                                "/api/auth/password/reset", "/api/auth/email/verify").permitAll()
                         // Ingestão: sem JWT, porque quem chama são SISTEMAS. A autenticação
                         // por chave de API acontece no EventIngestionService, que é o único
                         // ponto de entrada desta rota.

@@ -74,6 +74,20 @@ public class User {
         this.updatedAt = Instant.now();
     }
 
+    /** Troca a senha. Recebe o HASH: a entidade nunca vê a senha em texto. */
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
+    /** Confirma o e-mail. Idempotente: confirmar de novo mantém a data da primeira vez. */
+    public void markEmailVerified(Instant when) {
+        if (this.emailVerifiedAt == null) {
+            this.emailVerifiedAt = when;
+        }
+    }
+
+    public boolean isEmailVerified() { return emailVerifiedAt != null; }
+
     public UUID getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }

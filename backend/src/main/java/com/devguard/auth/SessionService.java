@@ -106,6 +106,20 @@ public class SessionService {
                 Map.of("reason", reason), ipAddress));
     }
 
+    /**
+     * "Sair de todos os aparelhos". Usado ao redefinir a senha: se alguém
+     * descobriu a senha antiga e entrou, perde o acesso na hora (o JWT de
+     * cada sessão para de valer na próxima requisição — SessionActiveValidator).
+     */
+    @Transactional
+    public int revokeAll(UUID userId, String reason, String ipAddress) {
+        int revoked = sessionRepository.revokeAllActive(userId, reason, Instant.now());
+        auditService.record(new AuditEntry(
+                null, userId, "auth.session.revoked_all", "user", userId,
+                Map.of("reason", reason, "sessions", revoked), ipAddress));
+        return revoked;
+    }
+
     @Transactional(readOnly = true)
     public List<Session> listActive(UUID userId) {
         return sessionRepository

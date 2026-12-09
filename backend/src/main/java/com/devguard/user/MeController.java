@@ -51,7 +51,7 @@ public class MeController {
                 .map(OrganizationMembership::from)
                 .toList();
 
-        return new MeResponse(user.getId(), user.getName(), user.getEmail(), organizations);
+        return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.isEmailVerified(), organizations);
     }
 
     /**
@@ -59,7 +59,8 @@ public class MeController {
      * passwordHash, e qualquer campo novo na entidade vazaria na API sem
      * ninguém perceber. O DTO define exatamente o que sai.
      */
-    public record MeResponse(UUID id, String name, String email, List<OrganizationMembership> organizations) {
+    public record MeResponse(UUID id, String name, String email, boolean emailVerified,
+                             List<OrganizationMembership> organizations) {
     }
 
     public record OrganizationMembership(UUID id, String name, String slug, Role role) {
