@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { getMe, getMembership } from "@/lib/data";
@@ -22,17 +23,28 @@ export async function OrganizationNav({ params }: { params: Promise<{ orgId: str
   );
 }
 
-export async function UserMenu() {
-  const me = await getMe();
+export async function UserMenu({ params }: { params: Promise<{ orgId: string }> }) {
+  const [{ orgId }, me] = await Promise.all([params, getMe()]);
   return (
     <div className="flex items-center gap-2">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-link">
-        {initials(me.name)}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{me.name}</p>
-        <p className="truncate text-xs text-faint">{me.email}</p>
-      </div>
+      {/* Clicar no próprio nome leva para "Minha conta": é onde as pessoas procuram. */}
+      <Link
+        href={`/o/${orgId}/account`}
+        title="Minha conta"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 -m-1 hover:bg-surface-2"
+      >
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-link">
+          {initials(me.name)}
+          {me.emailVerified ? null : (
+            // Pontinho amarelo: há algo para fazer na conta (confirmar o e-mail).
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-warning" aria-hidden="true" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{me.name}</span>
+          <span className="block truncate text-xs text-faint">{me.emailVerified ? me.email : "Confirme seu e-mail"}</span>
+        </span>
+      </Link>
       {/* Um <form> com Server Action: o logout funciona até sem JavaScript. */}
       <form action={logout}>
         <button

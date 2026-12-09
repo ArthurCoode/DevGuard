@@ -26,7 +26,7 @@ export default function OrganizationLayout({ children, params }: LayoutProps<"/o
         </div>
         <div className="border-t border-line/70 p-3">
           <Suspense fallback={<Skeleton className="h-10" />}>
-            <UserMenu />
+            <UserMenu params={params} />
           </Suspense>
         </div>
       </aside>

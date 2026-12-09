@@ -85,6 +85,61 @@ export async function register(_previous: FormState, formData: FormData): Promis
   redirect(safeNextPath(formData.get("next")));
 }
 
+// ------------------------------------------------------------ recuperação de conta
+
+export type ForgotState = FormState & { sent?: boolean };
+
+/**
+ * "Esqueci minha senha". A resposta da tela é SEMPRE a mesma ("se existir
+ * uma conta, mandamos o link"), igual à da API: a tela também não pode
+ * revelar quais e-mails têm conta.
+ */
+export async function forgotPassword(_previous: ForgotState, formData: FormData): Promise<ForgotState> {
+  const values = { email: String(formData.get("email") ?? "").trim() };
+  const parsed = z.object({ email: z.email("Informe um e-mail válido.") }).safeParse(values);
+  if (!parsed.success) {
+    return { fieldErrors: flatten(parsed.error), values };
+  }
+  try {
+    await api("/api/auth/password/forgot", { method: "POST", body: parsed.data, anonymous: true });
+  } catch (error) {
+    return { error: describe(error), values };
+  }
+  return { sent: true, values };
+}
+
+const resetSchema = z
+  .object({
+    token: z.string().min(1, "Link incompleto. Abra de novo o link do e-mail."),
+    password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(72, "Use no máximo 72 caracteres."),
+    confirm: z.string(),
+  })
+  .refine((data) => data.password === data.confirm, { path: ["confirm"], message: "As duas senhas não são iguais." });
+
+export async function resetPassword(_previous: FormState, formData: FormData): Promise<FormState> {
+  const parsed = resetSchema.safeParse({
+    token: formData.get("token") ?? "",
+    password: formData.get("password") ?? "",
+    confirm: formData.get("confirm") ?? "",
+  });
+  if (!parsed.success) {
+    return { fieldErrors: flatten(parsed.error) };
+  }
+  try {
+    await api("/api/auth/password/reset", {
+      method: "POST",
+      body: { token: parsed.data.token, password: parsed.data.password },
+      anonymous: true,
+    });
+  } catch (error) {
+    return { error: describe(error) };
+  }
+  // A API derrubou TODAS as sessões. Se este navegador tinha uma, os cookies
+  // dela já não valem: apagamos para o login começar limpo.
+  clearAuthCookies(await cookies());
+  redirect("/login?reset=1");
+}
+
 /**
  * Revoga a sessão NA API (o refresh token deixa de valer) e apaga os cookies.
  * Opcional: um campo "next" no formulário — usado no convite aberto com a

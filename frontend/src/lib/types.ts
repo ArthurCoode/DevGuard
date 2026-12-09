@@ -16,6 +16,8 @@ export type Me = {
   id: string;
   name: string;
   email: string;
+  /** O e-mail já foi confirmado pelo link? (4.5c) */
+  emailVerified: boolean;
   organizations: OrganizationMembership[];
 };
 
@@ -482,3 +484,16 @@ export type Invitation = { id: string; email: string; role: Role; createdAt: str
 export type CreatedInvitation = { invitation: Invitation; token: string };
 
 export type JoinedOrganization = { id: string; name: string; slug: string; role: Role };
+
+// ------------------------------------------------------------------ conta (sessões)
+
+/** Um aparelho/navegador conectado à conta. current: é o aparelho fazendo esta consulta. */
+export type UserSession = {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  current: boolean;
+};

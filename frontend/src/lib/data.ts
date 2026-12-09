@@ -8,6 +8,7 @@ import type {
   Alert,
   AuditLog,
   Invitation,
+  UserSession,
   AlertRule,
   ApiKey,
   DataSource,
@@ -132,6 +133,9 @@ export const getNotificationPreferences = cache((organizationId: string) =>
 export const getMembers = cache((organizationId: string) =>
   api<Member[]>(`/api/organizations/${organizationId}/members`),
 );
+
+/** Aparelhos conectados à MINHA conta (sessões ativas). */
+export const getSessions = cache(() => api<UserSession[]>("/api/me/sessions"));
 
 /** Convites ainda em aberto (não aceitos, não cancelados, não vencidos). Só ADMIN+ lê. */
 export const getInvitations = cache((organizationId: string) =>

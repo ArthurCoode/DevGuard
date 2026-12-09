@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
@@ -17,6 +18,7 @@ export function LoginForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {searchParams.get("expired") ? <Alert>Sua sessão expirou. Entre novamente.</Alert> : null}
+      {searchParams.get("reset") ? <Alert tone="success">Senha trocada! Entre com a senha nova.</Alert> : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
 
       <input type="hidden" name="next" value={searchParams.get("next") ?? "/"} />
@@ -37,6 +39,9 @@ export function LoginForm() {
         required
         error={state.fieldErrors?.password}
       />
+      <Link href="/forgot-password" className="-mt-2 self-end text-sm text-link hover:underline">
+        Esqueci minha senha
+      </Link>
       <Button type="submit" disabled={pending} className="mt-2 h-10">
         {pending ? "Entrando..." : "Entrar"}
       </Button>

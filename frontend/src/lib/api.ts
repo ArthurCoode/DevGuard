@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCESS_COOKIE } from "./auth-cookies";
 import { API_URL } from "./config";
@@ -43,6 +43,14 @@ export async function api<T>(path: string, { method = "GET", body, form, anonymo
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
+  // Quem chama a API é o SERVIDOR do Next, não o navegador. Sem isto, a API
+  // registraria o "User-Agent" do Node em todas as sessões, e a tela "Minha
+  // conta" não conseguiria dizer "Chrome no Windows" ou "Safari no iPhone".
+  // Repassamos o do navegador (é só um rótulo; nada de segurança depende dele).
+  const userAgent = await browserUserAgent();
+  if (userAgent) {
+    headers["User-Agent"] = userAgent;
+  }
   if (!anonymous) {
     const token = (await cookies()).get(ACCESS_COOKIE)?.value;
     if (token) {
@@ -73,10 +81,19 @@ export async function api<T>(path: string, { method = "GET", body, form, anonymo
     throw await toApiError(response);
   }
 
-  if (response.status === 204) {
-    return undefined as T;
+  // 204 (sem conteúdo) e 202 (aceito, sem corpo) não têm JSON para ler:
+  // chamar response.json() num corpo vazio lança erro. Lemos o texto antes.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+async function browserUserAgent(): Promise<string | null> {
+  try {
+    return (await requestHeaders()).get("user-agent");
+  } catch {
+    // Fora de uma requisição (ex.: durante o build) não há navegador.
+    return null;
   }
-  return (await response.json()) as T;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
