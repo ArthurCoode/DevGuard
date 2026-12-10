@@ -1,8 +1,95 @@
+<div align="center">
+
 # DevGuard
 
-> Understand your code. Trace your systems. Protect your data.
+**Confiabilidade de software para times de engenharia: liga mudanças no código, eventos entre sistemas e integridade de dados para achar a causa de um problema mais rápido.**
 
-Plataforma de inteligência de confiabilidade de software que relaciona **alterações no código**, **eventos entre sistemas** e **integridade de dados** para ajudar equipes de engenharia a diagnosticar problemas mais rápido.
+[![CI](https://github.com/ArthurCoode/DevGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurCoode/DevGuard/actions/workflows/ci.yml)
+
+Java 25 · Spring Boot 4 · PostgreSQL 17 · Flyway · Next.js 16 · React 19 · Playwright · Docker
+
+<img src="docs/images/problema-diagnostico.png" alt="Tela de um problema no DevGuard: diagnóstico provável 'Falha no sistema de destino' com confiança alta, evidências e o que conferir primeiro" width="900">
+
+</div>
+
+---
+
+## O que é
+
+Quando algo quebra em produção, a pergunta é sempre a mesma: **o que mudou e onde parou?** O DevGuard junta três fontes que normalmente ficam separadas:
+
+| Fonte | O que o DevGuard faz com ela |
+|---|---|
+| **Eventos** dos seus sistemas (API com chave) | Agrupa por operação (`correlationId`), monta a linha do tempo, detecta operações paradas, atrasadas e com falha |
+| **Dados** (PostgreSQL e CSV) | Compara origem x destino em agenda (ex.: loja x ERP) e abre divergências com gravidade e responsável |
+| **Código** (webhook do GitHub) | Calcula o risco de cada Pull Request por regras e liga mudanças recentes aos problemas |
+
+Os sinais viram **problemas (incidentes)** com um **diagnóstico provável calculado por regras, sem IA**: cada hipótese mostra as evidências e o que conferir primeiro.
+
+## Telas
+
+| | |
+|:--:|:--:|
+| <img src="docs/images/operacoes.png" alt="Lista de operações com status do fluxo esperado, falhas e duração" width="440"> | <img src="docs/images/conferencia-dados.png" alt="Divergências entre loja e ERP com gravidade, status e responsável" width="440"> |
+| **Operações:** cada pedido com tudo o que aconteceu com ele | **Conferência de dados:** o que não bate entre dois sistemas |
+| <img src="docs/images/mudancas.png" alt="Pull Requests com risco calculado e status" width="440"> | <img src="docs/images/mudanca-risco.png" alt="Detalhe de um Pull Request com os fatores de risco: migration, área sensível, sem testes e dependências" width="440"> |
+| **Mudanças:** PRs do GitHub com risco de 0 a 100 | **Por que esse risco:** cada ponto vem com o motivo e os arquivos |
+
+> As telas são do perfil `demo` (dados fictícios da "Loja Exemplo").
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    subgraph Clientes
+        U[Navegador]
+        S[Sistemas do cliente<br/>checkout, ERP...]
+        GH[GitHub]
+    end
+
+    subgraph DevGuard
+        W["Painel + BFF<br/>(Next.js, porta 3090)"]
+        A["API<br/>(Spring Boot, porta 8090)"]
+        J["Jobs agendados<br/>alertas · conferências · retenção"]
+        E["Motores por regras<br/>diagnóstico · risco de PR"]
+        P[(PostgreSQL)]
+    end
+
+    DS[(Bancos e CSVs<br/>do cliente)]
+    M[E-mail SMTP]
+    O[Prometheus<br/>porta 8091]
+
+    U -- "cookie httpOnly" --> W
+    W -- "Bearer (servidor)" --> A
+    S -- "X-API-Key" --> A
+    GH -- "webhook HMAC-SHA256" --> A
+    A --> P
+    J --> P
+    J -- "leitura" --> DS
+    A --> E
+    J --> E
+    A --> M
+    O -. "métricas" .-> A
+```
+
+- O **navegador nunca fala com a API Java**: o Next.js guarda a sessão em cookie `httpOnly` e chama a API do lado do servidor (BFF).
+- **Multi-tenant por organização:** toda consulta filtra pelo tenant e os testes cobrem tentativa de acesso cruzado (IDOR).
+- Jobs rodam **na própria API** (sem fila externa), usando `FOR UPDATE SKIP LOCKED` para que duas instâncias não peguem o mesmo trabalho.
+
+## Decisões técnicas
+
+| Decisão | Por quê | O que custou |
+|---|---|---|
+| **Monólito modular** em Spring Boot | Um produto com um dev: deploy único, transações simples e pacotes por domínio (`event`, `integrity`, `incident`, `change`) que podem virar serviços depois | Escala só na vertical até separar módulos |
+| **Diagnóstico e risco por regras, sem IA** | Explicável (cada ponto tem motivo), determinístico, testável e de custo zero | Não entende o conteúdo do código; as regras precisam de manutenção |
+| **Ingestão idempotente** por `eventId` | Sistemas reenviam; contar duplicata em vez de gravar duas vezes evita alarmes falsos | Uma restrição única e um caminho a mais na gravação |
+| **Eventos de domínio `AFTER_COMMIT` + threads virtuais** | E-mail e busca de arquivos no GitHub só depois que o dado está salvo, sem segurar a requisição | Se a API cair entre o commit e o envio, aquele e-mail se perde (não há outbox) |
+| **Paginação por cursor (keyset)** | Listas grandes sem `OFFSET` lento e sem itens pulados quando entram dados novos | Não dá para pular direto para a página N |
+| **Segredos cifrados com AES-GCM** e contexto (AAD) | Senha de banco e token do GitHub ficam ilegíveis no banco e não podem ser trocados de registro | Perder a chave mestra torna os segredos irrecuperáveis |
+| **Webhook com HMAC-SHA256** e comparação em tempo constante | Só o GitHub consegue enviar, e o tempo da comparação não vaza o segredo | O segredo aparece uma única vez; perdeu, gira |
+| **Rate limit token bucket em memória** | Protege a ingestão sem depender de Redis | Vale por instância (próximo passo: Redis) |
+| **BFF com cookies `httpOnly`** | Token nunca fica acessível ao JavaScript do navegador (XSS não rouba sessão) | Toda chamada passa pelo servidor Next.js |
+| **Testcontainers com PostgreSQL 17 real** | Testa SQL, locks e migrations de verdade, não um banco em memória diferente | Os testes precisam do Docker |
 
 ## Stack
 
@@ -196,3 +283,11 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 - [x] **Fase 4 — Architecture Intelligence:** webhook do GitHub com HMAC · risco de PR por regras · mudança recente no diagnóstico de problemas · telas no Next.js
 - [x] **Pronto para produção:** CI, Docker, métricas e logs estruturados, limite de ingestão, retenção, LGPD, planos, guia de deploy ([`docs/deploy.md`](docs/deploy.md))
 - [ ] **Próximos passos:** gateway de pagamento · limite de ingestão no Redis (várias instâncias) · revisão jurídica dos termos
+
+## Autor
+
+Feito por **Arthur Marques** · [LinkedIn](https://www.linkedin.com/in/arthur-marques-317baa38a/) · [Portfólio](https://marquescode.com) · arthurdevmarques@gmail.com
+
+## Licença
+
+Código publicado para avaliação e portfólio. **Todos os direitos reservados**: veja [`LICENSE`](LICENSE).
