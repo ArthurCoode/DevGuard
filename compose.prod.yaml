@@ -1,0 +1,70 @@
+# Produção (ou um servidor de homologação) com Docker Compose.
+# NÃO é o compose do dia a dia: para desenvolver, use o compose.yaml.
+#
+#   cp .env.prod.example .env.prod      # e preencha os segredos
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+#
+# Na frente disto vai um proxy com HTTPS (Caddy, Nginx, load balancer). Guia: docs/deploy.md
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: devguard
+      POSTGRES_USER: devguard
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devguard -d devguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Sem "ports": o banco só é alcançável pela rede interna do compose.
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/devguard
+      DB_USERNAME: devguard
+      DB_PASSWORD: ${DB_PASSWORD}
+      DEVGUARD_JWT_SECRET: ${DEVGUARD_JWT_SECRET:?defina DEVGUARD_JWT_SECRET}
+      DEVGUARD_SECRETS_KEY: ${DEVGUARD_SECRETS_KEY:?defina DEVGUARD_SECRETS_KEY}
+      DEVGUARD_APP_URL: ${DEVGUARD_APP_URL:?defina DEVGUARD_APP_URL}
+      DEVGUARD_API_PUBLIC_URL: ${DEVGUARD_API_PUBLIC_URL:?defina DEVGUARD_API_PUBLIC_URL}
+      DEVGUARD_MAIL_HOST: ${DEVGUARD_MAIL_HOST:-}
+      DEVGUARD_MAIL_PORT: ${DEVGUARD_MAIL_PORT:-587}
+      DEVGUARD_MAIL_USERNAME: ${DEVGUARD_MAIL_USERNAME:-}
+      DEVGUARD_MAIL_PASSWORD: ${DEVGUARD_MAIL_PASSWORD:-}
+      DEVGUARD_ACCOUNT_EMAIL_FROM: ${DEVGUARD_ACCOUNT_EMAIL_FROM:-}
+      DEVGUARD_ALERTS_EMAIL_FROM: ${DEVGUARD_ALERTS_EMAIL_FROM:-}
+    ports:
+      # A API precisa ser pública: o GitHub manda webhooks e os sistemas dos clientes mandam eventos.
+      # Publique só para o proxy (127.0.0.1) e deixe o proxy cuidar do HTTPS.
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      # Porta interna 8091 (management): não é publicada.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8091 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DEVGUARD_API_URL: http://api:8090
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
