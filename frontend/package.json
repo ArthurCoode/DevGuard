@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3090",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "node e2e/run.mjs"
   },
   "dependencies": {
