@@ -42,3 +42,7 @@ next-env.d.ts
 
 # exemplo de configuração (sem segredos) PODE ir para o git
 !.env.example
+
+# e2e
+/e2e/.out/
+__pycache__/
