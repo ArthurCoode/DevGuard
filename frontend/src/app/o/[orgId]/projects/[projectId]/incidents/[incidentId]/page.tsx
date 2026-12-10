@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, Bell, Bot, CheckCircle2, Database, Lightbulb, Lock, ScanSearch, User } from "lucide-react";
-import { ConfidencePill, IncidentStatusPill, Pill, SeverityPill } from "@/components/status";
+import { ArrowLeft, Bell, Bot, CheckCircle2, Database, GitPullRequest, Lightbulb, Lock, ScanSearch, User } from "lucide-react";
+import { ConfidencePill, IncidentStatusPill, Pill, RiskPill, SeverityPill } from "@/components/status";
+import { formatLeadTime } from "@/lib/changes";
 import { Card, Skeleton, cn } from "@/components/ui";
 import { getIncident, getMembers, getMembership } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 import { INCIDENT_EVENT, INCIDENT_STATUS, SIGNAL_KIND } from "@/lib/incidents";
 import { DIVERGENCE_TYPE, severityChangeLabel } from "@/lib/integrity";
-import { isAtLeast, type Hypothesis, type IncidentDetail, type IncidentEvent, type IncidentSignal } from "@/lib/types";
+import { isAtLeast, type Hypothesis, type IncidentDetail, type IncidentEvent, type IncidentSignal, type RecentChange } from "@/lib/types";
 import { IncidentActions } from "./incident-actions";
 
 export const metadata: Metadata = { title: "Problema" };
@@ -57,6 +58,7 @@ async function IncidentView({ params }: { params: Promise<{ orgId: string; proje
         <div className="flex min-w-0 flex-col gap-6">
           {incident.status === "RESOLVED" && detail.rootCause ? <Resolution detail={detail} /> : null}
           <Diagnosis detail={detail} />
+          {detail.recentChanges.length > 0 ? <RecentChanges changes={detail.recentChanges} projectBase={projectBase} /> : null}
           <section>
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-faint">Sinais ({detail.signals.length})</h3>
             <ul className="flex flex-col gap-2">
@@ -151,6 +153,36 @@ function Diagnosis({ detail }: { detail: IncidentDetail }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+function RecentChanges({ changes, projectBase }: { changes: RecentChange[]; projectBase: string }) {
+  return (
+    <section>
+      <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-faint">
+        <GitPullRequest className="h-4 w-4" /> Mudanças antes do problema
+      </h3>
+      <p className="mb-3 text-xs text-faint">Pull Requests integrados nas 24 horas anteriores ao primeiro sinal, do mais recente ao mais antigo.</p>
+      <ul className="flex flex-col gap-2">
+        {changes.map((change) => (
+          <li key={change.id}>
+            <Link href={`${projectBase}/changes/${change.id}`} className="group block">
+              <Card className="flex flex-wrap items-center gap-3 p-3 transition-colors group-hover:border-line-strong">
+                <span className="font-mono text-sm font-semibold text-muted">#{change.number}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium group-hover:text-link">{change.title}</p>
+                  <p className="mt-0.5 text-xs text-faint">
+                    integrado {formatLeadTime(change.minutesBeforeFirstSignal)} do primeiro sinal
+                    {change.author ? ` · ${change.author}` : ""}
+                  </p>
+                </div>
+                <RiskPill level={change.riskLevel} score={change.riskScore} />
+              </Card>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

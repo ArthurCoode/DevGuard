@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, FolderKanban } from "lucide-react";
+import { PlanUsage } from "@/components/plan-usage";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { getMembership, getProjects } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
@@ -29,6 +30,7 @@ async function ProjectsContent({ params }: { params: Promise<{ orgId: string }> 
   return (
     <div className="flex flex-col gap-6">
       {canManage ? <CreateProjectForm organizationId={orgId} /> : null}
+      <PlanUsage organizationId={orgId} show="projects" />
 
       {projects.length === 0 ? (
         <EmptyState icon={<FolderKanban />} title="Você ainda não tem projetos">

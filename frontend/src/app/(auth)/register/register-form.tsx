@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
@@ -45,6 +46,17 @@ export function RegisterForm() {
       <Button type="submit" disabled={pending} className="mt-2 h-10">
         {pending ? "Criando..." : "Criar conta"}
       </Button>
+      <p className="text-center text-xs text-faint">
+        Ao criar a conta, você concorda com os{" "}
+        <Link href="/termos" target="_blank" className="text-link hover:underline">
+          Termos de Uso
+        </Link>{" "}
+        e com a{" "}
+        <Link href="/privacidade" target="_blank" className="text-link hover:underline">
+          Política de Privacidade
+        </Link>
+        .
+      </p>
     </form>
   );
 }

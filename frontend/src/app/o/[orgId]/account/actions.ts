@@ -1,7 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { unstable_rethrow } from "next/navigation";
+import { cookies } from "next/headers";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { clearAuthCookies } from "@/lib/auth-cookies";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { getMe } from "@/lib/data";
 
@@ -45,4 +47,34 @@ export async function revokeSession(sessionId: string): Promise<AccountState> {
     unstable_rethrow(error);
     return { error: message(error) };
   }
+}
+
+/** values: o React limpa o formulário depois de cada envio; a confirmação digitada volta, a senha não (de propósito). */
+export type DeleteState = {
+  error?: string;
+  fieldErrors?: { password?: string; confirmation?: string };
+  values?: { confirmation: string };
+};
+
+/** Exclusão definitiva (LGPD, art. 18, VI). A API confere senha e confirmação de novo: o front só adianta o erro. */
+export async function deleteAccount(_previous: DeleteState, formData: FormData): Promise<DeleteState> {
+  const password = String(formData.get("password") ?? "");
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
+  const fieldErrors: DeleteState["fieldErrors"] = {};
+  if (!password) fieldErrors.password = "Digite sua senha.";
+  if (confirmation !== "EXCLUIR") fieldErrors.confirmation = "Digite EXCLUIR, em maiúsculas.";
+  const values = { confirmation };
+  if (fieldErrors.password || fieldErrors.confirmation) return { fieldErrors, values };
+
+  try {
+    await api("/api/me", { method: "DELETE", body: { password, confirmation } });
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof ApiError && error.message === "Senha incorreta.") {
+      return { fieldErrors: { password: error.message }, values };
+    }
+    return { error: message(error), values };
+  }
+  clearAuthCookies(await cookies());
+  redirect("/login?conta=excluida");
 }

@@ -1,3 +1,4 @@
+import { PR_STATE, RISK } from "@/lib/changes";
 import { CONFIDENCE, INCIDENT_STATUS } from "@/lib/incidents";
 import { DIVERGENCE_STATUS, SEVERITY } from "@/lib/integrity";
 import type {
@@ -5,6 +6,8 @@ import type {
   DivergenceStatus,
   IncidentStatus,
   OperationStatus,
+  PullRequestState,
+  RiskLevel,
   RunStatus,
   SequenceStatus,
   SequenceStepState,
@@ -121,4 +124,19 @@ export function IncidentStatusPill({ status }: { status: IncidentStatus }) {
 export function ConfidencePill({ confidence }: { confidence: Confidence }) {
   const { label, tone } = CONFIDENCE[confidence];
   return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function RiskPill({ level, score }: { level: RiskLevel; score?: number }) {
+  return (
+    <span title={RISK[level].help}>
+      <Pill tone={RISK[level].tone}>
+        {RISK[level].label}
+        {score !== undefined ? <span className="ml-1 tabular-nums opacity-75">· {score}</span> : null}
+      </Pill>
+    </span>
+  );
+}
+
+export function PullRequestStatePill({ state, draft }: { state: PullRequestState; draft?: boolean }) {
+  return <Pill tone={PR_STATE[state].tone}>{draft && state === "OPEN" ? "Rascunho" : PR_STATE[state].label}</Pill>;
 }

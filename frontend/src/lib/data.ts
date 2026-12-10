@@ -15,6 +15,7 @@ import type {
   Divergence,
   DivergenceDetail,
   DivergenceSummary,
+  GitHubIntegration,
   Incident,
   IncidentDetail,
   IncidentSummary,
@@ -27,7 +28,10 @@ import type {
   OperationSummary,
   OrganizationMembership,
   Page,
+  PlanUsage,
   Project,
+  PullRequest,
+  PullRequestDetail,
   Sequence,
 } from "./types";
 
@@ -192,6 +196,26 @@ export const getIncident = cache((organizationId: string, projectId: string, inc
  * Um "agora" por requisição, compartilhado: Date.now() em cada componente daria instantes diferentes
  * (e o React acusa). connection() avisa o Next que o valor só existe na requisição.
  */
+
+export const getPlan = cache((organizationId: string) => api<PlanUsage>(`/api/organizations/${organizationId}/plan`));
+
+export type PullRequestFilters = { state?: string; risk?: string; cursor?: string };
+
+export async function getPullRequests(organizationId: string, projectId: string, filters: PullRequestFilters) {
+  const query = new URLSearchParams({ limit: "25" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return api<Page<PullRequest>>(`${projectPath(organizationId, projectId)}/pull-requests?${query}`);
+}
+
+export const getPullRequest = cache((organizationId: string, projectId: string, pullRequestId: string) =>
+  notFoundOn404(api<PullRequestDetail>(`${projectPath(organizationId, projectId)}/pull-requests/${pullRequestId}`)),
+);
+
+export const getGitHubIntegration = cache((organizationId: string, projectId: string) =>
+  api<GitHubIntegration>(`${projectPath(organizationId, projectId)}/github`),
+);
 
 export type AuditFilters = { category?: string; actor?: string; cursor?: string };
 

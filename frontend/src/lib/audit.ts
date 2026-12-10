@@ -45,6 +45,8 @@ function crud(noun: string): Record<string, Describe> {
 const ACTIONS: Record<string, Record<string, Describe>> = {
   user: {
     registered: () => ({ verb: "criou a conta e a empresa" }),
+    // Sem autor de propósito: a pessoa pediu para apagar os dados dela (LGPD).
+    account_deleted: () => ({ verb: "registrou a exclusão de uma conta, a pedido da própria pessoa (nome e IP removidos)" }),
   },
   project: {
     ...crud("o projeto"),
@@ -127,6 +129,21 @@ const ACTIONS: Record<string, Record<string, Describe>> = {
   },
 };
 
+ACTIONS.github_integration = {
+  created: (log) => ({
+    verb: "conectou o GitHub ao projeto",
+    target: log.targetLabel,
+    extra: text(log.details.repository) ? `(${text(log.details.repository)})` : null,
+  }),
+  updated: (log) => ({
+    verb: "alterou a integração com o GitHub do projeto",
+    target: log.targetLabel,
+    extra: log.details.accessTokenChanged ? "(token trocado)" : null,
+  }),
+  secret_rotated: (log) => ({ verb: "gerou um novo segredo do webhook do GitHub no projeto", target: log.targetLabel }),
+  deleted: (log) => ({ verb: "desconectou o GitHub do projeto", target: log.targetLabel }),
+};
+
 export function describe(log: AuditLog): Sentence {
   const [category, ...rest] = log.action.split(".");
   const describer = ACTIONS[category]?.[rest.join(".")];
@@ -141,6 +158,7 @@ export const AUDIT_GROUPS = [
   { key: "incidents", label: "Problemas", categories: ["incident"] },
   { key: "integrity", label: "Conferência de dados", categories: ["data_source", "integrity_rule", "divergence"] },
   { key: "monitoring", label: "Alertas e fluxos", categories: ["alert_rule", "sequence"] },
+  { key: "changes", label: "Mudanças", categories: ["github_integration"] },
 ] as const;
 
 export type AuditGroupKey = (typeof AUDIT_GROUPS)[number]["key"];

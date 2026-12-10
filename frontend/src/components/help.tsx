@@ -12,6 +12,7 @@ const STORAGE_KEY = "devguard:help-hidden";
 const HELP_BY_PATH: Array<[RegExp, TermKey]> = [
   [/^$/, "operations"],
   [/^\/incidents$/, "incidents"],
+  [/^\/changes$/, "changes"],
   [/^\/alerts$/, "alerts"],
   [/^\/sequences$/, "sequences"],
   [/^\/integrity$/, "integrity"],

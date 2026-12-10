@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HelpBox } from "@/components/help";
+import { PlanUsage } from "@/components/plan-usage";
 import { Card, PageHeader, Skeleton } from "@/components/ui";
 import { getInvitations, getMe, getMembers, getMembership, getRequestTime } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
@@ -43,6 +44,7 @@ async function Team({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <div className="flex flex-col gap-6">
       {isAdmin ? <InviteForm organizationId={orgId} roles={roles} /> : null}
+      <PlanUsage organizationId={orgId} show="members" />
 
       <section aria-labelledby="members-title" className="flex flex-col gap-2">
         <h2 id="members-title" className="text-base font-semibold">

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { Activity, Bell, Database, GitBranch, Settings, Siren, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Database, GitBranch, GitPullRequest, Settings, Siren, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui";
 
 /** Ícone por nome, e não o componente: props de Server para Client Component precisam ser serializáveis. */
 const ICONS = {
   operations: Activity,
   incidents: Siren,
+  changes: GitPullRequest,
   alerts: Bell,
   sequences: GitBranch,
   integrity: Database,

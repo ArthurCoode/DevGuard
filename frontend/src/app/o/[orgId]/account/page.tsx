@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BadgeCheck, Laptop, MailWarning, Smartphone } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
@@ -6,6 +7,7 @@ import { Card, PageHeader, Skeleton } from "@/components/ui";
 import { getMe, getRequestTime, getSessions } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
 import { ActionButton, RevokeSessionButton } from "./account-client";
+import { DeleteAccount } from "./delete-account";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
@@ -139,6 +141,48 @@ async function Account() {
               </div>
             );
           })}
+        </Card>
+      </section>
+
+      <section aria-labelledby="data-title">
+        <Card className="flex flex-col gap-3 p-5">
+          <h2 id="data-title" className="text-base font-semibold">
+            Seus dados
+          </h2>
+          <p className="text-[15px] text-muted">
+            Baixe uma cópia dos seus dados pessoais: perfil, organizações, aparelhos conectados e o que você fez em cada
+            organização. Saiba mais na{" "}
+            <Link href="/privacidade" className="text-link hover:underline">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
+          <div>
+            <a
+              href="/account/export"
+              download
+              className="inline-flex items-center rounded-md border border-line px-3 py-2 text-sm font-medium text-ink hover:border-line-strong"
+            >
+              Baixar meus dados (JSON)
+            </a>
+          </div>
+        </Card>
+      </section>
+
+      <section aria-labelledby="delete-title">
+        <Card className="flex flex-col gap-3 border-danger/30 p-5">
+          <h2 id="delete-title" className="text-base font-semibold text-danger">
+            Excluir conta
+          </h2>
+          <ul className="list-disc pl-5 text-[15px] text-muted">
+            <li>Sua conta, seus acessos e seus aparelhos conectados são apagados na hora. Não dá para desfazer.</li>
+            <li>Organizações em que você é a única pessoa são apagadas junto, com tudo dentro.</li>
+            <li>
+              Nas organizações com outras pessoas, o histórico continua, mas sem o seu nome e sem o seu IP. Se você for o
+              único dono, passe a posse para alguém antes.
+            </li>
+          </ul>
+          <DeleteAccount />
         </Card>
       </section>
     </div>

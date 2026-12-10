@@ -30,6 +30,16 @@ export const TERMS = {
       "Marque quem está cuidando e, quando resolver, escreva o que foi feito.",
     ],
   },
+  changes: {
+    label: "Mudanças",
+    technical: "Pull Requests",
+    short: "Cada alteração de código do GitHub, com o risco calculado e a ligação com os problemas que vieram depois.",
+    steps: [
+      "Em Configurações, conecte o repositório do GitHub e cole o endereço e o segredo no webhook do GitHub.",
+      "Cada PR aberto ou integrado aparece aqui com um risco de 0 a 100 e o motivo de cada ponto.",
+      "Se um problema começar pouco depois de um PR integrado, ele aparece no diagnóstico do problema.",
+    ],
+  },
   alerts: {
     label: "Alertas",
     technical: null,

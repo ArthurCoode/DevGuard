@@ -17,7 +17,7 @@ import { API_URL } from "@/lib/config";
 
 const AUTH_PAGES = ["/login", "/register"];
 /* Abertas com ou sem login: quem esqueceu a senha não está logado, e o link de confirmação pode ser aberto no celular. */
-const PUBLIC_PATHS = ["/auth/expired", "/forgot-password", "/reset-password", "/verify-email"];
+const PUBLIC_PATHS = ["/auth/expired", "/forgot-password", "/reset-password", "/verify-email", "/termos", "/privacidade"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

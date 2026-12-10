@@ -53,6 +53,7 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
           [
             ["operations", "", null],
             ["incidents", "/incidents", "incidents"],
+            ["changes", "/changes", "changes"],
             ["alerts", "/alerts", "alerts"],
             ["sequences", "/sequences", "sequences"],
             ["integrity", "/integrity", "integrity"],

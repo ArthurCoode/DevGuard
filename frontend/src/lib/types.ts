@@ -430,6 +430,7 @@ export type IncidentDetail = {
   diagnosis: { hypotheses: Hypothesis[]; observations: string[] };
   signals: IncidentSignal[];
   events: IncidentEvent[];
+  recentChanges: RecentChange[];
 };
 
 export type IncidentSummary = {
@@ -474,4 +475,79 @@ export type UserSession = {
   lastUsedAt: string;
   expiresAt: string;
   current: boolean;
+};
+
+// ------------------------------------------------------------------ Mudanças (Pull Requests)
+
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
+
+export type PullRequest = {
+  id: string;
+  repository: string;
+  number: number;
+  title: string;
+  author: string | null;
+  url: string | null;
+  state: PullRequestState;
+  draft: boolean;
+  baseBranch: string | null;
+  headBranch: string | null;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  openedAt: string;
+  mergedAt: string | null;
+  closedAt: string | null;
+};
+
+export type RiskFactor = { code: string; title: string; detail: string; points: number };
+export type ChangedFile = { path: string; status: string; additions: number; deletions: number };
+
+export type PullRequestDetail = {
+  pullRequest: PullRequest;
+  headSha: string | null;
+  factors: RiskFactor[];
+  /** null = lista de arquivos não buscada (integração sem token). */
+  files: ChangedFile[] | null;
+  analyzedAt: string;
+};
+
+export type GitHubIntegration = {
+  configured: boolean;
+  repository: string | null;
+  webhookUrl: string;
+  hasAccessToken: boolean;
+  lastDeliveryAt: string | null;
+  lastDeliveryStatus: string | null;
+  createdAt: string | null;
+};
+
+export type SavedGitHubIntegration = { integration: GitHubIntegration; webhookSecret: string | null };
+
+export type RecentChange = {
+  id: string;
+  number: number;
+  title: string;
+  url: string | null;
+  author: string | null;
+  riskLevel: RiskLevel;
+  riskScore: number;
+  mergedAt: string;
+  minutesBeforeFirstSignal: number;
+};
+
+// ------------------------------------------------------------------ Planos
+
+export type PlanUsage = {
+  plan: "FREE" | "PRO" | "BUSINESS";
+  label: string;
+  projects: number;
+  /** -1 = sem limite */
+  maxProjects: number;
+  members: number;
+  pendingInvitations: number;
+  maxMembers: number;
 };

@@ -16,7 +16,15 @@ export function NextAwareLink({ href, children }: { href: string; children: Reac
 }
 
 export function InviteNotice() {
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
+  if (params.get("conta") === "excluida") {
+    return (
+      <p role="status" className="rounded-lg border border-line bg-surface-2 p-3 text-sm text-ink">
+        Sua conta foi excluída, junto com os seus dados pessoais. Obrigado por ter usado a DevGuard.
+      </p>
+    );
+  }
   if (!next?.startsWith("/invite/")) return null;
   return (
     <p className="rounded-lg border border-info/30 bg-info/8 p-3 text-sm text-ink">
