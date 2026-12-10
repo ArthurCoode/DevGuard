@@ -38,7 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         IntegrationTest.DISABLE_ALERTS_JOB,
         IntegrationTest.DISABLE_INTEGRITY_JOB,
         IntegrationTest.DISABLE_ALERT_EMAILS,
-        IntegrationTest.ALLOW_LOCAL_DATA_SOURCES
+        IntegrationTest.ALLOW_LOCAL_DATA_SOURCES,
+        IntegrationTest.DISABLE_RETENTION_JOB
 })
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
@@ -51,6 +52,9 @@ public abstract class IntegrationTest {
     public static final String DISABLE_ALERT_EMAILS = "devguard.alerts.email.enabled=false";
 
     public static final String ALLOW_LOCAL_DATA_SOURCES = "devguard.data-sources.allow-private-networks=true";
+
+    /** O job de retenção roda de madrugada; nos testes, só quando o teste chama runOnce(). */
+    public static final String DISABLE_RETENTION_JOB = "devguard.retention.enabled=false";
 
     protected static final String PASSWORD = "senha-de-teste-123";
 

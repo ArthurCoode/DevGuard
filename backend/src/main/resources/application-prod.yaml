@@ -1,0 +1,41 @@
+# Perfil de produção: ative com SPRING_PROFILES_ACTIVE=prod.
+# Só o que muda em relação ao application.yaml; segredos continuam vindo de variáveis de ambiente.
+
+logging:
+  structured:
+    format:
+      # Uma linha JSON por log (formato ECS): ferramentas como Loki, Datadog e CloudWatch filtram por campo.
+      console: ecs
+  level:
+    root: INFO
+    com.devguard: INFO
+
+management:
+  server:
+    # Health e métricas numa porta separada, que NÃO é publicada para a internet.
+    # O proxy/balanceador só enxerga a 8090; o Prometheus e o healthcheck usam a 8091 pela rede interna.
+    port: ${DEVGUARD_MANAGEMENT_PORT:8091}
+
+springdoc:
+  api-docs:
+    enabled: ${DEVGUARD_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${DEVGUARD_API_DOCS_ENABLED:false}
+
+server:
+  # Atrás de um proxy com HTTPS (Nginx, Caddy, load balancer): respeita X-Forwarded-For/Proto,
+  # para o IP real do cliente aparecer na auditoria e nas sessões.
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  # SMTP de verdade (SES, Postmark, Resend, Brevo...): usuário e senha vêm do ambiente.
+  mail:
+    username: ${DEVGUARD_MAIL_USERNAME:}
+    password: ${DEVGUARD_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true

@@ -1,5 +1,6 @@
 package com.devguard.incident;
 
+import com.devguard.incident.DiagnosisEngine.Change;
 import com.devguard.incident.DiagnosisEngine.Confidence;
 import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.DiagnosisEngine.Hypothesis;
@@ -143,5 +144,40 @@ class DiagnosisEngineTest {
         Diagnosis d = DiagnosisEngine.diagnose(List.of());
         assertTrue(d.hypotheses().isEmpty());
         assertTrue(d.observations().isEmpty());
+    }
+
+    private static Change change(int number, String risk, long minutesBeforeT0) {
+        return new Change(UUID.randomUUID(), number, "PR " + number, risk, T0.minusSeconds(60 * minutesBeforeT0));
+    }
+
+    @Test
+    void prDeRiscoAltoPoucoAntesDoPrimeiroSinalViraHipoteseForte() {
+        Signal spike = alert("FAILURE_SPIKE");
+        Diagnosis d = DiagnosisEngine.diagnose(List.of(spike),
+                List.of(change(41, "LOW", 30), change(42, "HIGH", 35)));
+        Hypothesis h = d.hypotheses().stream().filter(x -> x.code().equals("RECENT_CHANGE")).findFirst().orElseThrow();
+        assertEquals(Confidence.HIGH, h.confidence());
+        assertTrue(h.explanation().contains("PR #42"), h.explanation());
+        assertTrue(h.explanation().contains("35 min"), h.explanation());
+        assertTrue(h.explanation().contains("Outras 1 mudança(s)"), h.explanation());
+        assertEquals(spike.id(), h.evidence().getFirst().signalId());
+    }
+
+    @Test
+    void mudancaForaDaJanelaOuDepoisDoSinalNaoEntra() {
+        Signal spike = alert("FAILURE_SPIKE");
+        Diagnosis d = DiagnosisEngine.diagnose(List.of(spike),
+                List.of(change(1, "CRITICAL", 7 * 60), change(2, "CRITICAL", -10)));
+        assertFalse(d.hypotheses().stream().anyMatch(x -> x.code().equals("RECENT_CHANGE")));
+    }
+
+    @Test
+    void riscoBaixoDaConfiancaBaixaESemMudancasNadaMuda() {
+        Signal spike = alert("FAILURE_SPIKE");
+        Hypothesis h = DiagnosisEngine.diagnose(List.of(spike), List.of(change(7, "LOW", 5))).hypotheses().stream()
+                .filter(x -> x.code().equals("RECENT_CHANGE")).findFirst().orElseThrow();
+        assertEquals(Confidence.LOW, h.confidence());
+        assertEquals(DiagnosisEngine.diagnose(List.of(spike)).hypotheses(),
+                DiagnosisEngine.diagnose(List.of(spike), List.of()).hypotheses());
     }
 }

@@ -1,5 +1,7 @@
 package com.devguard.incident;
 
+import com.devguard.change.ChangeDtos.RecentChange;
+import com.devguard.change.PullRequestService;
 import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.incident.IncidentDtos.EventView;
@@ -27,6 +29,7 @@ import com.devguard.shared.web.ApiExceptions.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,15 +54,17 @@ public class IncidentService {
     private final OrganizationAccess access;
     private final MembershipRepository membershipRepository;
     private final AuditService auditService;
+    private final PullRequestService pullRequests;
 
     public IncidentService(IncidentRepository repository, ProjectRepository projectRepository,
                            OrganizationAccess access, MembershipRepository membershipRepository,
-                           AuditService auditService) {
+                           AuditService auditService, PullRequestService pullRequests) {
         this.repository = repository;
         this.projectRepository = projectRepository;
         this.access = access;
         this.membershipRepository = membershipRepository;
         this.auditService = auditService;
+        this.pullRequests = pullRequests;
     }
 
     public record ListParams(Set<Status> statuses, Set<Severity> severities, String assignee, String cursor,
@@ -249,17 +254,23 @@ public class IncidentService {
                 .map(e -> new EventView(e.id(), e.action(), ref(e.actorId(), e.actorName()), e.fromStatus(),
                         e.toStatus(), e.note(), e.createdAt()))
                 .toList();
+        List<RecentChange> changes = signalRows.stream().map(SignalRow::occurredAt).min(Instant::compareTo)
+                .map(first -> pullRequests.mergedBefore(row.projectId(), first))
+                .orElse(List.of());
         return new IncidentDetail(view(row), row.severityLocked(), row.acknowledgedAt(), row.mitigatedAt(),
                 ref(row.resolvedById(), row.resolvedByName()), row.rootCause(), row.resolutionSummary(),
-                diagnose(signalRows), signals, events);
+                diagnose(signalRows, changes), signals, events, changes);
     }
 
     /** Calculado a cada leitura: regra nova vale até para incidentes antigos. */
-    static Diagnosis diagnose(List<SignalRow> rows) {
+    static Diagnosis diagnose(List<SignalRow> rows, List<RecentChange> changes) {
         return DiagnosisEngine.diagnose(rows.stream()
-                .map(s -> new DiagnosisEngine.Signal(s.id(), s.kind(), s.alertType(),
-                        new HashSet<>(s.divergenceTypes()), s.title(), s.active(), s.occurredAt()))
-                .toList());
+                        .map(s -> new DiagnosisEngine.Signal(s.id(), s.kind(), s.alertType(),
+                                new HashSet<>(s.divergenceTypes()), s.title(), s.active(), s.occurredAt()))
+                        .toList(),
+                changes.stream()
+                        .map(c -> new DiagnosisEngine.Change(c.id(), c.number(), c.title(), c.riskLevel(), c.mergedAt()))
+                        .toList());
     }
 
     static IncidentView view(IncidentRow row) {

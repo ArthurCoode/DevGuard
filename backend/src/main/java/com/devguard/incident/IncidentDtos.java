@@ -1,5 +1,6 @@
 package com.devguard.incident;
 
+import com.devguard.change.ChangeDtos.RecentChange;
 import com.devguard.incident.DiagnosisEngine.Diagnosis;
 import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.integrity.run.DivergenceSync.Severity;
@@ -39,7 +40,8 @@ public final class IncidentDtos {
 
     public record IncidentDetail(IncidentView incident, boolean severityLocked, Instant acknowledgedAt,
                                  Instant mitigatedAt, UserRef resolvedBy, String rootCause, String resolutionSummary,
-                                 Diagnosis diagnosis, List<SignalView> signals, List<EventView> events) {
+                                 Diagnosis diagnosis, List<SignalView> signals, List<EventView> events,
+                                 List<RecentChange> recentChanges) {
     }
 
     public record Page<T>(List<T> items, String nextCursor) {

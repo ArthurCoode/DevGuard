@@ -12,6 +12,7 @@ import com.devguard.organization.Role;
 import com.devguard.organization.dto.MemberDtos.CreatedInvitation;
 import com.devguard.organization.dto.MemberDtos.InvitationView;
 import com.devguard.organization.dto.MemberDtos.JoinedOrganization;
+import com.devguard.plan.PlanService;
 import com.devguard.shared.security.SecureTokens;
 import com.devguard.shared.web.ApiExceptions.ConflictException;
 import com.devguard.shared.web.ApiExceptions.ForbiddenException;
@@ -32,6 +33,7 @@ public class InvitationService {
 
     static final Duration INVITATION_TTL = Duration.ofDays(7);
 
+    private final PlanService plans;
     private final InvitationRepository invitationRepository;
     private final MembershipRepository membershipRepository;
     private final OrganizationRepository organizationRepository;
@@ -41,13 +43,14 @@ public class InvitationService {
 
     public InvitationService(InvitationRepository invitationRepository, MembershipRepository membershipRepository,
                              OrganizationRepository organizationRepository, UserRepository userRepository,
-                             OrganizationAccess access, AuditService auditService) {
+                             OrganizationAccess access, AuditService auditService, PlanService plans) {
         this.invitationRepository = invitationRepository;
         this.membershipRepository = membershipRepository;
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.access = access;
         this.auditService = auditService;
+        this.plans = plans;
     }
 
     @Transactional
@@ -62,6 +65,7 @@ public class InvitationService {
         if (membershipRepository.existsByOrganizationAndEmail(organizationId, email)) {
             throw new ConflictException("Este e-mail já participa da organização.");
         }
+        plans.requireCanAddMember(organizationId, email, true);
 
         // Reconvidar substitui o convite anterior.
         Instant now = Instant.now();
@@ -121,6 +125,8 @@ public class InvitationService {
             throw new ConflictException("Você já participa desta organização.");
         }
 
+        // O limite pode ter mudado desde o convite (outros entraram, plano rebaixado).
+        plans.requireCanAddMember(invitation.getOrganizationId(), null, false);
         Organization organization = organizationRepository.findById(invitation.getOrganizationId())
                 .orElseThrow(() -> new NotFoundException("Organização não encontrada."));
         membershipRepository.save(new Membership(organization, user, invitation.getRole()));

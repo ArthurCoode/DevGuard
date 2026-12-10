@@ -5,6 +5,8 @@ import com.devguard.event.apikey.ApiKeyService;
 import com.devguard.event.ingest.IngestExceptions.EventRejectedException;
 import com.devguard.event.ingest.IngestExceptions.InvalidApiKeyException;
 import com.devguard.event.ingest.IngestExceptions.PayloadTooLargeException;
+import com.devguard.shared.web.ApiExceptions.TooManyRequestsException;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -85,21 +87,57 @@ public class EventIngestionService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transaction;
+    private final IngestRateLimiter rateLimiter;
+    private final MeterRegistry meters;
 
     public EventIngestionService(ApiKeyService apiKeyService, JdbcTemplate jdbc, ObjectMapper objectMapper,
-                                 TransactionTemplate transaction) {
+                                 TransactionTemplate transaction, IngestRateLimiter rateLimiter,
+                                 MeterRegistry meters) {
         this.apiKeyService = apiKeyService;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.transaction = transaction;
+        this.rateLimiter = rateLimiter;
+        this.meters = meters;
     }
 
     public record IngestResult(UUID id, String eventId, boolean duplicate) {
     }
 
+    /**
+     * Conta cada resultado em devguard.ingest.events{result=...}: no Prometheus dá para ver, por exemplo,
+     * a taxa de rejeitados subir depois de um deploy de um cliente.
+     */
     public IngestResult ingest(String rawApiKey, String rawBody, String ipAddress) {
+        try {
+            IngestResult result = doIngest(rawApiKey, rawBody, ipAddress);
+            count(result.duplicate() ? "duplicate" : "accepted");
+            return result;
+        } catch (InvalidApiKeyException e) {
+            count("invalid_key");
+            throw e;
+        } catch (TooManyRequestsException e) {
+            count("rate_limited");
+            throw e;
+        } catch (EventRejectedException | PayloadTooLargeException e) {
+            count("rejected");
+            throw e;
+        }
+    }
+
+    private void count(String result) {
+        meters.counter("devguard.ingest.events", "result", result).increment();
+    }
+
+    private IngestResult doIngest(String rawApiKey, String rawBody, String ipAddress) {
         // Sem chave válida não se sabe de qual cliente é o evento, então nem a rejeição é gravada: só 401.
         ApiKey key = apiKeyService.authenticate(rawApiKey).orElseThrow(InvalidApiKeyException::new);
+        // Depois da chave (o limite é por cliente) e antes de qualquer escrita: excesso não custa nada ao banco.
+        long retryAfter = rateLimiter.tryAcquire(key.getId());
+        if (retryAfter > 0) {
+            throw new TooManyRequestsException(
+                    "Limite de eventos por minuto desta chave atingido. Tente de novo em " + retryAfter + " s.", retryAfter);
+        }
         jdbc.update(TOUCH_API_KEY_SQL, key.getId());
 
         // Tamanho conferido antes de interpretar o JSON: um corpo gigante não chega a consumir memória.

@@ -1,5 +1,6 @@
 package com.devguard.incident;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +37,13 @@ public final class DiagnosisEngine {
     public record Evidence(UUID signalId, String title, boolean active) {
     }
 
+    /** Pull request integrado (merge), vindo da análise de mudanças. */
+    public record Change(UUID id, int number, String title, String riskLevel, Instant mergedAt) {
+    }
+
+    /** Mudança integrada até este tempo antes do primeiro sinal vira suspeita. */
+    static final Duration SUSPECT_WINDOW = Duration.ofHours(6);
+
     public record Hypothesis(String code, String title, Confidence confidence, String explanation,
                              List<Evidence> evidence, List<String> checks) {
     }
@@ -60,6 +68,10 @@ public final class DiagnosisEngine {
     }
 
     public static Diagnosis diagnose(List<Signal> signals) {
+        return diagnose(signals, List.of());
+    }
+
+    public static Diagnosis diagnose(List<Signal> signals, List<Change> changes) {
         List<Hypothesis> hypotheses = new ArrayList<>();
         Rules rules = new Rules(signals, hypotheses);
 
@@ -158,9 +170,78 @@ public final class DiagnosisEngine {
                                 "O banco de origem está no ar e aceitando conexões do IP da DevGuard?",
                                 "A senha do usuário de leitura foi trocada ou expirou?"));
 
+        // 10. Algo foi publicado pouco antes do primeiro sintoma.
+        recentChange(signals, changes).ifPresent(hypotheses::add);
+
         hypotheses.sort(Comparator.comparing(Hypothesis::confidence).reversed()
                 .thenComparing(h -> -h.evidence().size()));
         return new Diagnosis(List.copyOf(hypotheses), observations(signals));
+    }
+
+    /**
+     * O merge não é o deploy, mas costuma ficar perto dele; por isso a janela é larga e a confiança vem do risco do PR.
+     * Só a mudança mais arriscada vira a hipótese; as outras aparecem na lista de mudanças recentes do incidente.
+     */
+    static java.util.Optional<Hypothesis> recentChange(List<Signal> signals, List<Change> changes) {
+        if (signals.isEmpty() || changes == null || changes.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Signal first = signals.stream().min(Comparator.comparing(Signal::occurredAt)).orElseThrow();
+        Instant from = first.occurredAt().minus(SUSPECT_WINDOW);
+        List<Change> suspects = changes.stream()
+                .filter(c -> c.mergedAt() != null && !c.mergedAt().isBefore(from) && !c.mergedAt().isAfter(first.occurredAt()))
+                .sorted(Comparator.comparing((Change c) -> riskRank(c.riskLevel())).reversed()
+                        .thenComparing(Change::mergedAt, Comparator.reverseOrder()))
+                .toList();
+        if (suspects.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Change top = suspects.getFirst();
+        long minutes = Duration.between(top.mergedAt(), first.occurredAt()).toMinutes();
+        String others = suspects.size() > 1
+                ? " Outras " + (suspects.size() - 1) + " mudança(s) entraram nas " + SUSPECT_WINDOW.toHours()
+                        + " horas anteriores."
+                : "";
+        Confidence confidence = switch (top.riskLevel()) {
+            case "HIGH", "CRITICAL" -> Confidence.HIGH;
+            case "MEDIUM" -> Confidence.MEDIUM;
+            default -> Confidence.LOW;
+        };
+        return java.util.Optional.of(new Hypothesis("RECENT_CHANGE", "Mudança publicada pouco antes do problema", confidence,
+                "O PR #" + top.number() + " (\"" + top.title() + "\"), de risco " + riskLabel(top.riskLevel())
+                        + ", foi integrado " + describeMinutes(minutes) + " antes do primeiro sinal." + others,
+                List.of(new Evidence(first.id(), first.title(), first.active())),
+                List.of("O deploy desse PR aconteceu logo antes do primeiro sinal? Confira o horário do deploy.",
+                        "Os arquivos alterados tocam o fluxo que está falhando? Veja os fatores de risco do PR.",
+                        "Reverter (revert) ou desligar a feature flag faz o sintoma parar? Então a causa está confirmada.")));
+    }
+
+    private static int riskRank(String level) {
+        return switch (level) {
+            case "CRITICAL" -> 3;
+            case "HIGH" -> 2;
+            case "MEDIUM" -> 1;
+            default -> 0;
+        };
+    }
+
+    private static String riskLabel(String level) {
+        return switch (level) {
+            case "CRITICAL" -> "crítico";
+            case "HIGH" -> "alto";
+            case "MEDIUM" -> "médio";
+            default -> "baixo";
+        };
+    }
+
+    private static String describeMinutes(long minutes) {
+        if (minutes < 1) {
+            return "menos de 1 minuto";
+        }
+        if (minutes < 120) {
+            return minutes + " min";
+        }
+        return (minutes / 60) + " h";
     }
 
     static List<String> observations(List<Signal> signals) {

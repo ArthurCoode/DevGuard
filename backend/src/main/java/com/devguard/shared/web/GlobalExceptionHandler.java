@@ -13,6 +13,11 @@ import com.devguard.shared.web.ApiExceptions.BadRequestException;
 import com.devguard.shared.web.ApiExceptions.ConflictException;
 import com.devguard.shared.web.ApiExceptions.ForbiddenException;
 import com.devguard.shared.web.ApiExceptions.NotFoundException;
+import com.devguard.shared.web.ApiExceptions.PlanLimitException;
+import com.devguard.shared.web.ApiExceptions.TooManyRequestsException;
+import com.devguard.shared.web.ApiExceptions.UnauthorizedException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.HttpStatus;
@@ -129,6 +134,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException ex) {
         return problem(HttpStatus.CONTENT_TOO_LARGE, "Arquivo grande demais", "O arquivo passa do limite de 10 MB.");
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ProblemDetail handleUnauthorized(UnauthorizedException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Não autorizado", ex.getMessage());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Muitas requisições", ex.getMessage()));
+    }
+
+    @ExceptionHandler(PlanLimitException.class)
+    public ProblemDetail handlePlanLimit(PlanLimitException ex) {
+        ProblemDetail problem = problem(HttpStatus.PAYMENT_REQUIRED, "Limite do plano", ex.getMessage());
+        problem.setProperty("limit", ex.limit());
+        return problem;
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

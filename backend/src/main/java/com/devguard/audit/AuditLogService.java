@@ -30,7 +30,7 @@ public class AuditLogService {
     /** Lista fechada: categoria desconhecida vira 400, em vez de uma lista vazia enganosa. */
     static final Set<String> CATEGORIES = Set.of(
             "project", "environment", "api_key", "sequence", "alert_rule", "data_source",
-            "integrity_rule", "divergence", "incident", "member", "invitation", "user");
+            "integrity_rule", "divergence", "incident", "member", "invitation", "user", "github_integration");
 
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };

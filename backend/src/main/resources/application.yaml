@@ -49,10 +49,28 @@ server:
   # e permitimos trocar sem editar arquivo.
   port: ${DEVGUARD_API_PORT:8090}
 
+springdoc:
+  api-docs:
+    enabled: ${DEVGUARD_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${DEVGUARD_API_DOCS_ENABLED:true}
+  default-produces-media-type: application/json
+
 management:
+  endpoints:
+    web:
+      exposure:
+        # health: para o orquestrador saber se a API está viva. prometheus: métricas.
+        # Em produção (perfil prod) os dois vão para uma porta interna separada.
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: devguard-api
   health:
     mail:
       # Com o starter de e-mail, o Spring passaria a marcar a API como DOWN
@@ -121,3 +139,22 @@ devguard:
     # Bloqueia conexões em localhost/redes internas (proteção contra SSRF).
     # Para testar com um banco na SUA máquina: DEVGUARD_ALLOW_PRIVATE_NETWORKS=true
     allow-private-networks: ${DEVGUARD_ALLOW_PRIVATE_NETWORKS:false}
+
+  # Endereço público da API: vai no webhook que o GitHub chama. Em produção, a URL https de verdade.
+  api-public-url: ${DEVGUARD_API_PUBLIC_URL:http://localhost:8090}
+
+  github:
+    api-url: ${DEVGUARD_GITHUB_API_URL:https://api.github.com}
+
+  ingest:
+    rate-limit:
+      # Eventos por minuto por chave de API (0 desliga). Em memória: vale por instância.
+      per-minute: ${DEVGUARD_INGEST_RATE_LIMIT:1200}
+
+  retention:
+    # Job diário que apaga o que venceu: operações antigas (com os eventos), rejeitados,
+    # sessões e tokens vencidos. Guardar tudo para sempre custa disco e vai contra a LGPD.
+    enabled: ${DEVGUARD_RETENTION_ENABLED:true}
+    events-days: ${DEVGUARD_RETENTION_EVENTS_DAYS:90}
+    rejected-days: ${DEVGUARD_RETENTION_REJECTED_DAYS:30}
+    cron: ${DEVGUARD_RETENTION_CRON:0 17 3 * * *}

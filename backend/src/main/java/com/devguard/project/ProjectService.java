@@ -5,6 +5,7 @@ import com.devguard.audit.AuditService.AuditEntry;
 import com.devguard.organization.OrganizationAccess;
 import com.devguard.organization.Role;
 import com.devguard.organization.SlugGenerator;
+import com.devguard.plan.PlanService;
 import com.devguard.project.dto.ProjectDtos.CreateEnvironmentRequest;
 import com.devguard.project.dto.ProjectDtos.CreateProjectRequest;
 import com.devguard.project.dto.ProjectDtos.EnvironmentView;
@@ -32,17 +33,19 @@ public class ProjectService {
 
     static final List<String> DEFAULT_ENVIRONMENTS = List.of("Development", "Staging", "Production");
 
+    private final PlanService plans;
     private final ProjectRepository projectRepository;
     private final EnvironmentRepository environmentRepository;
     private final OrganizationAccess access;
     private final AuditService auditService;
 
     public ProjectService(ProjectRepository projectRepository, EnvironmentRepository environmentRepository,
-                          OrganizationAccess access, AuditService auditService) {
+                          OrganizationAccess access, AuditService auditService, PlanService plans) {
         this.projectRepository = projectRepository;
         this.environmentRepository = environmentRepository;
         this.access = access;
         this.auditService = auditService;
+        this.plans = plans;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +74,7 @@ public class ProjectService {
     @Transactional
     public ProjectView create(UUID organizationId, UUID userId, CreateProjectRequest request, String ipAddress) {
         access.require(organizationId, userId, Role.ADMIN);
+        plans.requireCanCreateProject(organizationId);
 
         String slug = SlugGenerator.unique(request.name(),
                 candidate -> projectRepository.existsByOrganizationIdAndSlug(organizationId, candidate));
