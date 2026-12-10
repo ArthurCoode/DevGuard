@@ -1,10 +1,5 @@
 import type { ComparisonType, DivergenceStatus, DivergenceType, Severity, Transform } from "./types";
 
-/**
- * Rótulos da integridade de dados, usados por Server e Client Components
- * (por isso num arquivo neutro em lib/, como o alert-rules.ts).
- */
-
 export const DIVERGENCE_TYPE: Record<DivergenceType, { label: string; short: string }> = {
   MISSING_IN_RIGHT: { label: "Ausente na fonte B", short: "Ausente em B" },
   MISSING_IN_LEFT: { label: "Ausente na fonte A", short: "Ausente em A" },
@@ -22,7 +17,6 @@ export const DIVERGENCE_STATUS: Record<DivergenceStatus, { label: string; tone: 
   IGNORED: { label: "Ignorada", tone: "neutral" },
 };
 
-/** Ordem de exibição nos selects: do mais grave ao menos. */
 export const SEVERITIES: Severity[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
 export const SEVERITY: Record<Severity, { label: string; tone: "bad" | "warn" | "neutral" }> = {
@@ -32,7 +26,7 @@ export const SEVERITY: Record<Severity, { label: string; tone: "bad" | "warn" | 
   LOW: { label: "Baixa", tone: "neutral" },
 };
 
-/** Fechar exige justificativa (mesma regra do backend: DivergenceWorkflow). */
+/** Mesma regra do backend (DivergenceWorkflow). */
 export const CLOSED_STATUSES: DivergenceStatus[] = ["RESOLVED", "IGNORED"];
 export const MIN_JUSTIFICATION = 10;
 
@@ -50,7 +44,6 @@ export const TRANSFORM: Record<Transform, string> = {
   DIGITS_ONLY: "Só dígitos (CPF, telefone)",
 };
 
-/** Ações do histórico, em frase. */
 export const EVENT_LABEL: Record<string, string> = {
   DETECTED: "encontrou a diferença",
   CLEARED: "não encontrou mais na última execução",
@@ -62,7 +55,7 @@ export const EVENT_LABEL: Record<string, string> = {
   COMMENTED: "comentou",
 };
 
-/** Frequências oferecidas no formulário (a API aceita 5 a 10080 minutos). */
+/** A API aceita de 5 a 10080 minutos. */
 export const FREQUENCIES = [
   { minutes: 5, label: "A cada 5 min" },
   { minutes: 15, label: "A cada 15 min" },
@@ -76,7 +69,6 @@ export function frequencyLabel(minutes: number): string {
   return FREQUENCIES.find((f) => f.minutes === minutes)?.label ?? `A cada ${minutes} min`;
 }
 
-/** "HIGH → CRITICAL" (como a API grava no histórico) -> "Alta → Crítica" (como a tela mostra). */
 export function severityChangeLabel(note: string | null): string {
   if (!note) return "";
   return note.replace(/\b(LOW|MEDIUM|HIGH|CRITICAL)\b/g, (code) => SEVERITY[code as keyof typeof SEVERITY].label);

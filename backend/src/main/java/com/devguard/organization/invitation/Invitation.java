@@ -14,12 +14,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Convite para entrar numa organização com um papel. Ciclo de vida:
- *   aberto -> aceito   (vira Membership)
- *   aberto -> revogado (por um ADMIN, ou substituído por um convite novo)
- *   aberto -> expirado (passou de expiresAt sem ser aceito)
- */
 @Entity
 @Table(name = "invitations")
 public class Invitation {
@@ -73,7 +67,6 @@ public class Invitation {
         this.expiresAt = now.plus(lifetime);
     }
 
-    /** Aberto = nem aceito, nem revogado, nem expirado. */
     public boolean isOpen(Instant now) {
         return acceptedAt == null && revokedAt == null && now.isBefore(expiresAt);
     }

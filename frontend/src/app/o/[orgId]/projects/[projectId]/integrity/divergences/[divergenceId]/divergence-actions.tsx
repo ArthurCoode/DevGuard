@@ -8,12 +8,8 @@ import type { DivergenceStatus, Severity } from "@/lib/types";
 import { assignDivergence, changeDivergenceSeverity, changeDivergenceStatus, commentDivergence } from "../actions";
 
 /**
- * Painel de ações (DEVELOPER+). Cada bloco chama a sua action. Os selects
- * de responsável e gravidade aplicam na hora (sem botão "salvar"): é uma
- * mudança pequena, reversível e que fica no histórico.
- *
- * Status é diferente: fechar exige justificativa, então tem botão e o
- * campo de nota só fica obrigatório para "Resolvida" e "Ignorada".
+ * Responsável e gravidade aplicam na hora (mudança pequena, reversível e registrada no histórico);
+ * status tem botão, porque fechar exige justificativa.
  */
 export function DivergenceActions({
   organizationId,

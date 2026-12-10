@@ -13,12 +13,6 @@ import { isAtLeast, type AuditLog } from "@/lib/types";
 
 export const metadata: Metadata = { title: TERMS.audit.label };
 
-/**
- * HISTÓRICO DE ATIVIDADES (auditoria). A pergunta da tela é "quem mexeu
- * nisso?" — então cada linha é uma FRASE ("Arthur revogou a chave de
- * integração “backend” no projeto Loja"), agrupada por dia, com o detalhe
- * técnico (código da ação, IP) escondido em "Detalhes" para quem precisar.
- */
 export default function AuditPage({ params, searchParams }: PageProps<"/o/[orgId]/audit">) {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
@@ -42,7 +36,6 @@ const dayFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone
 const timeFormat = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }); // "2026-12-07"
 
-/** "Hoje", "Ontem" ou "segunda-feira, 7 de dezembro de 2026" — sempre no fuso de São Paulo. */
 function dayLabel(iso: string, now: number): string {
   const key = dayKey.format(new Date(iso));
   if (key === dayKey.format(new Date(now))) return "Hoje";
@@ -55,7 +48,7 @@ async function AuditList({ params, searchParams }: { params: Promise<{ orgId: st
   const [{ orgId }, query] = await Promise.all([params, searchParams]);
   const membership = await getMembership(orgId);
 
-  // A API já recusa (403); aqui só trocamos o erro por uma explicação.
+  // A API já recusa (403); aqui só troca o erro por uma explicação.
   if (!isAtLeast(membership.role, "ADMIN")) {
     return (
       <Card className="p-6 text-[15px] text-muted">
@@ -85,7 +78,6 @@ async function AuditList({ params, searchParams }: { params: Promise<{ orgId: st
     return qs ? `${base}?${qs}` : base;
   };
 
-  // Agrupa por dia mantendo a ordem (a API já manda do mais recente para o mais antigo).
   const days: Array<{ label: string; items: AuditLog[] }> = [];
   for (const item of page.items) {
     const label = dayLabel(item.at, now);
@@ -111,7 +103,6 @@ async function AuditList({ params, searchParams }: { params: Promise<{ orgId: st
             </Link>
           ))}
         </nav>
-        {/* <Form> do Next: um GET que navega sem recarregar a página inteira. */}
         <Form action={base} className="flex items-center gap-2">
           {group.key ? <input type="hidden" name="group" value={group.key} /> : null}
           <label htmlFor="actor" className="text-sm text-muted">
@@ -212,7 +203,6 @@ function AuditRow({ item, orgId, now }: { item: AuditLog; orgId: string; now: nu
           <time dateTime={item.at} title={new Date(item.at).toISOString()}>
             {timeFormat.format(new Date(item.at))} · {formatRelative(item.at, now)}
           </time>
-          {/* <details>: nativo, acessível e sem JavaScript — o detalhe técnico fica a um clique. */}
           <details className="group">
             <summary className="cursor-pointer list-none text-sm text-muted hover:text-ink">Detalhes</summary>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg bg-canvas p-3 text-xs">

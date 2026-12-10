@@ -20,24 +20,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Consulta do histórico de auditoria (spec 14.4): "quem fez o quê, quando".
- *
- * Só ADMIN e DONO leem. O histórico mostra e-mails de convidados e endereços
- * IP — informação que quem só consulta dados não precisa ver. Mesma regra
- * do resto do sistema: a permissão é checada AQUI, não só escondendo o menu.
- */
+/** Só ADMIN ou acima: o histórico expõe e-mails e endereços IP. */
 @Service
 public class AuditLogService {
 
     static final int DEFAULT_LIMIT = 50;
     static final int MAX_LIMIT = 100;
 
-    /**
-     * Categorias aceitas no filtro (a parte antes do ponto em "project.created").
-     * Lista fechada: um texto qualquer vindo da URL vira 400, e não uma
-     * consulta que nunca acha nada (o usuário pensaria "não aconteceu nada").
-     */
+    /** Lista fechada: categoria desconhecida vira 400, em vez de uma lista vazia enganosa. */
     static final Set<String> CATEGORIES = Set.of(
             "project", "environment", "api_key", "sequence", "alert_rule", "data_source",
             "integrity_rule", "divergence", "incident", "member", "invitation", "user");
@@ -108,7 +98,6 @@ public class AuditLogService {
                 row.ipAddress());
     }
 
-    /** O metadata é JSONB no banco; vira um mapa para sair como objeto JSON (e não como texto). */
     private Map<String, Object> details(String metadata) {
         if (metadata == null || metadata.isBlank()) {
             return Map.of();

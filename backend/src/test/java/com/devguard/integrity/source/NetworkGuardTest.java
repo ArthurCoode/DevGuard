@@ -41,7 +41,7 @@ class NetworkGuardTest {
         }
     }
 
-    /** Um nome com um IP público E um interno é bloqueado: o driver poderia escolher o interno. */
+    /** Um nome com um IP público e um interno é bloqueado: o driver poderia escolher o interno. */
     @Test
     void bloqueiaSeQualquerEnderecoForInterno() {
         assertThrows(BlockedHostException.class, () -> guardResolvingTo("8.8.8.8", "10.0.0.1").check("db.cliente.com"));

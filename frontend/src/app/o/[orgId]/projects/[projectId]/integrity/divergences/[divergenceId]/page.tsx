@@ -12,10 +12,6 @@ import { DivergenceActions } from "./divergence-actions";
 
 export const metadata: Metadata = { title: "Dado que não bate" };
 
-/**
- * Detalhe de uma divergência (spec 7.7): o que foi encontrado, o valor em
- * cada fonte, o que a equipe pode fazer, e o histórico completo.
- */
 export default function DivergencePage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/integrity/divergences/[divergenceId]">) {
   return (
     <Suspense fallback={<Skeleton className="h-96" />}>
@@ -102,7 +98,7 @@ async function Divergence({ params }: { params: Promise<{ orgId: string; project
   );
 }
 
-/** Lado a lado: o que cada fonte diz. Para VIEWER, os valores não vêm da API. */
+/** Para VIEWER, os valores não vêm da API. */
 function Values({ detail }: { detail: DivergenceDetail }) {
   const d = detail.divergence;
   if (d.valuesHidden) {

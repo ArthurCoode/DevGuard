@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** As regras da sessão moram na entidade, então dá para testá-las sem banco. */
 class SessionTest {
 
     private static final Instant T0 = Instant.parse("2026-01-01T12:00:00Z");

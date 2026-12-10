@@ -13,20 +13,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Leitor de CSV (RFC 4180) feito à mão. Por que não "split(',')"?
- * Porque CSV de verdade tem:
- *   - vírgula DENTRO de aspas:  "Silva, João",42
- *   - aspas escapadas dobradas: "Ele disse ""oi"""
- *   - quebra de linha dentro de aspas (endereços, observações);
- *   - ";" como separador — o Excel em português gera assim!
- *   - BOM (um caractere invisível) no início, também cortesia do Excel.
- * Um split ingênuo quebra em todos esses casos.
- *
- * Por que não uma biblioteca (Apache Commons CSV, OpenCSV)? Seria uma escolha
- * perfeitamente válida. Aqui o parser é pequeno, sem dependência nova, e
- * dá para entender cada linha — ótimo para estudar uma máquina de estados.
- *
- * Classe pura: recebe texto, devolve linhas. Testada sem banco nem HTTP.
+ * Feito à mão (RFC 4180): split(',') quebra com vírgula ou quebra de linha dentro de aspas, aspas dobradas,
+ * ";" como separador e BOM, todos comuns em CSV do Excel.
  */
 public final class CsvParser {
 
@@ -40,19 +28,13 @@ public final class CsvParser {
         }
     }
 
-    /** Resultado: cabeçalho + linhas como mapa coluna -> valor (na ordem das colunas). */
     public record ParsedCsv(char delimiter, List<String> columns, List<Map<String, String>> rows) {
     }
 
     private CsvParser() {
     }
 
-    /**
-     * Bytes -> texto. O Excel brasileiro costuma salvar CSV em Windows-1252,
-     * não em UTF-8; lido como UTF-8, "situação" viraria "situa��o".
-     * Tentamos UTF-8 em modo ESTRITO (qualquer byte inválido = erro); se
-     * falhar, o arquivo quase certamente é Windows-1252.
-     */
+    /** O Excel brasileiro costuma salvar em Windows-1252: tenta UTF-8 estrito e, se falhar, usa Windows-1252. */
     public static String decode(byte[] bytes) {
         try {
             return StandardCharsets.UTF_8.newDecoder()
@@ -100,10 +82,7 @@ public final class CsvParser {
         return new ParsedCsv(delimiter, header, rows);
     }
 
-    /**
-     * Olha só a 1ª linha (o cabeçalho), FORA de aspas: o separador mais
-     * frequente entre ';', ',' e TAB vence. Empate ou nenhum: vírgula.
-     */
+    /** Separador: o mais frequente entre ';', ',' e TAB no cabeçalho, fora de aspas. Empate ou nenhum: vírgula. */
     static char detectDelimiter(String content) {
         int semicolons = 0;
         int commas = 0;
@@ -126,10 +105,6 @@ public final class CsvParser {
         return ',';
     }
 
-    /**
-     * Máquina de estados: percorre caractere a caractere sabendo se está
-     * DENTRO ou FORA de aspas. Dentro, separador e quebra de linha são texto.
-     */
     static List<List<String>> tokenize(String content, char delimiter) {
         List<List<String>> records = new ArrayList<>();
         List<String> record = new ArrayList<>();

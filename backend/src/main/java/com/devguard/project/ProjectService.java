@@ -26,18 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Regras de projetos e ambientes.
- *
- * Padrão de TODO método público:
- *   1. access.require(org, usuário, papel mínimo)  -> autorização
- *   2. buscar dados SEMPRE filtrando por organização -> isolamento
- *   3. executar a regra e auditar as alterações
- *
- * Permissões (spec 3.4):
- *   - ver projetos:              VIEWER ou acima (todo membro)
- *   - criar/editar/remover:      ADMIN ou acima
- */
+/** Ver: VIEWER+. Criar, editar e remover: ADMIN+. */
 @Service
 public class ProjectService {
 
@@ -62,9 +51,7 @@ public class ProjectService {
 
         List<Project> projects = projectRepository.findAllByOrganizationIdOrderByNameAsc(organizationId);
 
-        // Uma consulta para os projetos + UMA para todos os ambientes, agrupados
-        // em memória. A alternativa ingênua (buscar os ambientes dentro do loop)
-        // faria 1 + N consultas: com 50 projetos, 51 idas ao banco.
+        // Uma consulta para os projetos e uma para todos os ambientes (evita N+1).
         Map<UUID, List<Environment>> environmentsByProject = environmentRepository
                 .findAllByOrganizationIdOrderByCreatedAtAsc(organizationId).stream()
                 .collect(Collectors.groupingBy(Environment::getProjectId));
@@ -94,8 +81,6 @@ public class ProjectService {
                 ? DEFAULT_ENVIRONMENTS
                 : distinctIgnoringCase(request.environments());
 
-        // Slugs de ambientes do MESMO projeto: controlamos a unicidade em memória,
-        // já que todos estão sendo criados agora e nada foi gravado ainda.
         Set<String> usedSlugs = new HashSet<>();
         List<Environment> environments = new ArrayList<>();
         for (String name : environmentNames) {
@@ -118,8 +103,7 @@ public class ProjectService {
         access.require(organizationId, userId, Role.ADMIN);
         Project project = findProject(organizationId, projectId);
 
-        // Guardamos o "antes e depois" de cada campo alterado: é isso que torna a
-        // auditoria útil numa investigação ("quem renomeou isso, e de quê?").
+        // Antes e depois de cada campo: é o que torna a auditoria útil numa investigação.
         Map<String, Object> changes = new HashMap<>();
         if (request.name() != null && !request.name().isBlank() && !request.name().trim().equals(project.getName())) {
             changes.put("name", Map.of("from", project.getName(), "to", request.name().trim()));
@@ -131,8 +115,7 @@ public class ProjectService {
         }
 
         if (!changes.isEmpty()) {
-            // flush() executa o UPDATE agora (e o @PreUpdate que atualiza updatedAt),
-            // para a resposta já sair com a data de alteração correta.
+            // flush: executa o UPDATE (e o @PreUpdate) agora, para a resposta sair com updatedAt correto.
             projectRepository.flush();
             audit(organizationId, userId, "project.updated", "project", projectId, changes, ipAddress);
         }
@@ -144,7 +127,7 @@ public class ProjectService {
         access.require(organizationId, userId, Role.ADMIN);
         Project project = findProject(organizationId, projectId);
 
-        // Os ambientes são removidos pelo próprio banco (ON DELETE CASCADE da V1).
+        // Os ambientes são removidos pelo banco (ON DELETE CASCADE).
         projectRepository.delete(project);
         audit(organizationId, userId, "project.deleted", "project", projectId,
                 Map.of("name", project.getName(), "slug", project.getSlug()), ipAddress);
@@ -158,8 +141,7 @@ public class ProjectService {
 
         String slug = SlugGenerator.slugify(request.name());
         if (environmentRepository.existsByProjectIdAndSlug(projectId, slug)) {
-            // Aqui NÃO geramos sufixo aleatório como nos projetos: dois ambientes
-            // "Production" e "production-3f9a" no mesmo projeto só confundiriam.
+            // Sem sufixo aleatório: "Production" e "production-3f9a" no mesmo projeto só confundiriam.
             throw new ConflictException("Já existe um ambiente com esse nome neste projeto.");
         }
 
@@ -192,7 +174,6 @@ public class ProjectService {
                 project.getOrganizationId(), project.getId());
     }
 
-    /** Remove nomes repetidos ("Production" e "production"), mantendo a ordem. */
     static List<String> distinctIgnoringCase(List<String> names) {
         Map<String, String> byLowerCase = new LinkedHashMap<>();
         for (String name : names) {

@@ -7,25 +7,11 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Regras do fluxo de status de uma divergência (spec 7.7 e 7.8):
- *
- *   NEW ──► INVESTIGATING ──► ACKNOWLEDGED ──► RESOLVED
- *    │            │                 │
- *    └────────────┴─────────────────┴──────► IGNORED
- *
- * Qualquer status pode ir para qualquer outro (inclusive reabrir uma
- * resolvida): fluxo rígido demais faz a equipe "pular etapas" só para
- * chegar onde quer, e o histórico perde valor. O que a DevGuard EXIGE é:
- *
- *  1. JUSTIFICATIVA para fechar (RESOLVED ou IGNORED). Daqui a seis meses,
- *     "por que ignoramos isso?" precisa de resposta escrita, não de memória.
- *  2. Mudança de verdade: NEW -> NEW é um engano, não um evento.
- *
- * Classe pura (sem banco, sem Spring): as regras ficam fáceis de ler e de testar.
+ * Qualquer status pode ir para qualquer outro (fluxo rígido faz a equipe pular etapas).
+ * Exige justificativa para fechar (RESOLVED ou IGNORED) e mudança de verdade (NEW -> NEW é engano).
  */
 public final class DivergenceWorkflow {
 
-    /** Abertas = ainda pedem atenção de alguém. */
     public static final Set<Status> OPEN = EnumSet.of(Status.NEW, Status.INVESTIGATING, Status.ACKNOWLEDGED);
     public static final Set<Status> CLOSED = EnumSet.of(Status.RESOLVED, Status.IGNORED);
 
@@ -34,7 +20,6 @@ public final class DivergenceWorkflow {
     private DivergenceWorkflow() {
     }
 
-    /** Valida a transição e devolve a nota normalizada (sem espaços nas pontas, null se vazia). */
     public static String validate(Status current, Status target, String note) {
         if (target == null) {
             throw new BadRequestException("Informe o novo status.");

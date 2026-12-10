@@ -25,14 +25,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Converte exceções em respostas HTTP padronizadas.
- *
- * ProblemDetail é o formato da RFC 9457 ("Problem Details for HTTP APIs"):
- * { "type", "title", "status", "detail", ... }. Usar um padrão significa que
- * o frontend (e qualquer integração) trata todos os erros do mesmo jeito.
- * A spec pede (16.3) que mensagens expliquem o que ocorreu — o "detail" faz isso.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -97,10 +89,7 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Conflito", ex.getMessage());
     }
 
-    /**
-     * Um id inválido na URL (ex.: /projects/abc em vez de um UUID) cairia num
-     * erro 500 genérico. Na verdade é um erro do cliente: 400 com explicação.
-     */
+    /** Um id inválido na URL é erro do cliente (400), não 500. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
@@ -112,14 +101,12 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage());
     }
 
-    // ------------------------------------------------------------ ingestão
-
     @ExceptionHandler(InvalidApiKeyException.class)
     public ProblemDetail handleInvalidApiKey(InvalidApiKeyException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "Chave de API inválida", ex.getMessage());
     }
 
-    /** Devolve TODOS os erros do evento de uma vez, para o integrador corrigir tudo numa rodada. */
+    /** Todos os erros do evento de uma vez, para o integrador corrigir tudo numa rodada. */
     @ExceptionHandler(EventRejectedException.class)
     public ProblemDetail handleEventRejected(EventRejectedException ex) {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ex.getMessage(),
@@ -132,8 +119,6 @@ public class GlobalExceptionHandler {
     public ProblemDetail handlePayloadTooLarge(PayloadTooLargeException ex) {
         return problem(HttpStatus.CONTENT_TOO_LARGE, "Evento grande demais", ex.getMessage());
     }
-
-    // ------------------------------------------------------ data integrity
 
     @ExceptionHandler(CsvException.class)
     public ProblemDetail handleCsv(CsvException ex) {

@@ -10,11 +10,7 @@ import java.util.UUID;
 
 public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
-    /**
-     * "join fetch" traz a organização na MESMA consulta. Sem ele, para cada
-     * membership o Hibernate faria um SELECT extra para buscar a organização
-     * (o famoso problema N+1).
-     */
+    /** join fetch: traz a organização na mesma consulta (evita N+1). */
     @Query("""
             select m from Membership m
             join fetch m.organization
@@ -23,7 +19,6 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
             """)
     List<Membership> findAllByUserIdWithOrganization(@Param("userId") UUID userId);
 
-    /** Usada em TODA operação dentro de uma organização: existe índice único (organization_id, user_id). */
     @Query("""
             select m from Membership m
             where m.organization.id = :organizationId
@@ -32,7 +27,6 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     Optional<Membership> findByOrganizationAndUser(@Param("organizationId") UUID organizationId,
                                                    @Param("userId") UUID userId);
 
-    /** Lista de membros com os dados do usuário na mesma consulta (sem N+1). */
     @Query("""
             select m from Membership m
             join fetch m.user

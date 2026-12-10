@@ -4,11 +4,7 @@ import { useState, useTransition } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { loadEventDetail, type EventDetailResult } from "./actions";
 
-/**
- * O payload só é buscado QUANDO o usuário pede. Uma operação pode ter dezenas
- * de eventos com payloads grandes; trazer tudo de uma vez deixaria a timeline
- * lenta e pesada à toa. ("lazy loading")
- */
+/** O payload só é buscado quando pedido: trazer todos de uma vez deixaria a timeline pesada. */
 export function PayloadToggle({ organizationId, projectId, eventId }: { organizationId: string; projectId: string; eventId: string }) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<EventDetailResult>();

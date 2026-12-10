@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Lista os alertas de um projeto (mais recentes primeiro). Qualquer membro pode ver. */
 @Service
 public class AlertQueryService {
 
@@ -61,7 +60,6 @@ public class AlertQueryService {
             sql.append(" AND a.status = ?");
             args.add(normalized);
         }
-        // Abertos primeiro (o que precisa de atenção), depois os mais recentes.
         sql.append(" ORDER BY (a.status = 'OPEN') DESC, a.opened_at DESC LIMIT ").append(LIMIT);
 
         return jdbc.query(sql.toString(), (rs, i) -> new AlertView(

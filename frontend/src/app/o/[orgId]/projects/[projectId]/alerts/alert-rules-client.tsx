@@ -14,14 +14,13 @@ export function CreateRuleForm({ organizationId, projectId }: { organizationId: 
     createAlertRule.bind(null, organizationId, projectId),
     {},
   );
-  // O tipo é controlado: o campo "Quantidade" some quando o tipo é "Nenhum evento".
   const [type, setType] = useState<AlertRuleType>("OPERATIONS_STALLED");
   const errors = state.fieldErrors ?? {};
   const typeId = useId();
 
   return (
     <Card className="p-4">
-      {/* key: depois de criar com sucesso, o formulário "renasce" vazio. */}
+      {/* key: depois de criar com sucesso, o formulário renasce vazio. */}
       <form key={state.createdAt} onSubmit={submitWithoutReset(formAction)} className="flex flex-col gap-3" noValidate>
         <p className="text-sm font-medium">Nova regra</p>
         {state.error ? <Alert>{state.error}</Alert> : null}

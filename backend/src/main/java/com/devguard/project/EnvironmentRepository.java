@@ -6,10 +6,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Mesma regra do ProjectRepository: tudo filtrado por organizationId. */
 public interface EnvironmentRepository extends JpaRepository<Environment, UUID> {
 
-    /** Uma consulta só para os ambientes de TODOS os projetos da organização (evita N+1 na listagem). */
+    /** Uma consulta para os ambientes de todos os projetos (evita N+1). */
     List<Environment> findAllByOrganizationIdOrderByCreatedAtAsc(UUID organizationId);
 
     List<Environment> findAllByOrganizationIdAndProjectIdOrderByCreatedAtAsc(UUID organizationId, UUID projectId);

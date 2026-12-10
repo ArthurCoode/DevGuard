@@ -17,45 +17,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Compara duas listas de registros segundo uma regra e devolve as
- * divergências (spec 7.6). É o "cérebro" da Data Integrity.
- *
- * ALGORITMO: hash join em memória.
- *  1. indexa o lado B por chave (HashMap: chave -> registros);
- *  2. percorre o lado A e, para cada chave, busca no índice em O(1).
- * Total O(n + m). A alternativa ingênua — para cada registro de A, procurar
- * em todo o B — seria O(n × m): com 50 mil linhas de cada lado, 2,5 BILHÕES
- * de comparações em vez de 100 mil.
- *
- * Classe pura: recebe linhas (mapas coluna -> texto), devolve achados.
- * Quem busca os dados no banco ou no CSV é o motor de execução (etapa 2.3).
- */
+/** Hash join em memória: indexa o lado B por chave e percorre o A, O(n + m) em vez de O(n × m). */
 public final class IntegrityComparator {
 
-    /** Proteção: uma regra mal configurada não pode gerar um milhão de divergências. */
+    /** Uma regra mal configurada não pode gerar um milhão de divergências. */
     public static final int MAX_FINDINGS = 10_000;
 
     public enum FindingType {
-        /** Existe em A, não em B (ou vice-versa). */
         MISSING_IN_RIGHT,
         MISSING_IN_LEFT,
-        /** Mesma chave mais de uma vez na mesma fonte. */
         DUPLICATE,
-        /** Valores diferentes (TEXT e NUMBER). */
         VALUE_MISMATCH,
-        /** Status sem equivalência. */
         STATUS_MISMATCH,
-        /** Datas fora da tolerância. */
         TIME_MISMATCH
     }
 
     public enum Side { LEFT, RIGHT }
 
-    /**
-     * Uma divergência. field/leftValue/rightValue são nulos quando não se
-     * aplicam (ex.: registro ausente não tem "campo").
-     */
     public record Finding(FindingType type, String key, String field, String leftValue, String rightValue,
                           String message) {
     }
@@ -94,7 +72,7 @@ public final class IntegrityComparator {
                 }
                 continue;
             }
-            // Com duplicidade, comparamos o PRIMEIRO de cada lado (a duplicidade já virou achado próprio).
+            // Com duplicidade, compara o primeiro de cada lado (a duplicidade já virou achado próprio).
             Map<String, String> a = entry.getValue().getFirst();
             Map<String, String> b = matches.getFirst();
             for (Comparison comparison : spec.comparisons()) {
@@ -111,7 +89,6 @@ public final class IntegrityComparator {
             }
         }
 
-        // "Analisados" = chaves distintas dos dois lados; "válidos" = as que não tiveram achado.
         Set<String> allKeys = new HashSet<>(leftByKey.keySet());
         allKeys.addAll(rightByKey.keySet());
         int valid = (int) allKeys.stream().filter(key -> !collector.keysWithFindings.contains(key)).count();
@@ -121,7 +98,7 @@ public final class IntegrityComparator {
 
     private static Map<String, List<Map<String, String>>> index(List<Map<String, String>> rows, String keyField,
                                                                 RuleSpec spec, int[] skipped) {
-        // LinkedHashMap: mantém a ordem original, então os achados saem numa ordem previsível.
+        // LinkedHashMap: os achados saem numa ordem previsível.
         Map<String, List<Map<String, String>>> byKey = new LinkedHashMap<>();
         for (Map<String, String> row : rows) {
             String key = ValueParsers.apply(spec.key().transform(), row.get(keyField));
@@ -138,8 +115,7 @@ public final class IntegrityComparator {
         String name = side == Side.LEFT ? "A" : "B";
         byKey.forEach((key, rows) -> {
             if (rows.size() > 1) {
-                // field = a fonte: duplicado em A e em B são DOIS problemas distintos
-                // (e precisam de "impressões digitais" diferentes).
+                // field = a fonte: duplicado em A e em B são dois problemas, com fingerprints diferentes.
                 collector.add(new Finding(FindingType.DUPLICATE, key, "fonte " + name, String.valueOf(rows.size()), null,
                         "Identificador " + key + " aparece " + rows.size() + " vezes na fonte " + name + "."));
             }
@@ -215,10 +191,7 @@ public final class IntegrityComparator {
                         + toleranceMinutes + " min)."));
     }
 
-    /**
-     * O mapa diz "o valor X no A equivale ao valor Y no B". Comparação sem
-     * diferenciar maiúsculas: "Pago" e "PAGO" são o mesmo status.
-     */
+    /** Sem diferenciar maiúsculas: "Pago" e "PAGO" são o mesmo status. */
     private static Optional<Finding> compareStatus(String key, String field, Comparison comparison,
                                                    String valueA, String valueB, String rawA, String rawB) {
         Map<String, String> map = new HashMap<>();
@@ -247,7 +220,6 @@ public final class IntegrityComparator {
         return (minutes / (60 * 24)) + " dias";
     }
 
-    /** Junta os achados respeitando o limite e lembra quais chaves tiveram problema. */
     private static final class Collector {
         final List<Finding> findings = new ArrayList<>();
         final Set<String> keysWithFindings = new HashSet<>();

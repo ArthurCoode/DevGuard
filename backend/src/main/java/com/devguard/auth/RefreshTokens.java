@@ -2,13 +2,7 @@ package com.devguard.auth;
 
 import com.devguard.shared.security.SecureTokens;
 
-/**
- * Refresh tokens. A geração e o hash moram em SecureTokens (compartilhado com
- * os convites); esta classe só dá um nome de domínio ao conceito.
- *
- * O refresh token NÃO é um JWT: é só um valor aleatório opaco. Ele não precisa
- * carregar informação, só precisa ser impossível de adivinhar.
- */
+/** O refresh token não é JWT: é um valor aleatório opaco, que só precisa ser impossível de adivinhar. */
 public final class RefreshTokens {
 
     private RefreshTokens() {

@@ -1,26 +1,11 @@
 /**
- * GLOSSÁRIO: o nome que a PESSOA vê x o termo técnico.
- *
- * Por que um arquivo só? Abas, títulos, dicas e ajuda usam os mesmos nomes.
- * Espalhados pelo código, eles divergem ("Divergências" aqui, "Diferenças"
- * ali) e a pessoa se perde. Centralizado, mudar um nome é mudar uma linha.
- *
- * Regra de escrita: o NOME diz o que a pessoa ganha olhando a tela, em
- * palavras do dia a dia. O termo técnico continua visível na dica (title)
- * e na ajuda, porque quem é da área (e a documentação) usa esse termo.
+ * Um arquivo só: abas, títulos, dicas e ajuda usam os mesmos nomes; espalhados, eles divergem.
+ * O termo técnico continua visível na dica e na ajuda.
  */
 export type Term = {
-  /** Nome exibido em abas, menus e títulos. */
   label: string;
-  /** Termo técnico equivalente (aparece como dica). null quando o nome já é o termo. */
   technical: string | null;
-  /** Uma frase: o que é isto, em linguagem simples. */
   short: string;
-  /**
-   * "Como usar": 2 a 4 passos curtos, cada um começando por um verbo.
-   * Passo numerado é mais fácil de seguir do que um parágrafo — a pessoa
-   * sabe onde está e o que vem depois.
-   */
   steps: string[];
 };
 
@@ -149,7 +134,6 @@ export const TERMS = {
 
 export type TermKey = keyof typeof TERMS;
 
-/** Texto da dica ao passar o mouse: "Termo técnico: Incidentes". */
 export function technicalHint(key: TermKey): string | undefined {
   const term: Term = TERMS[key];
   return term.technical ? `Termo técnico: ${term.technical}` : undefined;

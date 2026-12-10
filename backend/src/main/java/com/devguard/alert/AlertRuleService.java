@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Regras de alerta: ler = qualquer membro; criar/alterar/remover = ADMIN ou acima. */
 @Service
 public class AlertRuleService {
 
@@ -73,7 +72,7 @@ public class AlertRuleService {
 
         rule.update(newName, request.threshold() == null ? rule.getThreshold() : request.threshold(),
                 request.windowMinutes(), request.enabled());
-        ruleRepository.flush(); // aplica o @PreUpdate (updatedAt) antes de montar a resposta
+        ruleRepository.flush();
         if (!rule.isEnabled()) {
             // Regra pausada não é mais avaliada pelo job; sem isto, um alerta
             // aberto ficaria "aberto para sempre" na tela.

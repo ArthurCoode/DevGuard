@@ -34,14 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Fontes de dados (spec 7.2).
- *
- * PERMISSÕES:
- *  - ver a lista (sem segredos): qualquer membro;
- *  - prévia dos dados: DEVELOPER+ (são dados do cliente, como o payload dos eventos);
- *  - criar, alterar, testar, remover: ADMIN+.
- */
+/** Ver a lista: qualquer membro. Prévia dos dados: DEVELOPER+ (dados do cliente). Criar, alterar, testar, remover: ADMIN+. */
 @Service
 public class DataSourceService {
 
@@ -92,7 +85,7 @@ public class DataSourceService {
         requireEnvironment(organizationId, projectId, request.environmentId());
         UUID owner = resolveOwner(organizationId, request.ownerUserId(), userId);
 
-        // O id nasce AQUI, antes do INSERT, porque amarra o segredo a esta linha.
+        // O id nasce aqui, antes do INSERT, porque amarra o segredo a esta linha.
         UUID id = UUID.randomUUID();
         String ciphertext = cipher.encrypt(request.password(), SECRET_CONTEXT + id);
         try {
@@ -162,7 +155,7 @@ public class DataSourceService {
                 ? current.ownerUserId()
                 : resolveOwner(organizationId, request.ownerUserId(), userId);
 
-        // Mudou algo da conexão? O teste anterior não vale mais.
+        // Mudou a conexão: o teste anterior não vale mais.
         SourceStatus status = connectionChanged ? SourceStatus.UNTESTED : current.status();
         SourceRow updated = new SourceRow(current.id(), organizationId, projectId,
                 coalesce(request.environmentId(), current.environmentId()), null,
@@ -195,19 +188,14 @@ public class DataSourceService {
         try {
             repository.delete(sourceId, organizationId); // csv_rows vão junto (ON DELETE CASCADE)
         } catch (DataIntegrityViolationException e) {
-            // FK com ON DELETE RESTRICT (V9): a fonte é usada por regras de integridade.
+            // FK com ON DELETE RESTRICT (V9): a fonte está em uso por regras de integridade.
             throw new ConflictException("Esta fonte é usada por regras de integridade. "
                     + "Remova ou altere essas regras antes de apagá-la.");
         }
         audit(organizationId, userId, "data_source.deleted", row, ipAddress, Map.of());
     }
 
-    /**
-     * Testa a conexão (spec 7.2: "testar uma conexão antes de utilizá-la").
-     * SEM @Transactional de propósito: a conexão com o banco do cliente pode
-     * levar segundos; não seguramos uma transação do NOSSO banco aberta
-     * esperando um servidor de terceiros.
-     */
+    /** Sem @Transactional: a conexão com o banco do cliente pode levar segundos, e não seguramos uma transação nossa esperando. */
     public TestResultView test(UUID organizationId, UUID userId, UUID projectId, UUID sourceId, String ipAddress) {
         access.require(organizationId, userId, Role.ADMIN);
         SourceRow row = find(organizationId, projectId, sourceId);
@@ -235,13 +223,11 @@ public class DataSourceService {
                 row.rowCount() == null ? 0 : row.rowCount());
     }
 
-    /** Senha decifrada só aqui, só em memória, só durante o uso. Também usado pelo motor de verificação. */
+    /** Senha decifrada só em memória e só durante o uso. */
     ConnectionSpec connectionSpec(SourceRow row) {
         String password = cipher.decrypt(row.passwordCiphertext(), SECRET_CONTEXT + row.id());
         return new ConnectionSpec(row.host(), row.port(), row.databaseName(), row.username(), password, row.sslMode());
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private SourceRow find(UUID organizationId, UUID projectId, UUID sourceId) {
         return repository.find(organizationId, projectId, sourceId)
@@ -258,7 +244,7 @@ public class DataSourceService {
                 .orElseThrow(() -> new BadRequestException("Ambiente não encontrado neste projeto."));
     }
 
-    /** O responsável precisa ser membro da organização (senão, alguém de fora apareceria como "dono"). */
+    /** O responsável precisa ser membro da organização (senão alguém de fora apareceria como dono). */
     private UUID resolveOwner(UUID organizationId, UUID requested, UUID fallback) {
         if (requested == null) {
             return fallback;

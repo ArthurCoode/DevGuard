@@ -21,12 +21,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Lado "gente" das divergências: consultas da tela e as ações humanas
- * (status, responsável, gravidade, comentários). O lado "máquina" (o que o
- * motor grava a cada execução) fica em integrity.run.DivergenceRepository.
- *
- * Nome "Store" para não colidir com aquele repositório: dois Beans com o
- * mesmo nome simples de classe dariam conflito no Spring.
+ * Lado "gente" das divergências; o lado "máquina" fica em integrity.run.DivergenceRepository.
+ * "Store" para não colidir com aquele bean (mesmo nome simples de classe).
  */
 @Repository
 public class DivergenceStore {
@@ -42,7 +38,6 @@ public class DivergenceStore {
                            Status toStatus, String note, Instant createdAt) {
     }
 
-    /** null = sem filtro. assigneeId com unassigned=true não faz sentido; o serviço garante. */
     public record Filter(UUID ruleId, Set<Status> statuses, Set<Severity> severities, FindingType type,
                          UUID assigneeId, boolean unassigned, Boolean stillPresent, String recordKey,
                          DivergenceCursor cursor) {
@@ -62,9 +57,6 @@ public class DivergenceStore {
         this.jdbc = jdbc;
     }
 
-    // ----------------------------------------------------------------- leitura
-
-    /** Devolve até limit+1 linhas: a sobra indica que existe próxima página. */
     public List<Row> list(UUID organizationId, UUID projectId, Filter filter, int limitPlusOne) {
         StringBuilder sql = new StringBuilder(SELECT).append(" WHERE d.organization_id = ? AND d.project_id = ?");
         List<Object> args = new ArrayList<>(List.of(organizationId, projectId));
@@ -99,7 +91,6 @@ public class DivergenceStore {
             args.add(filter.recordKey());
         }
         if (filter.cursor() != null) {
-            // Comparação de TUPLAS: "vem depois do cursor na ordem decrescente".
             sql.append(" AND (d.last_seen_at, d.id) < (?, ?)");
             args.add(Timestamp.from(filter.cursor().lastSeenAt()));
             args.add(filter.cursor().id());
@@ -115,10 +106,8 @@ public class DivergenceStore {
     }
 
     /**
-     * Trava a linha até o fim da transação (FOR UPDATE). Duas pessoas mudando
-     * o status ao mesmo tempo, ou a pessoa e o motor de verificação: a segunda
-     * espera a primeira terminar e lê o status JÁ atualizado. Sem isso, as
-     * duas leriam "NEW" e o histórico diria duas vezes "NEW -> ...".
+     * FOR UPDATE: duas pessoas (ou a pessoa e o motor) mudando ao mesmo tempo; a segunda lê o status já atualizado,
+     * em vez de o histórico registrar duas vezes a mesma transição.
      */
     public Optional<Status> lockStatus(UUID organizationId, UUID projectId, UUID id) {
         return jdbc.query("""
@@ -150,11 +139,7 @@ public class DivergenceStore {
     public record CountRow(Status status, Severity severity, boolean unassigned, boolean stillPresent, long total) {
     }
 
-    /**
-     * Uma consulta só, agrupando por status, gravidade, "tem responsável" e
-     * "ainda presente". O serviço soma do jeito que a tela precisa. Melhor que
-     * fazer uma contagem por pergunta (5 idas ao banco para um resumo).
-     */
+    /** Uma consulta agrupada em vez de uma contagem por pergunta. */
     public List<CountRow> counts(UUID organizationId, UUID projectId, UUID ruleId) {
         String sql = """
                 SELECT status, severity, assignee_user_id IS NULL AS unassigned, still_present, count(*) AS total
@@ -168,8 +153,6 @@ public class DivergenceStore {
                 Severity.valueOf(rs.getString("severity")), rs.getBoolean("unassigned"),
                 rs.getBoolean("still_present"), rs.getLong("total")), args);
     }
-
-    // ------------------------------------------------------------------ escrita
 
     /** Fechar (RESOLVED/IGNORED) grava quem e quando; reabrir limpa a resolução. */
     public void changeStatus(UUID id, Status target, String note, UUID userId, boolean closing) {
@@ -199,8 +182,6 @@ public class DivergenceStore {
                 """, divergenceId, actorId, action, from == null ? null : from.name(), to == null ? null : to.name(),
                 note);
     }
-
-    // -------------------------------------------------------------------- apoio
 
     private static String placeholders(int count) {
         return IntStream.range(0, count).mapToObj(i -> "?").collect(Collectors.joining(", "));

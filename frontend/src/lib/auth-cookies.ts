@@ -1,15 +1,6 @@
 /**
- * Cookies de sessão do BFF (Backend for Frontend).
- *
- * POR QUE COOKIES httpOnly E NÃO localStorage?
- * Um token no localStorage pode ser lido por QUALQUER JavaScript da página.
- * Se um dia entrar um script malicioso (XSS, dependência comprometida), ele
- * rouba o token. Um cookie httpOnly não é visível para JavaScript nenhum: o
- * navegador só o envia de volta ao nosso servidor Next, que conversa com a API.
- * Resultado: os tokens NUNCA chegam ao código do navegador.
- *
- * Este arquivo não importa nada de "next/headers" porque também é usado pelo
- * proxy.ts, que trabalha com os cookies da requisição/resposta diretamente.
+ * httpOnly e não localStorage: qualquer JavaScript da página lê o localStorage (XSS, dependência comprometida);
+ * o cookie httpOnly só volta ao servidor do Next. Não importa next/headers porque o proxy.ts também usa este arquivo.
  */
 
 export const ACCESS_COOKIE = "dg_access";
@@ -18,7 +9,7 @@ export const REFRESH_COOKIE = "dg_refresh";
 /** Mesmo valor do backend (devguard.session.refresh-token-ttl). */
 const REFRESH_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
-/** Renova o access token um pouco ANTES de vencer, para não pegar um 401 no meio da página. */
+/** Renova um pouco antes de vencer, para não pegar um 401 no meio da página. */
 const EXPIRY_MARGIN_SECONDS = 30;
 
 export type AuthTokens = {
@@ -35,7 +26,6 @@ type CookieOptions = {
   maxAge: number;
 };
 
-/** Qualquer objeto com .set(nome, valor, opções): cookies() do Next ou response.cookies do proxy. */
 type CookieWriter = {
   set(name: string, value: string, options: CookieOptions): unknown;
 };
@@ -60,11 +50,7 @@ export function clearAuthCookies(store: CookieWriter) {
   store.set(REFRESH_COOKIE, "", options(0));
 }
 
-/**
- * Lê o "exp" do JWT SEM validar a assinatura. Pode isso? Pode, porque aqui
- * só decidimos QUANDO renovar. Quem confia (ou não) no token é a API, que
- * valida a assinatura em toda requisição.
- */
+/** Lê o "exp" sem validar a assinatura: aqui só se decide quando renovar; quem confia no token é a API. */
 export function isExpiringSoon(jwt: string, nowSeconds = Date.now() / 1000): boolean {
   try {
     const payload = JSON.parse(base64UrlDecode(jwt.split(".")[1] ?? ""));
@@ -80,12 +66,7 @@ function base64UrlDecode(value: string): string {
   return atob(padded);
 }
 
-/**
- * Proteção contra "open redirect": depois do login voltamos para ?next=...,
- * mas só aceitamos caminhos INTERNOS. Sem isso, um link como
- * /login?next=https://site-falso.com levaria o usuário, já logado, para fora.
- * "//site.com" também é externo (o navegador entende como outro domínio).
- */
+/** Anti open redirect: só caminhos internos. "//site.com" também é externo. */
 export function safeNextPath(value: unknown): string {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
     return "/";

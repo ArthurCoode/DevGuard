@@ -11,17 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Uma sessão de login (um dispositivo/navegador conectado).
- *
- * Aqui guardamos só o userId (UUID) em vez de um @ManyToOne User: a sessão
- * quase nunca precisa dos dados do usuário, e assim evitamos carregar a
- * entidade à toa. Escolha caso a caso: relacionamento quando você navega
- * por ele, id simples quando só precisa da referência.
- *
- * Repare que as regras (rotacionar, revogar, estar ativa) moram NA entidade,
- * não espalhadas pelos serviços. Isso deixa as regras testáveis sem banco.
- */
+/** userId em vez de @ManyToOne: a sessão quase nunca precisa dos dados do usuário. */
 @Entity
 @Table(name = "sessions")
 public class Session {
@@ -78,7 +68,6 @@ public class Session {
         return revokedAt == null && now.isBefore(expiresAt);
     }
 
-    /** Troca o refresh token: o atual vira "anterior" e o novo passa a valer. */
     public void rotate(String newRefreshTokenHash, String ipAddress, Instant now) {
         this.previousRefreshTokenHash = this.refreshTokenHash;
         this.refreshTokenHash = newRefreshTokenHash;
@@ -93,7 +82,6 @@ public class Session {
         }
     }
 
-    /** A última rotação aconteceu há menos de {@code window}? */
     public boolean rotatedWithin(Duration window, Instant now) {
         return previousRefreshTokenHash != null && lastUsedAt.plus(window).isAfter(now);
     }

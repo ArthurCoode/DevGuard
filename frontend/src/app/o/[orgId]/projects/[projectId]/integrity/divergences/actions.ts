@@ -5,13 +5,6 @@ import { revalidateIntegrity } from "@/lib/revalidate";
 import { api, errorMessage } from "@/lib/api";
 import type { DivergenceDetail, DivergenceStatus, Severity } from "@/lib/types";
 
-/**
- * Ações humanas sobre uma divergência. Cada uma é um endpoint próprio na API
- * (status, responsável, gravidade, comentário) e devolve o detalhe atualizado.
- * Aqui só repassamos e invalidamos a seção (revalidateIntegrity): o detalhe,
- * a lista e o resumo passam a mostrar a mudança.
- */
-
 type Result = { error?: string };
 
 const divergencePath = (organizationId: string, projectId: string, divergenceId: string) =>

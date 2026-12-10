@@ -31,13 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Ações sobre uma divergência são SUB-RECURSOS (/status, /assignee,
- * /severity, /comments) em vez de um PATCH genérico com tudo junto:
- *  - cada ação tem a sua validação (justificativa só vale para status);
- *  - cada uma vira um evento claro no histórico;
- *  - a permissão de cada uma pode evoluir separadamente.
- */
+/** Ações como sub-recursos, não um PATCH genérico: cada uma tem sua validação, seu evento no histórico e sua permissão. */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/divergences")
 public class DivergenceController {
@@ -48,10 +42,6 @@ public class DivergenceController {
         this.service = service;
     }
 
-    /**
-     * Ex.: ?status=NEW,INVESTIGATING&severity=HIGH,CRITICAL&assignee=me&stillPresent=true&limit=50&cursor=...
-     * Listas separadas por vírgula viram Set automaticamente (conversão do Spring).
-     */
     @GetMapping
     public Page<DivergenceView> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                                      @PathVariable UUID projectId,
@@ -68,7 +58,6 @@ public class DivergenceController {
                 new ListParams(ruleId, status, severity, type, assignee, stillPresent, recordKey, cursor, limit));
     }
 
-    /** Declarado ANTES de /{divergenceId} só por leitura: o Spring prefere o caminho literal de qualquer jeito. */
     @GetMapping("/summary")
     public Summary summary(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                            @PathVariable UUID projectId, @RequestParam(required = false) UUID ruleId) {

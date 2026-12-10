@@ -3,11 +3,6 @@ import { redirect } from "next/navigation";
 import { Card, Logo, Skeleton } from "@/components/ui";
 import { getMe } from "@/lib/data";
 
-/**
- * "/" não tem conteúdo próprio: descobre a organização do usuário e manda
- * para os projetos dela. Quando existir seleção de "última organização
- * usada", é aqui que ela entra.
- */
 export default function HomePage() {
   return (
     <main className="flex min-h-screen items-center justify-center">

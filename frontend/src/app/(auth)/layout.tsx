@@ -1,9 +1,5 @@
 import { Logo } from "@/components/ui";
 
-/**
- * (auth) entre parênteses é um "route group": organiza as pastas e permite
- * um layout próprio para login/cadastro, SEM aparecer na URL (/login, e não /auth/login).
- */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">

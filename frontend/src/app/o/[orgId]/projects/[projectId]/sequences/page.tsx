@@ -10,11 +10,6 @@ import { ToggleSequenceButton } from "./sequence-buttons";
 
 export const metadata: Metadata = { title: "Fluxos esperados" };
 
-/**
- * Sequências esperadas (spec 6.5): "depois do pedido, o pagamento tem que
- * chegar em até 2 min e a nota fiscal em até 5 min". É com elas que o
- * DevGuard descobre eventos AUSENTES — algo que não chegou.
- */
 export default function SequencesPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/sequences">) {
   return (
     <Suspense fallback={<Skeleton className="h-64" />}>
@@ -31,7 +26,6 @@ async function Sequences({ params }: { params: Promise<{ orgId: string; projectI
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A explicação do que é um fluxo agora fica na caixa de ajuda do topo (glossário). */}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {canManage ? (
           <Link

@@ -23,7 +23,6 @@ export default function ProjectsPage({ params }: PageProps<"/o/[orgId]/projects"
 
 async function ProjectsContent({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
-  // As duas chamadas saem ao mesmo tempo (Promise.all), e não uma depois da outra.
   const [membership, projects] = await Promise.all([getMembership(orgId), getProjects(orgId)]);
   const canManage = isAtLeast(membership.role, "ADMIN");
 

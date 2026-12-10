@@ -25,18 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Fontes de dados ponta a ponta (spec 7.2 e 14.2).
- *
- * O "banco do cliente" nos testes é o próprio PostgreSQL do Testcontainers:
- * um servidor de verdade, com usuário e senha de verdade. Como ele roda em
- * localhost, os testes ligam devguard.data-sources.allow-private-networks
- * (ver IntegrationTest). O bloqueio de redes internas é testado à parte, em
- * NetworkGuardTest, sem rede nenhuma.
- *
- * Usamos um usuário SÓ DE LEITURA criado para o teste — o mesmo que vamos
- * recomendar aos clientes — com uma senha ÚNICA. Num teste de "a senha não
- * pode vazar", o segredo precisa ser um valor que não apareça em nenhum outro
- * campo; senão o teste falha à toa (ou passa sem provar nada).
+ * O "banco do cliente" é o próprio PostgreSQL do Testcontainers, em localhost (por isso allow-private-networks);
+ * o bloqueio de redes internas é testado em NetworkGuardTest. A senha do usuário de leitura é única:
+ * um teste de "a senha não pode vazar" precisa de um valor que não apareça em nenhum outro campo.
  */
 class DataSourceIntegrationTest extends IntegrationTest {
 
@@ -52,7 +43,7 @@ class DataSourceIntegrationTest extends IntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // O "jdbc" dos testes aponta para o mesmo container: criamos o usuário de leitura nele.
+        // O jdbc dos testes aponta para o mesmo container: o usuário de leitura é criado nele.
         jdbc.execute("""
                 DO $$
                 BEGIN
@@ -71,8 +62,6 @@ class DataSourceIntegrationTest extends IntegrationTest {
                 "$.environments[?(@.slug == 'production')].id");
         productionId = production.getFirst();
     }
-
-    // ---------------------------------------------------------- PostgreSQL
 
     @Test
     void conexaoValidaFicaConnectedEListaAsTabelas() throws Exception {
@@ -114,7 +103,6 @@ class DataSourceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value(containsString("não existe")));
     }
 
-    /** spec 14.2: credenciais "nunca exibidas integralmente após o cadastro". */
     @Test
     void senhaNuncaSaiNaApiEFicaCifradaNoBanco() throws Exception {
         String id = createPostgres("ERP", READ_PASSWORD);
@@ -172,8 +160,6 @@ class DataSourceIntegrationTest extends IntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // ----------------------------------------------------------------- CSV
-
     @Test
     void importaCsvDoExcelEMostraPrevia() throws Exception {
         String csv = "pedido_id;valor_total;situação\r\n1001;199,90;pago\r\n1002;\"1.050,00\";pendente\r\n";
@@ -211,8 +197,6 @@ class DataSourceIntegrationTest extends IntegrationTest {
         assertThat(rows).isZero();
         getAs(arthur, sourcesUrl + "/" + id).andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------- permissões e isolamento
 
     @Test
     void viewerVeAListaMasNaoAPreviaNemAltera() throws Exception {
@@ -255,8 +239,6 @@ class DataSourceIntegrationTest extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("membro")));
     }
-
-    // ------------------------------------------------------------ utilidades
 
     private String createPostgres(String name, String password) throws Exception {
         String response = body(postAs(arthur, sourcesUrl, postgresJson(name, password, postgres.getDatabaseName()))

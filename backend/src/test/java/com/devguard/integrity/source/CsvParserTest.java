@@ -42,7 +42,7 @@ class CsvParserTest {
     void detectaTabEVirgula() {
         assertEquals('\t', CsvParser.parse("a\tb\n1\t2").delimiter());
         assertEquals(',', CsvParser.parse("a,b\n1,2").delimiter());
-        // Vírgulas DENTRO de aspas no cabeçalho não contam.
+        // Vírgulas dentro de aspas no cabeçalho não contam.
         assertEquals(';', CsvParser.parse("\"a,b,c\";d\n1;2").delimiter());
     }
 

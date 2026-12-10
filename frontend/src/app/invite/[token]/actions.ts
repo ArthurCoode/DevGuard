@@ -7,10 +7,8 @@ import type { JoinedOrganization } from "@/lib/types";
 export type AcceptState = { error?: string; reason?: "invalid" | "wrong-email" | "already-member" };
 
 /**
- * Aceitar o convite é um POST de propósito — nunca acontece só por ABRIR o
- * link. Um GET que muda estado seria disparado por pré-carregamento do
- * navegador, por pré-visualização de link no WhatsApp ou por um robô que
- * "visita" o endereço. Abrir mostra a tela; o clique em "Aceitar" decide.
+ * Aceitar é POST disparado pelo clique, nunca por abrir o link: pré-carregamento do navegador
+ * e pré-visualização de links (WhatsApp) fazem GET em qualquer endereço.
  */
 export async function acceptInvitation(token: string): Promise<AcceptState> {
   let joined: JoinedOrganization;

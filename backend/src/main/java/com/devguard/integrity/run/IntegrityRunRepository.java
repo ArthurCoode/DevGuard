@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Execuções das regras (spec 7.5). JDBC puro, como o resto do módulo de integridade. */
 @Repository
 public class IntegrityRunRepository {
 
@@ -28,15 +27,11 @@ public class IntegrityRunRepository {
                          boolean truncated, String error) {
     }
 
-    /** Números de uma execução bem-sucedida. */
     public record RunStats(int leftRows, int rightRows, int analyzed, int valid, int skipped, int divergences,
                            int newDivergences, int reappeared, int cleared, boolean truncated) {
     }
 
-    /**
-     * Regras vencidas. FOR UPDATE SKIP LOCKED: com a API em vários servidores,
-     * cada um pega regras diferentes (mesmo padrão do job de sequências).
-     */
+    /** FOR UPDATE SKIP LOCKED: com várias instâncias, cada uma pega regras diferentes. */
     private static final String DUE_SQL = """
             SELECT id FROM integrity_rules
             WHERE enabled AND next_run_at <= now()
@@ -46,13 +41,8 @@ public class IntegrityRunRepository {
             """;
 
     /**
-     * ON CONFLICT no índice PARCIAL ux_integrity_runs_one_running: se já existe
-     * execução RUNNING dessa regra, o INSERT não faz nada e não volta id.
-     *
-     * Por que não deixar estourar a DuplicateKeyException? No PostgreSQL, um
-     * erro dentro da transação a deixa "abortada": tudo o que viesse depois
-     * (as outras regras do lote) falharia junto. ON CONFLICT DO NOTHING não é
-     * erro, então o lote segue.
+     * ON CONFLICT no índice parcial ux_integrity_runs_one_running, em vez de deixar estourar a DuplicateKeyException:
+     * no PostgreSQL um erro deixa a transação abortada, e as outras regras do lote falhariam junto.
      */
     private static final String START_SQL = """
             INSERT INTO integrity_runs (organization_id, project_id, rule_id, trigger, triggered_by_user_id, status,
@@ -68,16 +58,12 @@ public class IntegrityRunRepository {
         this.jdbc = jdbc;
     }
 
-    /** Trava e devolve até {@code limit} regras vencidas. Precisa rodar dentro de uma transação. */
+    /** Precisa rodar dentro de uma transação. */
     public List<UUID> lockDueRules(int limit) {
         return jdbc.queryForList(DUE_SQL, UUID.class, limit);
     }
 
-    /**
-     * Agenda a PRÓXIMA execução já ao reivindicar a regra (antes de rodar).
-     * Se o servidor cair no meio, a regra não fica "vencida para sempre"
-     * sendo pega em loop: ela volta no próximo horário normal.
-     */
+    /** Agenda a próxima execução já ao reivindicar: se o servidor cair no meio, a regra não fica sendo pega em loop. */
     public void scheduleNext(UUID ruleId) {
         jdbc.update("""
                 UPDATE integrity_rules
@@ -86,7 +72,7 @@ public class IntegrityRunRepository {
                 """, ruleId);
     }
 
-    /** Registra o início. Vazio = já existe uma execução em andamento dessa regra. */
+    /** Vazio = já existe uma execução em andamento dessa regra. */
     public Optional<UUID> start(RuleRow rule, Trigger trigger, UUID userId) {
         return jdbc.query(START_SQL, (rs, i) -> rs.getObject(1, UUID.class),
                         rule.organizationId(), rule.projectId(), rule.id(), trigger.name(), userId,
@@ -117,9 +103,8 @@ public class IntegrityRunRepository {
     }
 
     /**
-     * Execução RUNNING há mais de {@code minutes} minutos = o processo morreu
-     * no meio (deploy, queda). Sem isso, o índice "uma execução por vez"
-     * bloquearia a regra para sempre.
+     * RUNNING há mais de {@code minutes} minutos = o processo morreu no meio; sem isso, o índice
+     * "uma execução por vez" bloquearia a regra para sempre.
      */
     public int failStale(int minutes) {
         return jdbc.update("""
@@ -143,7 +128,6 @@ public class IntegrityRunRepository {
         jdbc.update("UPDATE integrity_rules SET last_run_at = now() WHERE id = ?", ruleId);
     }
 
-    /** "ERP (PostgreSQL) · public.orders" — a foto do que foi consultado. */
     static String label(String name, String type, String table) {
         String typeLabel = "POSTGRESQL".equals(type) ? "PostgreSQL" : type;
         return truncate(name + " (" + typeLabel + ")" + (table == null ? "" : " · " + table), 400);

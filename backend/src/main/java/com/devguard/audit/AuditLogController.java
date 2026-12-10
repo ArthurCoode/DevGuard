@@ -15,10 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Histórico de auditoria da organização. Só leitura: auditoria não se edita
- * nem se apaga pela API — é isso que a torna confiável.
- */
+/** Só leitura: auditoria não se edita nem se apaga pela API. */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/audit-logs")
 public class AuditLogController {
@@ -29,7 +26,6 @@ public class AuditLogController {
         this.service = service;
     }
 
-    /** Ex.: ?category=member,invitation&actor={userId}&limit=50&cursor=... */
     @GetMapping
     public Page<AuditLogView> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                                    @RequestParam(required = false) Set<String> category,

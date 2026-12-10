@@ -13,10 +13,6 @@ import { DeleteRuleButton, RunNowButton } from "../rule-buttons";
 
 export const metadata: Metadata = { title: "Regra de conferência" };
 
-/**
- * Uma regra: o histórico de execuções (spec 7.5) primeiro — é o que se vem
- * ver no dia a dia —, depois a configuração (editável para ADMIN).
- */
 export default function RulePage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/integrity/rules/[ruleId]">) {
   return (
     <Suspense fallback={<Skeleton className="h-96" />}>

@@ -18,10 +18,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * O cenário da spec 7.3: pedidos no checkout (fonte A, banco) x ERP (fonte B, planilha).
- *   order_id ↔ pedido_id · total_amount ↔ valor_total · payment_status ↔ status_pagamento
- */
+/** order_id ↔ pedido_id · total_amount ↔ valor_total · payment_status ↔ status_pagamento */
 class IntegrityComparatorTest {
 
     private static final Comparison VALOR = new Comparison("total_amount", "valor_total", ComparisonType.NUMBER,
@@ -84,7 +81,6 @@ class IntegrityComparatorTest {
                 List.of(pedido("1001", "199.90", "paid", ""), pedido("1002", "50.00", "paid", "")),
                 List.of(erp("1001", "199,89", "PAGO", ""), erp("1002", "R$ 45,00", "PAGO", "")));
 
-        // 1 centavo está dentro da tolerância; 5 reais, não.
         assertEquals(1, result.findings().size());
         Finding finding = result.findings().getFirst();
         assertEquals(FindingType.VALUE_MISMATCH, finding.type());

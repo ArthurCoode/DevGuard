@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 
-/** DTOs de membros e convites. */
 public final class MemberDtos {
 
     private MemberDtos() {
@@ -44,11 +43,7 @@ public final class MemberDtos {
         }
     }
 
-    /**
-     * Resposta da criação do convite. O token aparece só AQUI, uma vez: o banco
-     * guarda apenas o hash. Quem convida envia o link à pessoa convidada.
-     * (Quando houver envio de e-mail, a própria API manda e o token sai daqui.)
-     */
+    /** O token só aparece aqui, uma vez: o banco guarda apenas o hash. */
     public record CreatedInvitation(InvitationView invitation, String token) {
     }
 

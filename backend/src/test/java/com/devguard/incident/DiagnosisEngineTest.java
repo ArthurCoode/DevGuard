@@ -44,9 +44,6 @@ class DiagnosisEngineTest {
         return diagnosis.hypotheses().stream().map(Hypothesis::code).toList();
     }
 
-    // --------------------------------------------------- combinações (HIGH)
-
-    /** Dois mundos apontando para a mesma causa: confiança alta. */
     @Test
     void semEventosMaisPedidosAusentesEIntegracaoForaDoAr() {
         Diagnosis d = DiagnosisEngine.diagnose(List.of(alert("NO_EVENTS"), divergences("MISSING_IN_RIGHT")));
@@ -93,8 +90,6 @@ class DiagnosisEngineTest {
                 .filter(h -> h.code().equals("BLIND_SPOT")).findFirst().orElseThrow().confidence());
     }
 
-    // ------------------------------------------------------- sozinhos (MEDIUM)
-
     @Test
     void sinalSozinhoDaConfiancaMedia() {
         Diagnosis d = DiagnosisEngine.diagnose(List.of(alert("FAILURE_SPIKE")));
@@ -102,14 +97,12 @@ class DiagnosisEngineTest {
         assertEquals(Confidence.MEDIUM, top(d).confidence());
     }
 
-    /** Divergências sem nenhum alerta de eventos: o fluxo parece normal, a sincronização falha calada. */
     @Test
     void ausentesSemAlertaEFalhaSilenciosa() {
         Diagnosis d = DiagnosisEngine.diagnose(List.of(divergences("MISSING_IN_RIGHT", "VALUE_MISMATCH")));
         assertEquals(List.of("SILENT_SYNC_FAILURE", "BUSINESS_RULE_MISMATCH"), codes(d));
     }
 
-    /** ...mas, havendo alerta, as hipóteses "silenciosas" deixam de fazer sentido. */
     @Test
     void comAlertaAsHipotesesSilenciosasSomem() {
         Diagnosis d = DiagnosisEngine.diagnose(List.of(alert("FAILURE_SPIKE"), divergences("MISSING_IN_RIGHT", "VALUE_MISMATCH")));
@@ -123,8 +116,6 @@ class DiagnosisEngineTest {
         assertEquals("CREATED_OUTSIDE_FLOW", top(d).code());
         assertEquals(Confidence.LOW, top(d).confidence());
     }
-
-    // --------------------------------------------------- ordem e observações
 
     @Test
     void ordenaDaMaisProvavelParaAMenos() {

@@ -17,18 +17,7 @@ public final class SequenceDtos {
     private SequenceDtos() {
     }
 
-    /**
-     * Exemplo:
-     * {
-     *   "name": "Venda",
-     *   "steps": [
-     *     {"event": "order.created"},                          <- gatilho (prazo ignorado: sempre 0)
-     *     {"event": "payment.approved",    "withinSeconds": 120},
-     *     {"event": "erp.invoice.created", "withinSeconds": 300}
-     *   ]
-     * }
-     * "withinSeconds" conta a partir do gatilho, não da etapa anterior.
-     */
+    /** "withinSeconds" conta a partir do gatilho (1ª etapa), não da etapa anterior; no gatilho é ignorado. */
     public record SequenceRequest(
             @NotBlank @Size(max = 120) String name,
             @NotNull @Size(min = 2, max = 20) List<@Valid @NotNull StepRequest> steps,

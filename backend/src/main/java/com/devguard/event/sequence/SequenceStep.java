@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 
 import java.util.UUID;
 
-/** Etapa de uma sequência. Só é criada pela própria Sequence (construtor de pacote). */
 @Entity
 @Table(name = "sequence_steps")
 public class SequenceStep {

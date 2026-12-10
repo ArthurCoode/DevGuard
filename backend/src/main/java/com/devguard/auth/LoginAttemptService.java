@@ -8,17 +8,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Proteção contra tentativas excessivas de login (spec 3.2).
- *
- * Regra: 5 falhas para o mesmo e-mail dentro de 15 minutos bloqueiam novas
- * tentativas até a janela expirar. Um login bem-sucedido zera o contador.
- *
- * LIMITAÇÃO CONSCIENTE: o contador vive na memória desta instância. Com duas
- * instâncias da API atrás de um balanceador, cada uma teria seu próprio
- * contador e o atacante ganharia o dobro de tentativas. Quando o Redis entrar
- * (Fase 1), este estado vai para lá e passa a ser compartilhado.
- */
+/** Limitação: o contador vive na memória desta instância; com várias instâncias, cada uma conta separado. */
 @Service
 public class LoginAttemptService {
 
@@ -32,7 +22,7 @@ public class LoginAttemptService {
         this(Clock.systemUTC());
     }
 
-    /** Construtor para testes: permite "avançar o relógio" sem esperar 15 minutos. */
+    /** Construtor para testes, com relógio controlável. */
     LoginAttemptService(Clock clock) {
         this.clock = clock;
     }

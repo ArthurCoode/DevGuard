@@ -15,17 +15,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Executa as regras de integridade no horário (frequency_minutes de cada uma).
- *
- * PADRÃO "REIVINDICA, DEPOIS TRABALHA" (claim then work):
- *  1. transação CURTA: trava as regras vencidas (SKIP LOCKED), agenda a
- *     próxima execução e cria a execução RUNNING. Commit.
- *  2. fora da transação: roda cada regra (pode levar minutos).
- *
- * Diferente do job de sequências, aqui NÃO dá para fazer tudo dentro de uma
- * transação só: a leitura do banco do cliente é lenta, e a trava (FOR UPDATE)
- * ficaria segurada o tempo todo. A execução RUNNING + o índice "uma por regra"
- * é que garantem que dois servidores não rodem a mesma regra ao mesmo tempo.
+ * Reivindica, depois trabalha: numa transação curta trava as regras vencidas (SKIP LOCKED), agenda a próxima
+ * e cria a execução RUNNING; fora dela, roda cada regra. A execução RUNNING + o índice "uma por regra"
+ * impedem dois servidores de rodar a mesma regra.
  */
 @Component
 public class IntegrityVerificationJob {
@@ -69,19 +61,19 @@ public class IntegrityVerificationJob {
                 log.info("Integridade: {} regra(s) executada(s)", total);
             }
         } catch (RuntimeException e) {
-            // Banco fora do ar, por exemplo. O @Scheduled tenta de novo no próximo intervalo.
+            // O @Scheduled tenta de novo no próximo intervalo.
             log.error("Integridade: falha no job de verificação", e);
         }
     }
 
-    /** Reivindica e executa UM lote. Devolve quantas regras pegou. Público para os testes. */
+    /** Público para os testes. */
     public int runOnce() {
         List<Claimed> claimed = transaction.execute(tx -> {
             List<Claimed> batch = new ArrayList<>();
             for (UUID ruleId : runRepository.lockDueRules(BATCH_SIZE)) {
                 runRepository.scheduleNext(ruleId);
                 Optional<RuleRow> rule = ruleRepository.findById(ruleId);
-                // Vazio em start() = alguém clicou "executar agora" e ela já está rodando: pula.
+                // Vazio = alguém clicou "executar agora" e ela já está rodando.
                 rule.flatMap(r -> runRepository.start(r, Trigger.SCHEDULED, null))
                         .ifPresent(runId -> batch.add(new Claimed(runId, rule.get())));
             }

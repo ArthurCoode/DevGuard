@@ -9,7 +9,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Formato do e-mail (teste de unidade: sem banco e sem servidor SMTP). */
 class AlertEmailNotifierTest {
 
     private final AlertEmailNotifier notifier = new AlertEmailNotifier(null, null, true, "alertas@devguard.local");

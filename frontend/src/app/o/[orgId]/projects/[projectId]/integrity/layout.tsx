@@ -4,12 +4,8 @@ import { TERMS } from "@/lib/glossary";
 import { IntegrityNav } from "./integrity-nav";
 
 /**
- * Data Integrity tem três telas irmãs. O layout mantém a sub-navegação
- * montada enquanto o conteúdo troca embaixo.
- *
- * O layout NÃO é async: ler params aqui, fora de um <Suspense>, impediria o
- * Next de pré-renderizar a "casca" da página (o build acusa isso). Quem lê
- * params é o <Nav>, dentro do próprio Suspense.
+ * Não é async: ler params aqui, fora de um <Suspense>, impediria o Next de pré-renderizar a página
+ * (o build acusa). Quem lê params é o <Nav>, dentro do próprio Suspense.
  */
 export default function IntegrityLayout({ children, params }: LayoutProps<"/o/[orgId]/projects/[projectId]/integrity">) {
   return (

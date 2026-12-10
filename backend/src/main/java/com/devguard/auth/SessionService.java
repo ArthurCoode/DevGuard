@@ -36,7 +36,6 @@ public class SessionService {
         this.auditService = auditService;
     }
 
-    /** Sessão recém-criada + o refresh token em texto puro (só existe neste momento). */
     public record IssuedSession(Session session, String refreshToken) {
     }
 
@@ -50,12 +49,8 @@ public class SessionService {
     }
 
     /**
-     * Rotação: cada refresh token só pode ser usado UMA vez. Ao usar, o
-     * cliente recebe um novo par (access + refresh) e o antigo deixa de valer.
-     *
-     * Se um token já trocado for apresentado de novo, duas pessoas têm o mesmo
-     * token: o usuário legítimo e quem o roubou. Não dá para saber quem é quem,
-     * então derrubamos a sessão inteira; o usuário legítimo só precisa logar de novo.
+     * Cada refresh token vale uma vez. Um token já trocado apresentado de novo indica roubo:
+     * não dá para saber quem é o dono legítimo, então a sessão inteira cai.
      */
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public IssuedSession rotate(String refreshToken, String ipAddress) {
@@ -69,9 +64,6 @@ public class SessionService {
                 throw new InvalidRefreshTokenException();
             }
             String newRefreshToken = RefreshTokens.generate();
-            // Não chamamos save(): a entidade foi carregada nesta transação, então
-            // o Hibernate detecta a alteração sozinho e faz o UPDATE no commit
-            // ("dirty checking").
             session.rotate(RefreshTokens.hash(newRefreshToken), ipAddress, now);
             return new IssuedSession(session, newRefreshToken);
         }
@@ -91,11 +83,7 @@ public class SessionService {
                 "session", session.getId(), Map.of(), ipAddress));
     }
 
-    /**
-     * Revoga uma sessão do PRÓPRIO usuário. A busca é por (id, userId): se a
-     * sessão existir mas for de outra pessoa, o resultado é o mesmo "não
-     * encontrada" — não confirmamos que aquele id existe.
-     */
+    /** Busca por (id, userId): sessão de outra pessoa responde igual a inexistente. */
     @Transactional
     public void revoke(UUID sessionId, UUID userId, String reason, String ipAddress) {
         Session session = sessionRepository.findByIdAndUserId(sessionId, userId)
@@ -106,11 +94,7 @@ public class SessionService {
                 Map.of("reason", reason), ipAddress));
     }
 
-    /**
-     * "Sair de todos os aparelhos". Usado ao redefinir a senha: se alguém
-     * descobriu a senha antiga e entrou, perde o acesso na hora (o JWT de
-     * cada sessão para de valer na próxima requisição — SessionActiveValidator).
-     */
+    /** Usado na redefinição de senha: quem entrou com a senha antiga perde o acesso na hora. */
     @Transactional
     public int revokeAll(UUID userId, String reason, String ipAddress) {
         int revoked = sessionRepository.revokeAllActive(userId, reason, Instant.now());

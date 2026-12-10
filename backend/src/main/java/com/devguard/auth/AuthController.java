@@ -18,11 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/**
- * O controller só traduz HTTP <-> Java: recebe, valida (@Valid) e delega.
- * Nenhuma regra de negócio mora aqui — ela fica nos serviços, que podem ser
- * reutilizados e testados sem HTTP.
- */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -50,7 +45,6 @@ public class AuthController {
         return authService.refresh(request.refreshToken(), http.getRemoteAddr());
     }
 
-    /** Exige token: encerra a sessão a que o próprio token pertence. */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {

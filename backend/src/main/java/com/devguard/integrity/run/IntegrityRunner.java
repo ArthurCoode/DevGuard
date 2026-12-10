@@ -27,19 +27,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Executa UMA regra já reivindicada (execução RUNNING criada):
- *
- *   1. lê as duas fontes          — FORA de transação
- *   2. compara (hash join)        — em memória, sem banco
- *   3. grava divergências + fim   — numa transação curta
- *
- * POR QUE LER FORA DA TRANSAÇÃO? A leitura do banco do cliente pode levar
- * dezenas de segundos. Uma transação aberta no NOSSO banco durante esse tempo
- * prenderia uma conexão do pool (o Hikari tem 10 por padrão) e seguraria
- * travas à toa. Transação boa é transação curta.
- *
- * NUNCA lança exceção: qualquer falha vira uma execução FAILED com a
- * mensagem. Um problema numa regra não pode derrubar o job das outras.
+ * Lê as fontes FORA de transação (pode levar dezenas de segundos e prenderia uma conexão do pool);
+ * grava numa transação curta. Nunca lança: falha vira execução FAILED, e uma regra não derruba as outras.
  */
 @Component
 public class IntegrityRunner {
@@ -79,15 +68,13 @@ public class IntegrityRunner {
                 runRepository.finishSuccess(runId, rule.id(), new RunStats(left.size(), right.size(),
                         result.analyzed(), result.valid(), result.skipped(), found, plan.inserts().size(),
                         plan.reappeared().size(), plan.cleared().size(), result.truncated()));
-                // Publicado DENTRO da transação: quem escuta com AFTER_COMMIT só
-                // recebe se tudo acima foi gravado de verdade.
+                // Publicado dentro da transação: quem escuta com AFTER_COMMIT só recebe se tudo foi gravado.
                 events.publishEvent(finished(runId, rule, plan));
             });
         } catch (SourceReadException e) {
-            // Erro "esperado" (tabela não existe, senha trocada...): a mensagem já é para o usuário.
             fail(runId, rule, e.getMessage());
         } catch (RuntimeException e) {
-            // Erro inesperado: detalhes técnicos vão para o LOG, não para a tela.
+            // Erro inesperado: detalhes técnicos vão para o log, não para a tela.
             log.error("Falha inesperada ao executar a regra de integridade {}", rule.id(), e);
             fail(runId, rule, "Erro interno ao executar a regra. A equipe da DevGuard foi avisada pelos logs.");
         }
@@ -100,7 +87,6 @@ public class IntegrityRunner {
                 rule.name(), false, 0, null, Set.of(), error, Instant.now()));
     }
 
-    /** Resume a NOVIDADE da execução: divergências novas + reaparecidas, a mais grave e os tipos. */
     static IntegrityRunFinished finished(UUID runId, RuleRow rule, Plan plan) {
         List<DivergenceSync.Severity> severities = new ArrayList<>();
         Set<String> types = new TreeSet<>();
@@ -124,7 +110,6 @@ public class IntegrityRunner {
         return reader.read(source, table, columns);
     }
 
-    /** A chave + os campos comparados de cada lado: só o que a regra usa. */
     static List<String> leftColumns(RuleSpec spec) {
         List<String> columns = new ArrayList<>();
         columns.add(spec.key().left());

@@ -18,12 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Acesso à tabela data_sources com JDBC (sem JPA). Motivos:
- *  - o id é gerado ANTES do INSERT, porque entra na criptografia da senha
- *    (é o "dado associado" do SecretCipher);
- *  - "columns" é JSONB, que é simples de gravar com "?::jsonb".
- * Toda consulta filtra por organization_id E project_id (isolamento: um id
- * de outra empresa simplesmente "não existe" aqui).
+ * JDBC: o id é gerado antes do INSERT porque entra na criptografia da senha (dado associado do SecretCipher).
+ * Toda consulta filtra por organization_id e project_id.
  */
 @Repository
 public class DataSourceRepository {
@@ -32,7 +28,6 @@ public class DataSourceRepository {
 
     public enum SourceStatus { UNTESTED, CONNECTED, FAILED, READY }
 
-    /** Uma linha de data_sources + nomes do ambiente e do responsável (para a tela). */
     public record SourceRow(UUID id, UUID organizationId, UUID projectId, UUID environmentId, String environmentSlug,
                             String name, SourceType type, SourceStatus status, UUID ownerUserId, String ownerName,
                             String host, Integer port, String databaseName, String username, String sslMode,
@@ -92,11 +87,7 @@ public class DataSourceRepository {
                 objectMapper.writeValueAsString(columns), rowCount, createdBy);
     }
 
-    /**
-     * batchUpdate: manda as linhas em LOTES para o banco, numa ida só por lote,
-     * em vez de um INSERT por linha. Com 50 mil linhas, a diferença é de
-     * segundos para minutos.
-     */
+    /** batchUpdate: as linhas vão em lotes, em vez de um INSERT por linha. */
     public void insertCsvRows(UUID sourceId, List<Map<String, String>> rows) {
         final int batchSize = 1000;
         for (int start = 0; start < rows.size(); start += batchSize) {

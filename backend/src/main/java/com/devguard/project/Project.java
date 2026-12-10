@@ -12,13 +12,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Projeto monitorado (spec 12). Pertence a exatamente uma organização.
- *
- * organizationId é a "coluna de tenant": toda consulta de projetos filtra
- * por ela. Veja ProjectRepository — não existe método que busque projeto
- * só pelo id.
- */
+/** Não existe busca de projeto só pelo id: toda consulta filtra pela organização (ver ProjectRepository). */
 @Entity
 @Table(name = "projects")
 public class Project {
@@ -33,11 +27,7 @@ public class Project {
     @Column(nullable = false, length = 120)
     private String name;
 
-    /**
-     * O slug NÃO muda quando o nome muda: ele é um identificador estável,
-     * usado em URLs, integrações e SDKs. Renomear o projeto não pode quebrar
-     * a integração de ninguém.
-     */
+    /** O slug não muda com o nome: é usado em URLs e integrações. */
     @Column(nullable = false, length = 80, updatable = false)
     private String slug;
 

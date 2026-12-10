@@ -18,10 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Gestão de chaves (só ADMIN ou acima, spec 3.4 "gerenciamento de integrações")
- * e autenticação das chaves na ingestão.
- */
 @Service
 public class ApiKeyService {
 
@@ -49,7 +45,7 @@ public class ApiKeyService {
         }
     }
 
-    /** A chave completa aparece só aqui, uma vez (spec 14.2: nunca exibida integralmente após o cadastro). */
+    /** A chave completa só aparece aqui, uma vez: o banco guarda apenas o hash. */
     public record CreatedApiKey(ApiKeyView apiKey, String key) {
     }
 
@@ -86,7 +82,6 @@ public class ApiKeyService {
                 Map.of("projectId", projectId.toString(), "prefix", key.getPrefix()), ipAddress));
     }
 
-    /** Devolve a chave se ela existir e estiver ativa. Usada a cada evento recebido. */
     @Transactional(readOnly = true)
     public Optional<ApiKey> authenticate(String rawKey) {
         if (!ApiKeyFormat.looksValid(rawKey)) {

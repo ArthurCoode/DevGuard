@@ -11,18 +11,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Porta de entrada dos eventos (spec 6.2).
- *
- * Autenticação por chave no header X-API-Key, e não "Authorization: Bearer":
- * o Spring Security tenta interpretar todo Bearer como JWT, e a chave não é
- * um JWT. Um header próprio deixa claro que este endpoint é para MÁQUINAS.
- *
- * O corpo chega como String crua (e não como objeto já convertido) porque,
- * se o JSON estiver quebrado, ainda queremos registrar a rejeição com o
- * corpo original — o que seria impossível se o Spring falhasse antes.
- *
- * 202 Accepted: "recebido". O mesmo status vale para evento novo e para
- * duplicata — repetir o envio é seguro e o cliente não precisa tratar diferente.
+ * X-API-Key e não "Authorization: Bearer": o Spring Security trataria todo Bearer como JWT.
+ * Corpo como String crua: com JSON quebrado, a rejeição ainda é gravada com o corpo original.
+ * 202 tanto para evento novo quanto para duplicata: repetir o envio é seguro.
  */
 @RestController
 public class IngestController {

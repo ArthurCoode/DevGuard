@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Fluxo completo de autenticação e sessões (spec 3.1 e 3.2). */
 class AuthFlowIntegrationTest extends IntegrationTest {
 
     @Test
@@ -69,8 +68,8 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     }
 
     /**
-     * Dentro da janela de tolerância (10s), reusar o token anterior é tratado
-     * como requisição duplicada do próprio cliente: recusa, mas NÃO derruba a sessão.
+     * Dentro da janela de tolerância (10 s), reusar o token anterior é requisição duplicada do próprio cliente:
+     * recusa, mas NÃO derruba a sessão.
      */
     @Test
     void reusoImediatoDoRefreshAnteriorRecusaSemDerrubarASessao() throws Exception {
@@ -85,13 +84,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    /**
-     * Fora da janela, reusar um refresh token já trocado é sinal de roubo:
-     * a sessão inteira cai, inclusive o par de tokens novo.
-     *
-     * Em vez de esperar 10s de verdade, "envelhecemos" a sessão direto no
-     * banco. Testes não devem depender de sleep: ficam lentos e instáveis.
-     */
+    /** Fora da janela, reuso é sinal de roubo: a sessão inteira cai. A sessão é envelhecida no banco em vez de sleep. */
     @Test
     void reusoTardioDoRefreshAnteriorDerrubaASessaoInteira() throws Exception {
         Account arthur = register("Arthur");

@@ -17,11 +17,7 @@ import { DIVERGENCE_TYPE } from "@/lib/integrity";
 
 export const metadata: Metadata = { title: "Dados que não batem" };
 
-/**
- * Central de divergências (spec 7.6 e 7.7). A pergunta da tela é
- * "o que precisa da minha atenção?", então a visão padrão é ABERTAS.
- * Filtros na URL, como na lista de operações: o link pode ser compartilhado.
- */
+/** Filtros na URL: o link pode ser compartilhado. */
 export default function DivergencesPage({ params, searchParams }: PageProps<"/o/[orgId]/projects/[projectId]/integrity">) {
   return (
     <div className="flex flex-col gap-5">
@@ -40,7 +36,6 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 const OPEN = "NEW,INVESTIGATING,ACKNOWLEDGED";
 
-/** Cada visão = um conjunto de filtros da API. */
 const VIEWS = {
   open: { label: "Abertas", filters: { status: OPEN } },
   mine: { label: "Comigo", filters: { status: OPEN, assignee: "me" } },

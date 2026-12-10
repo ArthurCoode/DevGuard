@@ -18,13 +18,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * "O usuário X participa da organização Y com o papel Z."
- *
- * Os relacionamentos são LAZY: o Hibernate só busca a organização/usuário
- * no banco quando alguém realmente acessa o campo. O padrão do @ManyToOne é
- * EAGER (buscar sempre), o que gera consultas desnecessárias em listas.
- */
+/** LAZY: o padrão do @ManyToOne é EAGER, o que gera consultas desnecessárias em listas. */
 @Entity
 @Table(name = "memberships")
 public class Membership {

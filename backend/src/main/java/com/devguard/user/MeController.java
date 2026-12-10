@@ -15,11 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * GET /api/me — "quem sou eu e de quais organizações participo?"
- * É a primeira chamada que o frontend faz depois do login, para montar
- * o seletor de organizações.
- */
 @RestController
 @RequestMapping("/api/me")
 public class MeController {
@@ -32,11 +27,6 @@ public class MeController {
         this.membershipRepository = membershipRepository;
     }
 
-    /**
-     * @AuthenticationPrincipal entrega o JWT que o Spring Security já validou
-     * (assinatura, expiração e emissor). Se o token fosse inválido, a
-     * requisição teria parado antes, com 401, e este método nem rodaria.
-     */
     @GetMapping
     @Transactional(readOnly = true)
     public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
@@ -54,11 +44,7 @@ public class MeController {
         return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.isEmailVerified(), organizations);
     }
 
-    /**
-     * DTO de resposta. NUNCA devolvemos a entidade User direto: ela tem o
-     * passwordHash, e qualquer campo novo na entidade vazaria na API sem
-     * ninguém perceber. O DTO define exatamente o que sai.
-     */
+    /** Nunca a entidade User: ela tem o passwordHash, e qualquer campo novo vazaria na API. */
     public record MeResponse(UUID id, String name, String email, boolean emailVerified,
                              List<OrganizationMembership> organizations) {
     }

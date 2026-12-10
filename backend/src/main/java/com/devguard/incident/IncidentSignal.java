@@ -9,12 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Um sinal, já "traduzido" para a linguagem de incidentes. Os dois mundos
- * (alertas e integridade) têm eventos diferentes; aqui eles viram uma coisa só.
- * Esse é o papel de um ADAPTADOR: o resto do módulo de incidentes não precisa
- * saber de onde o sinal veio.
- */
+/** Adaptador: alertas e integridade viram um tipo só de sinal; o resto do módulo não sabe a origem. */
 public record IncidentSignal(
         Kind kind,
         UUID organizationId,
@@ -33,10 +28,8 @@ public record IncidentSignal(
     public enum Kind { ALERT, DIVERGENCES, INTEGRITY_RUN_FAILED }
 
     /**
-     * Gravidade de cada tipo de alerta:
-     *   NO_EVENTS: nada chega há N minutos = integração inteira fora do ar -> CRITICAL;
-     *   falhas em série e operações paradas = clientes sendo afetados agora -> HIGH;
-     *   eventos rejeitados = alguém mandando payload errado; sério, mas localizado -> MEDIUM.
+     * NO_EVENTS: integração inteira fora do ar -> CRITICAL; falhas e operações paradas afetam clientes agora -> HIGH;
+     * eventos rejeitados: sério, mas localizado -> MEDIUM.
      */
     static Severity severityOf(AlertPolicy.Type type) {
         return switch (type) {
@@ -54,8 +47,7 @@ public record IncidentSignal(
     /** null quando a execução não trouxe nada de novo (não é sinal). */
     static IncidentSignal from(IntegrityRunFinished event) {
         if (!event.succeeded()) {
-            // Não conseguir verificar é um problema por si só: os dados podem estar
-            // errados e ninguém fica sabendo. MEDIUM: não abre incidente sozinho.
+            // Não conseguir verificar é um problema por si só. MEDIUM: não abre incidente sozinho.
             return new IncidentSignal(Kind.INTEGRITY_RUN_FAILED, event.organizationId(), event.projectId(),
                     Severity.MEDIUM, "Conferência \"" + event.ruleName() + "\" falhou: " + event.error(), null, null,
                     event.runId(), event.ruleId(), null, List.of(), event.at());

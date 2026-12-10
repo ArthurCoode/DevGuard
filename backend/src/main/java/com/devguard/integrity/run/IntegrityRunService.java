@@ -18,14 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Execuções pela API (as divergências têm serviço próprio: DivergenceService).
- *
- * Sem @Transactional em runNow de propósito: o IntegrityRunner controla as
- * próprias transações (leitura das fontes fora delas). Se este método abrisse
- * uma transação, ela ficaria aberta durante toda a leitura — exatamente o
- * que o runner evita.
- */
+/** Sem @Transactional em runNow de propósito: o IntegrityRunner lê as fontes fora de transação. */
 @Service
 public class IntegrityRunService {
 
@@ -47,12 +40,7 @@ public class IntegrityRunService {
         this.auditService = auditService;
     }
 
-    /**
-     * "Executar agora" (ADMIN+): roda na hora e devolve o resultado.
-     * Síncrono por simplicidade: com o limite de linhas e o timeout de 30 s
-     * por consulta, uma execução cabe numa requisição HTTP. Se um dia passar
-     * disso, vira assíncrono (devolve 202 + id da execução para acompanhar).
-     */
+    /** Síncrono por simplicidade: com o limite de linhas e o timeout de 30 s, cabe numa requisição. */
     public RunView runNow(UUID organizationId, UUID userId, UUID projectId, UUID ruleId, String ipAddress) {
         access.require(organizationId, userId, Role.ADMIN);
         RuleRow rule = rule(organizationId, projectId, ruleId);
@@ -70,8 +58,6 @@ public class IntegrityRunService {
         return runRepository.findByRule(ruleId, clamp(limit, 20, MAX_RUNS)).stream()
                 .map(IntegrityRunService::view).toList();
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private RuleRow rule(UUID organizationId, UUID projectId, UUID ruleId) {
         return ruleRepository.find(organizationId, projectId, ruleId)

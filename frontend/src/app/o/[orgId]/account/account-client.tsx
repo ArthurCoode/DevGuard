@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { resendVerification, revokeSession, sendPasswordLink, type AccountState } from "./actions";
 
-/** Botão que chama uma action e mostra o resultado embaixo (sucesso em verde, erro em vermelho). */
 export function ActionButton({
   action,
   label,
@@ -16,8 +15,7 @@ export function ActionButton({
 }) {
   const [result, setResult] = useState<AccountState>({});
   const [pending, startTransition] = useTransition();
-  // Recebe o NOME da action (texto serializável), não a função: props de
-  // Server -> Client Component precisam ser dados simples.
+  // Recebe o nome da action, não a função: props de Server para Client Component precisam ser serializáveis.
   const run = action === "resendVerification" ? resendVerification : sendPasswordLink;
 
   return (

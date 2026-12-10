@@ -5,20 +5,10 @@ import { HelpCircle, Lightbulb, X } from "lucide-react";
 import { TERMS, type Term, type TermKey } from "@/lib/glossary";
 import { useLocalFlag } from "@/lib/use-local-flag";
 
-/**
- * AJUDA EM CADA TELA: a caixa "O que é isto?" no topo de cada aba.
- *
- * Por que uma caixa que se esconde (e não um tutorial em vídeo ou um
- * "tour" com setas)? A pessoa lê no lugar e na hora em que precisa, e quem
- * já entendeu fecha com um clique. Fechada, ela vira um botão discreto
- * "O que é isto?" para reabrir — a ajuda nunca some de vez.
- *
- * "Já fechei" fica no navegador (useLocalFlag), por tela.
- */
+/** Fechada, vira o botão "O que é isto?": a ajuda nunca some de vez. "Já fechei" fica no navegador, por tela. */
 
 const STORAGE_KEY = "devguard:help-hidden";
 
-/** Qual termo do glossário explica cada tela (caminho depois de /projects/[id]). */
 const HELP_BY_PATH: Array<[RegExp, TermKey]> = [
   [/^$/, "operations"],
   [/^\/incidents$/, "incidents"],
@@ -32,7 +22,6 @@ const HELP_BY_PATH: Array<[RegExp, TermKey]> = [
 
 const PROJECT_PATH = /^\/o\/[^/]+\/projects\/[^/]+(.*)$/;
 
-/** Ajuda da tela atual, escolhida pelo endereço. Fica no layout do projeto. */
 export function PageHelp() {
   const pathname = usePathname();
   const rest = PROJECT_PATH.exec(pathname)?.[1];
@@ -64,7 +53,7 @@ export function HelpBox({ termKey }: { termKey: TermKey }) {
   return (
     <section
       aria-label={`Ajuda: ${term.label}`}
-      // Azul (info) e não laranja: laranja é só para ações. Ajuda é informação.
+      // Azul (info) e não laranja: laranja é só para ações.
       className="rounded-xl border border-info/30 bg-info/8 p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">

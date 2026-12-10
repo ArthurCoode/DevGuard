@@ -40,21 +40,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * Regras de integridade (spec 7.4). Ler: qualquer membro. Alterar: ADMIN+.
- *
- * A maior parte deste serviço é VALIDAÇÃO. Uma regra mal configurada só
- * seria descoberta quando o job rodasse — de madrugada, sem ninguém olhando.
- * Barrar o erro na hora de salvar, com uma mensagem clara, é muito melhor.
- */
+/** Validação na hora de salvar: senão o erro só apareceria quando o job rodasse, de madrugada. */
 @Service
 public class IntegrityRuleService {
 
     public static final String DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 
-    /** "schema.tabela" — só identificadores simples (a etapa 2.3 monta o SELECT com eles). */
+    /** Só identificadores simples: o motor monta o SELECT com eles. */
     private static final Pattern TABLE = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_$]*$");
-    /** Coluna do PostgreSQL: identificador simples (sem espaço, aspas ou ponto e vírgula). */
+    /** Sem espaço, aspas ou ponto e vírgula. */
     private static final Pattern PG_COLUMN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_$]*$");
 
     private final IntegrityRuleRepository repository;
@@ -126,9 +120,7 @@ public class IntegrityRuleService {
         audit(organizationId, userId, "integrity_rule.deleted", row, ipAddress);
     }
 
-    // ------------------------------------------------------------ validação
-
-    /** Junta TODOS os problemas e devolve de uma vez: o usuário corrige tudo numa rodada. */
+    /** Junta todos os problemas: o usuário corrige tudo numa rodada. */
     RuleData validate(UUID organizationId, UUID projectId, RuleRequest request) {
         List<String> errors = new ArrayList<>();
 
@@ -151,7 +143,6 @@ public class IntegrityRuleService {
             errors.add("A regra não verifica nada: ligue uma checagem ou adicione uma comparação de campos.");
         }
 
-        // Campos citados em cada lado (para conferir com as colunas do CSV).
         Set<String> leftFields = new LinkedHashSet<>();
         Set<String> rightFields = new LinkedHashSet<>();
         leftFields.add(request.key().left().trim());
@@ -217,7 +208,7 @@ public class IntegrityRuleService {
         });
     }
 
-    /** PostgreSQL precisa de tabela; CSV não pode ter (o arquivo já É a tabela). */
+    /** PostgreSQL precisa de tabela; CSV não pode ter (o arquivo já é a tabela). */
     private static String table(SourceRow source, SideRequest side, String name, List<String> errors) {
         if (source == null) {
             return null;
@@ -236,9 +227,8 @@ public class IntegrityRuleService {
     }
 
     /**
-     * CSV: sabemos as colunas (foram lidas na importação), então conferimos já.
-     * PostgreSQL: só o formato aqui; a existência da coluna é conferida quando
-     * a verificação roda (precisaria conectar no banco do cliente para saber).
+     * CSV: as colunas são conhecidas e conferidas já. PostgreSQL: só o formato aqui; a existência da coluna
+     * é conferida quando a verificação roda (precisaria conectar no banco do cliente).
      */
     private static void checkFields(SourceRow source, Set<String> fields, String name, List<String> errors) {
         if (source == null) {
@@ -258,8 +248,6 @@ public class IntegrityRuleService {
             }
         }
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private RuleRow find(UUID organizationId, UUID projectId, UUID ruleId) {
         return repository.find(organizationId, projectId, ruleId)

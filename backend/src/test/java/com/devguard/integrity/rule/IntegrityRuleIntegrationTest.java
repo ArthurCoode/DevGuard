@@ -20,11 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Regras de integridade (spec 7.3 e 7.4): cadastro e validação.
- * A EXECUÇÃO das regras chega na etapa 2.3; a lógica de comparação já está
- * coberta por IntegrityComparatorTest.
- */
+/** A execução das regras está em IntegrityRunIntegrationTest; a comparação, em IntegrityComparatorTest. */
 class IntegrityRuleIntegrationTest extends IntegrationTest {
 
     private Account arthur;
@@ -48,14 +44,12 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
 
         checkoutCsv = uploadCsv(projectUrl, "Checkout", "order_id;total_amount;payment_status\n1;10,00;paid\n");
         erpCsv = uploadCsv(projectUrl, "ERP", "pedido_id;valor_total;status_pagamento\n1;10,00;PAGO\n");
-        // A fonte PostgreSQL não precisa conectar nesta etapa: a regra só é validada e salva.
+        // A fonte PostgreSQL não precisa conectar aqui: a regra só é validada e salva.
         postgresId = JsonPath.read(body(postAs(arthur, projectUrl + "/data-sources", """
                 {"name": "Banco do checkout", "environmentId": "%s", "host": "db.exemplo.com", "port": 5432,
                  "database": "loja", "username": "leitura", "password": "x"}
                 """.formatted(productionId)).andExpect(status().isCreated())), "$.id");
     }
-
-    // --------------------------------------------------------------- cadastro
 
     @Test
     void criaRegraComChecagensPadraoEJaAgendada() throws Exception {
@@ -105,7 +99,6 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
                         containsString("Colunas disponíveis: pedido_id, valor_total, status_pagamento"))));
     }
 
-    /** Todos os erros de uma vez: o usuário corrige tudo numa rodada só. */
     @Test
     void variosErrosVoltamJuntos() throws Exception {
         String comparisons = """
@@ -154,7 +147,7 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
     void fonteDeOutroProjetoNaoEEncontrada() throws Exception {
         UUID other = createProject(arthur, "Outro");
         String otherUrl = projectsUrl(arthur.organizationId()) + "/" + other;
-        // Caminho DEFINIDO ([0]) devolve o valor direto (String); com filtro ?() viria uma List.
+        // Caminho definido ([0]) devolve o valor direto (String); com filtro ?() viria uma List.
         productionId = JsonPath.read(body(getAs(arthur, otherUrl)), "$.environments[0].id");
         String foreignCsv = uploadCsv(otherUrl, "Outro CSV", "pedido_id\n1\n");
 
@@ -163,9 +156,6 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.detail").value(containsString("Fonte B não encontrada neste projeto")));
     }
 
-    // ------------------------------------------------------ edição e agenda
-
-    /** Desativar tira da agenda; reativar agenda para já (em vez de esperar o horário antigo). */
     @Test
     void desativarEReativarControlaAAgenda() throws Exception {
         String id = JsonPath.read(body(postAs(arthur, rulesUrl, ruleJson("R", checkoutCsv, null, erpCsv, null, "[]"))), "$.id");
@@ -184,7 +174,6 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.spec.comparisons", hasSize(2)));
     }
 
-    /** ON DELETE RESTRICT: a fonte em uso não some levando as regras junto sem ninguém perceber. */
     @Test
     void fonteUsadaPorRegraNaoPodeSerApagada() throws Exception {
         String id = JsonPath.read(body(postAs(arthur, rulesUrl, ruleJson("R", checkoutCsv, null, erpCsv, null, "[]"))), "$.id");
@@ -196,8 +185,6 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
         deleteAs(arthur, rulesUrl + "/" + id).andExpect(status().isNoContent());
         deleteAs(arthur, projectUrl + "/data-sources/" + erpCsv).andExpect(status().isNoContent());
     }
-
-    // ------------------------------------------------- permissões e isolamento
 
     @Test
     void viewerLeMasNaoCria() throws Exception {
@@ -218,8 +205,6 @@ class IntegrityRuleIntegrationTest extends IntegrationTest {
         getAs(intrusa, rulesUrl + "/" + id).andExpect(status().isNotFound());
         deleteAs(intrusa, rulesUrl + "/" + id).andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------------------ utilidades
 
     private static final String COMPARISONS = """
             [

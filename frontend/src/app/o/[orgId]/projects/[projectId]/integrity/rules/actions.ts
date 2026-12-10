@@ -15,11 +15,8 @@ const transform = z.enum(["NONE", "LOWERCASE", "UPPERCASE", "DIGITS_ONLY"]);
 const column = z.string().trim().min(1, "Escolha a coluna.").max(120);
 
 /**
- * O formulário de regra tem estrutura aninhada (lados, chave, lista de
- * comparações, mapa de status). Em vez de achatar tudo em dezenas de campos
- * do FormData e remontar aqui, o cliente envia UM campo "payload" com o JSON
- * pronto — e aqui ele é VALIDADO de novo com zod. Validar no servidor é
- * obrigatório: o navegador pode mandar qualquer coisa.
+ * O formulário é aninhado (lados, chave, comparações, mapa de status): o cliente envia um campo "payload"
+ * com o JSON pronto, validado de novo aqui com zod.
  */
 const ruleSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para a regra.").max(120),
@@ -84,14 +81,14 @@ export async function saveIntegrityRule(
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof ApiError && error.status === 409) return { fieldErrors: { name: error.message } };
-    // O backend junta TODOS os problemas numa mensagem (fonte, tabela, colunas): mostramos inteira.
+    // O backend junta todos os problemas numa mensagem: mostra inteira.
     return { error: errorMessage(error) };
   }
   revalidateIntegrity(organizationId, projectId); // a lista de regras pode estar no cache do navegador
   redirect(`/o/${organizationId}/projects/${projectId}/integrity/rules/${saved.id}`);
 }
 
-/** O PUT da API recebe a regra inteira: lemos a atual e reenviamos com enabled invertido. */
+/** O PUT da API recebe a regra inteira: lê a atual e reenvia com enabled invertido. */
 export async function toggleIntegrityRule(organizationId: string, projectId: string, ruleId: string): Promise<{ error?: string }> {
   const path = `${rulesPath(organizationId, projectId)}/${ruleId}`;
   try {
@@ -119,10 +116,7 @@ export async function toggleIntegrityRule(organizationId: string, projectId: str
   }
 }
 
-/**
- * "Executar agora": a API roda na hora e devolve a execução já terminada.
- * revalidateIntegrity atualiza esta página E as outras da seção (divergências, lista de regras).
- */
+/** A API roda na hora e devolve a execução já terminada; revalidateIntegrity atualiza as outras telas da seção. */
 export async function runIntegrityRule(
   organizationId: string,
   projectId: string,

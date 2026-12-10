@@ -13,12 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Ambiente de um projeto (spec 12.1): Development, Staging, Production...
- *
- * Guarda organizationId E projectId. O organizationId é redundante (dá para
- * descobrir pelo projeto), mas é de propósito: (1) toda consulta pode filtrar
- * direto pela organização, sem JOIN; (2) a FK composta da V1 garante no banco
- * que o ambiente e o projeto são da mesma organização.
+ * organizationId redundante de propósito: consultas filtram sem JOIN, e a FK composta da V1 garante
+ * que ambiente e projeto são da mesma organização.
  */
 @Entity
 @Table(name = "environments")

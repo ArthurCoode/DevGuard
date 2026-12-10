@@ -5,18 +5,9 @@ import { Card, Logo, Skeleton } from "@/components/ui";
 import { getMe } from "@/lib/data";
 import { AcceptInvitationForm } from "./accept-form";
 
-/*
- * referrer "no-referrer": o token do convite está no ENDEREÇO desta página.
- * Se ela tivesse um link para outro site, o navegador poderia mandar o
- * endereço completo no cabeçalho Referer. Com no-referrer, não manda nada.
- */
+/* O token está no endereço: no-referrer impede que ele vaze pelo cabeçalho Referer. */
 export const metadata: Metadata = { title: "Convite", referrer: "no-referrer" };
 
-/**
- * Página do convite. Para chegar aqui a pessoa precisa estar logada (o proxy
- * manda para /login?next=/invite/... e o login traz de volta). Aqui ela vê
- * com qual conta está e confirma.
- */
 export default function InvitePage({ params }: PageProps<"/invite/[token]">) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">

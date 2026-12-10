@@ -26,15 +26,9 @@ public class SlugGenerator {
         return unique(name, organizationRepository::existsBySlug);
     }
 
-    /**
-     * Versão genérica: quem chama diz o que é "já existe" para o seu caso
-     * (slug de organização é único global; slug de projeto, só dentro da
-     * organização). Predicate<String> é uma função String -> boolean.
-     */
     public static String unique(String name, Predicate<String> alreadyExists) {
         String base = slugify(name);
         String candidate = base;
-        // Se já existir, acrescenta um sufixo curto aleatório: "foco-3f9a".
         while (alreadyExists.test(candidate)) {
             candidate = base + "-" + Integer.toHexString(ThreadLocalRandom.current().nextInt(0x1000, 0x10000));
         }
@@ -42,7 +36,7 @@ public class SlugGenerator {
     }
 
     public static String slugify(String input) {
-        // NFD separa a letra do acento ("ã" vira "a" + "~"); depois removemos os acentos.
+        // NFD separa a letra do acento; depois os acentos são removidos.
         String withoutAccents = Normalizer.normalize(input, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
         String slug = withoutAccents.toLowerCase(Locale.ROOT)

@@ -14,12 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Membros de uma organização: listar, mudar papel, remover e sair.
- *
- * Três camadas de regra, nesta ordem, em toda alteração:
- *  1. OrganizationAccess -> o autor participa da organização com papel suficiente?
- *  2. MembershipPolicy   -> o autor pode mexer NESTE membro e conceder ESTE papel?
- *  3. Invariante         -> a organização continua com pelo menos um OWNER?
+ * Três camadas, nesta ordem: OrganizationAccess (participa com papel suficiente?), MembershipPolicy
+ * (pode mexer neste membro e dar este papel?) e a invariante de pelo menos um OWNER.
  */
 @Service
 public class MemberService {
@@ -37,7 +33,6 @@ public class MemberService {
         this.auditService = auditService;
     }
 
-    /** Todo membro pode ver quem mais participa da organização. */
     @Transactional(readOnly = true)
     public List<MemberView> list(UUID organizationId, UUID userId) {
         access.require(organizationId, userId, Role.VIEWER);
@@ -72,13 +67,7 @@ public class MemberService {
         return MemberView.from(target);
     }
 
-    /**
-     * Remove um membro. Se o autor remove a si mesmo, é "sair da organização":
-     * qualquer papel pode sair (desde que não seja o último OWNER).
-     *
-     * Não é preciso encerrar sessões nem invalidar tokens: como o acesso é
-     * conferido no banco a cada requisição, a pessoa perde o acesso na hora.
-     */
+    /** Não é preciso encerrar sessões: o acesso é conferido no banco a cada requisição. */
     @Transactional
     public void remove(UUID organizationId, UUID actorId, UUID targetUserId, String ipAddress) {
         boolean leaving = actorId.equals(targetUserId);
@@ -109,7 +98,7 @@ public class MemberService {
                 .orElseThrow(() -> new NotFoundException("Membro não encontrado."));
     }
 
-    /** Invariante: uma organização sem OWNER ficaria sem ninguém com controle total. */
+    /** Uma organização sem OWNER ficaria sem ninguém com controle total. */
     private void ensureAnotherOwnerRemains(UUID organizationId) {
         if (membershipRepository.countByOrganizationAndRole(organizationId, Role.OWNER) <= 1) {
             throw new ConflictException("A organização precisa ter pelo menos um OWNER. "

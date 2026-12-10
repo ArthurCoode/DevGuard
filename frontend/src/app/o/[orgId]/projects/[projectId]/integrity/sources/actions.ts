@@ -9,7 +9,7 @@ import type { ConnectionTest, CsvPreview, DataSource } from "@/lib/types";
 export type SourceFormState = {
   error?: string;
   fieldErrors?: Record<string, string>;
-  /** Valores digitados, para o formulário não "esvaziar" quando dá erro. NUNCA inclui a senha. */
+  /** Valores digitados, para o formulário não esvaziar quando dá erro. Nunca inclui a senha. */
   values?: Record<string, string>;
   createdAt?: number;
 };
@@ -17,7 +17,6 @@ export type SourceFormState = {
 const sourcesPath = (organizationId: string, projectId: string) =>
   `/api/organizations/${organizationId}/projects/${projectId}/data-sources`;
 
-/** Mesmas regras do backend (DataSourceDtos): falha aqui = resposta imediata, sem ida à API. */
 const postgresSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para a fonte.").max(120),
   environmentId: z.string().min(1, "Escolha o ambiente."),
@@ -66,12 +65,7 @@ export async function createPostgresSource(
 
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
-/**
- * O arquivo passa pelo servidor do Next e segue para a API em multipart.
- * Por que não mandar do navegador direto para a API? Porque o token fica
- * num cookie httpOnly que só o servidor do Next lê — o navegador nunca
- * tem acesso a ele (é o que protege a sessão contra XSS).
- */
+/** O arquivo passa pelo servidor do Next: o token fica num cookie httpOnly que só ele lê. */
 export async function uploadCsvSource(
   organizationId: string,
   projectId: string,
@@ -147,7 +141,6 @@ export async function deleteSource(organizationId: string, projectId: string, so
   }
 }
 
-/** 409 (nome repetido) e erros de campo da API viram erro no campo certo. */
 function apiFailure(error: unknown, values: Record<string, string>, fallbackField = "name"): SourceFormState {
   if (error instanceof ApiError) {
     if (Object.keys(error.fieldErrors).length > 0) return { fieldErrors: error.fieldErrors, values };

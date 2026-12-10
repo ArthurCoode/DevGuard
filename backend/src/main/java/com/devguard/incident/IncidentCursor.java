@@ -6,13 +6,7 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Cursor da lista de incidentes: (opened_at, id), o mesmo padrão do
- * EventCursor (ver a explicação lá: cursor x OFFSET).
- *
- * opened_at nunca muda, então a paginação é estável mesmo com incidentes
- * sendo atualizados enquanto alguém navega.
- */
+/** opened_at nunca muda: a paginação fica estável mesmo com incidentes sendo atualizados. */
 public record IncidentCursor(Instant openedAt, UUID id) {
 
     public String encode() {

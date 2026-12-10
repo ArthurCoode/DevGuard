@@ -14,10 +14,8 @@ import type {
 import { cn } from "./ui";
 
 /**
- * Cores com significado fixo em todo o app:
- *   verde = ok · vermelho = falha/parada · amarelo = atrasada · azul = em andamento.
- * (O laranja é a cor da MARCA e de ação; nunca é usado como "status".)
- * Sempre com TEXTO junto: cor sozinha não serve para quem é daltônico.
+ * verde = ok · vermelho = falha/parada · amarelo = atrasada · azul = em andamento.
+ * O laranja é da marca e de ação, nunca status. Sempre com texto junto: cor sozinha não serve para daltônicos.
  */
 
 const SEQUENCE: Record<SequenceStatus, { label: string; tone: Tone }> = {
@@ -82,8 +80,6 @@ export function stepStateInfo(state: SequenceStepState) {
   return STEP[state];
 }
 
-// ------------------------------------------------------------------ integridade de dados
-
 export function DivergenceStatusPill({ status }: { status: DivergenceStatus }) {
   const { label, tone } = DIVERGENCE_STATUS[status];
   return <Pill tone={tone}>{label}</Pill>;
@@ -116,8 +112,6 @@ export function SourceStatusPill({ status }: { status: SourceStatus }) {
   const { label, tone } = SOURCE[status];
   return <Pill tone={tone}>{label}</Pill>;
 }
-
-// ------------------------------------------------------------------ incidentes
 
 export function IncidentStatusPill({ status }: { status: IncidentStatus }) {
   const { label, tone } = INCIDENT_STATUS[status];

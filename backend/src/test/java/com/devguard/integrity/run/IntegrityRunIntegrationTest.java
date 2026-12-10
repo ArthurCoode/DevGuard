@@ -26,14 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Motor de verificação ponta a ponta (spec 7.5, 7.6 e 7.7): executa regras de
- * verdade, contra CSVs e contra um PostgreSQL de verdade (o do Testcontainers).
- *
  * Cenário base (checkout x ERP):
- *   pedido 1: valor diferente (10,00 x 9,00)   -> VALUE_MISMATCH
- *   pedido 2: só existe no checkout            -> MISSING_IN_RIGHT
- *   pedido 3: status diferente (paid x PENDENTE)-> STATUS_MISMATCH
- *   pedido 4: tudo certo                        -> válido
+ * pedido 1: valor diferente (10,00 x 9,00) -> VALUE_MISMATCH
+ * pedido 2: só existe no checkout           -> MISSING_IN_RIGHT
+ * pedido 3: status diferente (paid x PENDENTE) -> STATUS_MISMATCH
+ * pedido 4: tudo certo                      -> válido
  */
 class IntegrityRunIntegrationTest extends IntegrationTest {
 
@@ -85,8 +82,6 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
         erpCsv = uploadCsv("ERP", ERP);
     }
 
-    // ------------------------------------------------------------- execução
-
     @Test
     void execucaoManualRegistraNumerosEDivergencias() throws Exception {
         String ruleId = createRule("Pedidos x ERP", checkoutCsv, null, erpCsv, null);
@@ -115,11 +110,9 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[?(@.type == 'MISSING_IN_RIGHT')].severity").value("HIGH"))
                 .andExpect(jsonPath("$.items[?(@.type == 'STATUS_MISMATCH')].status").value("NEW"));
 
-        // Histórico: cada divergência nasce com um evento DETECTED.
         assertEquals(3, countEvents(ruleId, "DETECTED"));
     }
 
-    /** O coração da deduplicação: rodar de novo não cria divergências novas. */
     @Test
     void mesmaDivergenciaEmDuasExecucoesViraUmRegistroSo() throws Exception {
         String ruleId = createRule("R", checkoutCsv, null, erpCsv, null);
@@ -138,9 +131,8 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
     }
 
     /**
-     * Corrigiu o dado: a divergência SOME (still_present = false), mas o status
-     * continua o que era — resolver é decisão humana. Se o problema voltar,
-     * ela reaparece no mesmo registro; se estava RESOLVIDA, reabre como NEW.
+     * Corrigiu o dado: a divergência some (still_present = false), mas o status continua o que era.
+     * Se o problema voltar, ela reaparece no mesmo registro; se estava RESOLVIDA, reabre como NEW.
      */
     @Test
     void divergenciaCorrigidaSomeEQuandoVoltaReaparece() throws Exception {
@@ -157,7 +149,7 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].status").value("NEW"))
                 .andExpect(jsonPath("$.items[0].clearedAt").exists());
 
-        // Alguém marcou como resolvida (o fluxo pela API chega na etapa 2.4)...
+        // Alguém marcou como resolvida...
         jdbc.update("UPDATE divergences SET status = 'RESOLVED' WHERE rule_id = ?::uuid AND record_key = '1'", ruleId);
         setErpValue("1", "8,00"); // ...e o problema voltou.
         postAs(arthur, runUrl(ruleId), "{}")
@@ -166,7 +158,7 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
 
         getAs(arthur, divergencesUrl() + "?ruleId=" + ruleId + "&status=NEW&stillPresent=true")
                 .andExpect(jsonPath("$.items[?(@.recordKey == '1')].rightValue").value("8,00"))
-                // Filtro [?()] sempre devolve uma LISTA: [null], não null. Por isso contains(nullValue()).
+                // Filtro [?()] sempre devolve uma lista: [null], não null. Por isso contains(nullValue()).
                 .andExpect(jsonPath("$.items[?(@.recordKey == '1')].clearedAt").value(contains(nullValue())));
         assertEquals(1, countEvents(ruleId, "CLEARED"));
         assertEquals(1, countEvents(ruleId, "REAPPEARED"));
@@ -175,7 +167,7 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
     @Test
     void segundaExecucaoSimultaneaDa409() throws Exception {
         String ruleId = createRule("R", checkoutCsv, null, erpCsv, null);
-        // Simula uma execução em andamento (o job pegou a regra neste instante).
+        // Simula uma execução em andamento.
         jdbc.update("""
                 INSERT INTO integrity_runs (organization_id, project_id, rule_id, trigger, status,
                                             left_source_label, right_source_label)
@@ -188,11 +180,10 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.detail").value(containsString("já está em execução")));
     }
 
-    /** O job pega a regra vencida, roda e já agenda a próxima. */
     @Test
     void jobExecutaRegrasVencidasEAgendaAProxima() throws Exception {
         String ruleId = createRule("R", checkoutCsv, null, erpCsv, null);
-        // O banco é compartilhado pela suíte: empurra as regras dos OUTROS testes para longe.
+        // O banco é compartilhado pela suíte: empurra as regras dos outros testes para longe.
         jdbc.update("UPDATE integrity_rules SET next_run_at = now() + interval '1 day' WHERE id <> ?::uuid", ruleId);
         jdbc.update("UPDATE integrity_rules SET next_run_at = now() - interval '1 minute' WHERE id = ?::uuid", ruleId);
 
@@ -229,9 +220,7 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
         postAs(arthur, runUrl(ruleId), "{}").andExpect(status().isOk()); // regra liberada de novo
     }
 
-    // ------------------------------------------------------------ PostgreSQL
-
-    /** Banco "do cliente" de verdade, lido por um usuário SÓ DE LEITURA. */
+    /** Banco "do cliente" de verdade, lido por um usuário só de leitura. */
     @Test
     void comparaCsvComTabelaDoPostgres() throws Exception {
         String table = "erp_pedidos_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -268,8 +257,6 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value(containsString("não existe")))
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.not(containsString(READ_PASSWORD))));
     }
-
-    // ------------------------------------------------------------ permissões
 
     @Test
     void viewerVeDivergenciasSemValoresEDeveloperVeTudo() throws Exception {
@@ -310,8 +297,6 @@ class IntegrityRunIntegrationTest extends IntegrationTest {
                 """, Integer.class, ruleId, ruleId);
         assertEquals(0, left);
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private String runUrl(String ruleId) {
         return projectUrl + "/integrity-rules/" + ruleId + "/run";

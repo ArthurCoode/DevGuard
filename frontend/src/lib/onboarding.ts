@@ -5,18 +5,8 @@ import { getApiKeys, getAlertRules, getDataSources, getIntegrityRules, getInvita
 import type { OperationSummary, Page } from "./types";
 
 /**
- * CHECKLIST DE PRIMEIROS PASSOS.
- *
- * De onde vem o "feito"? Do PRÓPRIO ESTADO do projeto, não de cliques
- * marcados. Se existe uma chave de integração, o passo "criar chave" está
- * feito, não importa por onde a pessoa criou. Vantagens:
- *   - nunca mente (não dá para marcar sem fazer, nem esquecer de marcar);
- *   - não precisa de tabela nova no banco: tudo já existe nos endpoints.
- *
- * Custo: 8 leituras em paralelo (Promise.allSettled). Para um MVP é ok,
- * porque o layout do projeto não é refeito a cada troca de aba. Se pesar,
- * o próximo passo é um endpoint único no backend (GET .../onboarding) que
- * responde tudo com um SELECT de vários EXISTS(...) — uma ida ao banco.
+ * O "feito" vem do estado do projeto, não de cliques: nunca mente e não precisa de tabela nova.
+ * Custo: 8 leituras em paralelo; se pesar, um GET .../onboarding com vários EXISTS(...) resolve numa ida ao banco.
  */
 
 export type OnboardingStep = {
@@ -29,7 +19,6 @@ export type OnboardingStep = {
   optional?: boolean;
 };
 
-/** Só sabemos se existe pelo menos uma operação: basta pedir 1 item. */
 async function hasOperations(organizationId: string, projectId: string): Promise<boolean> {
   const page = await api<Page<OperationSummary>>(
     `/api/organizations/${organizationId}/projects/${projectId}/operations?limit=1`,
@@ -37,11 +26,7 @@ async function hasOperations(organizationId: string, projectId: string): Promise
   return page.items.length > 0;
 }
 
-/**
- * allSettled e não all: se UMA leitura falhar (API lenta, permissão), o
- * passo aparece como "não feito" e o resto do checklist continua de pé.
- * Um guia de ajuda nunca deve derrubar a página.
- */
+/** allSettled e não all: se uma leitura falhar, o passo aparece como pendente e o resto continua. */
 function settled<T>(result: PromiseSettledResult<T>, fallback: T): T {
   return result.status === "fulfilled" ? result.value : fallback;
 }
@@ -93,13 +78,12 @@ export async function getOnboarding(organizationId: string, projectId: string): 
       done: settled(alertRules, []).length > 0,
     },
     {
-      // Passo da EMPRESA (não do projeto): feito em qualquer projeto, vale para todos.
+      // Passo da empresa, não do projeto: feito em qualquer projeto, vale para todos.
       id: "team",
       title: "Convidar a equipe",
       description: "Chame quem também precisa acompanhar o sistema. Basta o e-mail da pessoa.",
       href: `/o/${organizationId}/team`,
       action: "Convidar",
-      // Feito se já tem mais alguém OU um convite esperando resposta.
       done: settled(members, []).length > 1 || settled(invitations, []).length > 0,
     },
     {

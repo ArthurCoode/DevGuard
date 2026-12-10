@@ -4,28 +4,13 @@ import com.devguard.incident.IncidentCorrelator.Status;
 import com.devguard.shared.web.ApiExceptions.BadRequestException;
 
 /**
- * Regras do ciclo de vida de um incidente:
- *
- *   OPEN ──► INVESTIGATING ──► MITIGATED ──► RESOLVED
- *     (alguém assumiu)   (sangramento parou)  (causa entendida e corrigida)
- *
- * MITIGADO x RESOLVIDO é a distinção mais importante: "reiniciei o servidor
- * e voltou" é MITIGAR (o cliente parou de ser afetado). RESOLVER é saber POR
- * QUE caiu e corrigir a causa — senão o mesmo incidente volta semana que vem.
- *
- * Por isso, para RESOLVER, a DevGuard exige por escrito:
- *   - causa raiz (o que realmente provocou o problema);
- *   - resumo da resolução (o que foi feito).
- * É o embrião de um "postmortem": o registro que evita repetir o erro.
- *
- * Qualquer status pode ir para qualquer outro (inclusive reabrir), pelo mesmo
- * motivo das divergências: fluxo rígido faz a equipe pular etapas à toa.
+ * MITIGADO (o cliente parou de ser afetado) x RESOLVIDO (causa entendida e corrigida): para resolver,
+ * a DevGuard exige causa raiz e resumo. Qualquer status pode ir para qualquer outro: fluxo rígido faz pular etapas.
  */
 public final class IncidentWorkflow {
 
     static final int MIN_TEXT = 10;
 
-    /** Textos validados e normalizados (sem espaços nas pontas; null se vazios). */
     public record Validated(String note, String rootCause, String resolutionSummary) {
     }
 

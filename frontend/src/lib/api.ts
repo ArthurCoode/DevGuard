@@ -6,14 +6,10 @@ import { ACCESS_COOKIE } from "./auth-cookies";
 import { API_URL } from "./config";
 
 /**
- * Cliente da API para o SERVIDOR do Next (Server Components e Server Actions).
- *
- * import "server-only": se alguém importar este arquivo num Client Component
- * por engano, o build FALHA. É a garantia de que o código que mexe com o
- * token nunca vai parar no navegador.
+ * import "server-only": importar isto num Client Component quebra o build, então o código que mexe
+ * com o token nunca vai parar no navegador.
  */
 
-/** Erro da API no formato ProblemDetail (RFC 9457), que o backend já devolve. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -28,13 +24,8 @@ export class ApiError extends Error {
 type ApiOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  /**
-   * Upload (multipart). NÃO definimos o Content-Type: o fetch monta sozinho
-   * "multipart/form-data; boundary=..." — se escrevermos à mão, falta o
-   * boundary e o servidor não consegue separar as partes.
-   */
+  /** Sem Content-Type: o fetch monta "multipart/form-data; boundary=..."; escrito à mão, faltaria o boundary. */
   form?: FormData;
-  /** Para login/cadastro/refresh: rotas que não levam o access token. */
   anonymous?: boolean;
 };
 
@@ -43,10 +34,8 @@ export async function api<T>(path: string, { method = "GET", body, form, anonymo
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  // Quem chama a API é o SERVIDOR do Next, não o navegador. Sem isto, a API
-  // registraria o "User-Agent" do Node em todas as sessões, e a tela "Minha
-  // conta" não conseguiria dizer "Chrome no Windows" ou "Safari no iPhone".
-  // Repassamos o do navegador (é só um rótulo; nada de segurança depende dele).
+  // Quem chama a API é o servidor do Next: sem isto, todas as sessões teriam o User-Agent do Node.
+  // É só um rótulo; nada de segurança depende dele.
   const userAgent = await browserUserAgent();
   if (userAgent) {
     headers["User-Agent"] = userAgent;
@@ -71,9 +60,7 @@ export async function api<T>(path: string, { method = "GET", body, form, anonymo
   }
 
   if (response.status === 401 && !anonymous) {
-    // A sessão acabou (revogada, expirada, usuário removido). O route handler
-    // limpa os cookies e manda para o login — redirecionar direto para /login
-    // com os cookies antigos faria o proxy devolver o usuário para cá em loop.
+    // O route handler limpa os cookies antes do /login: com os cookies antigos, o proxy devolveria para cá em loop.
     redirect("/auth/expired");
   }
 
@@ -81,8 +68,7 @@ export async function api<T>(path: string, { method = "GET", body, form, anonymo
     throw await toApiError(response);
   }
 
-  // 204 (sem conteúdo) e 202 (aceito, sem corpo) não têm JSON para ler:
-  // chamar response.json() num corpo vazio lança erro. Lemos o texto antes.
+  // 204 e 202 vêm sem corpo, e response.json() num corpo vazio lança erro.
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
@@ -91,7 +77,7 @@ async function browserUserAgent(): Promise<string | null> {
   try {
     return (await requestHeaders()).get("user-agent");
   } catch {
-    // Fora de uma requisição (ex.: durante o build) não há navegador.
+    // Fora de uma requisição (ex.: no build) não há navegador.
     return null;
   }
 }
@@ -109,7 +95,6 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
 }
 
-/** Mensagem amigável para exibir ao usuário a partir de qualquer erro. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 403) {

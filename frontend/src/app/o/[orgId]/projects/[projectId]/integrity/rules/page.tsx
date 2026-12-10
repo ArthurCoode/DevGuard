@@ -88,7 +88,7 @@ function SideLabel({ side }: { side: IntegrityRule["left"] }) {
   );
 }
 
-/** Cada regra busca a SUA última execução, dentro do próprio Suspense: a lista aparece antes. */
+/** Cada regra busca a sua última execução no próprio Suspense: a lista aparece antes. */
 async function LastRun({ orgId, projectId, ruleId, now }: { orgId: string; projectId: string; ruleId: string; now: number }) {
   const [last] = await getIntegrityRuns(orgId, projectId, ruleId, 1);
   if (!last) return <span className="text-xs text-faint">Nunca executada</span>;

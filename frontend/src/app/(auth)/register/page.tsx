@@ -12,7 +12,6 @@ export default function RegisterPage() {
     <Card className="p-6">
       <h1 className="text-lg font-semibold">Criar conta</h1>
       <p className="mb-6 mt-1 text-sm text-muted">Você será o dono (OWNER) da nova organização.</p>
-      {/* Suspense: o formulário lê ?next= da URL, que só existe na hora do pedido. */}
       <Suspense fallback={<Skeleton className="h-96" />}>
         <div className="mb-4 empty:hidden">
           <InviteNotice />

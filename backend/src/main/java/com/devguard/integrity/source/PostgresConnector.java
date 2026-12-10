@@ -16,21 +16,9 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * Conecta no PostgreSQL DO CLIENTE (não confundir com o banco da DevGuard).
- *
- * Por que DriverManager e não um pool (Hikari)? Cada fonte é um banco
- * diferente, usado de vez em quando (teste, verificação agendada). Um pool por
- * fonte manteria conexões abertas à toa no servidor do cliente. Abrimos,
- * usamos e fechamos.
- *
- * TRÊS CINTOS DE SEGURANÇA:
- *  1. NetworkGuard: só conecta em endereço público já validado (anti-SSRF);
- *  2. sessão SOMENTE LEITURA (default_transaction_read_only=on): mesmo que o
- *     usuário cadastrado tenha permissão de escrita, a DevGuard não consegue
- *     alterar nada — a spec 7.8 proíbe modificar dados externos;
- *  3. timeouts curtos: um banco lento ou um firewall que "engole" pacotes não
- *     prende uma thread nossa por minutos.
- * Mesmo assim, o certo é o cliente criar um usuário só de leitura para nós.
+ * DriverManager e não um pool: cada fonte é um banco diferente, usado de vez em quando.
+ * Proteções: NetworkGuard (anti-SSRF), sessão somente leitura (default_transaction_read_only=on, a DevGuard
+ * nunca altera dados externos) e timeouts curtos. Mesmo assim, o cliente deve criar um usuário só de leitura.
  */
 @Component
 public class PostgresConnector {
@@ -46,10 +34,9 @@ public class PostgresConnector {
         this.guard = new NetworkGuard(allowPrivateNetworks, InetAddress::getAllByName);
     }
 
-    /** Dados de conexão já com a senha em texto puro (só existe em memória, durante o uso). */
     public record ConnectionSpec(String host, int port, String database, String username, String password,
                                  String sslMode) {
-        /** Um record mostraria TODOS os campos no toString — inclusive a senha, se alguém logar o objeto. */
+        /** Classe e não record: o toString de um record mostraria a senha. */
         @Override
         public String toString() {
             return "ConnectionSpec[" + username + "@" + host + ":" + port + "/" + database + "]";
@@ -72,7 +59,6 @@ public class PostgresConnector {
                 version = rs.getString(1);
             }
             List<String> tables = new ArrayList<>();
-            // Só o que o usuário consegue LER: o mesmo que a DevGuard vai poder comparar.
             try (ResultSet rs = statement.executeQuery("""
                     SELECT table_schema || '.' || table_name
                     FROM information_schema.tables
@@ -93,17 +79,16 @@ public class PostgresConnector {
         }
     }
 
-    /** Abre uma conexão somente leitura. Quem chama é responsável por fechá-la (try-with-resources). */
+    /** Quem chama fecha a conexão (try-with-resources). */
     public Connection open(ConnectionSpec spec) throws SQLException {
         InetAddress address = guard.check(spec.host());
-        // Conectamos no IP VALIDADO, não no nome (ver NetworkGuard: DNS rebinding).
+        // Conecta no IP validado, não no nome (DNS rebinding).
         String hostLiteral = address instanceof Inet6Address
                 ? "[" + address.getHostAddress() + "]"
                 : address.getHostAddress();
         String url = "jdbc:postgresql://" + hostLiteral + ":" + spec.port() + "/" + spec.database();
 
-        // Usuário e senha vão em Properties, NUNCA concatenados na URL: assim
-        // um "&" ou "?" na senha não vira parâmetro do driver (injeção).
+        // Usuário e senha em Properties, nunca na URL: um "&" ou "?" na senha não vira parâmetro do driver.
         Properties properties = new Properties();
         properties.setProperty("user", spec.username());
         properties.setProperty("password", spec.password());
@@ -118,10 +103,6 @@ public class PostgresConnector {
         return DriverManager.getConnection(url, properties);
     }
 
-    /**
-     * SQLState é o "código de erro" padrão do SQL. Traduzimos os mais comuns
-     * para algo que um humano saiba resolver.
-     */
     static String friendlyMessage(SQLException e, ConnectionSpec spec) {
         String state = e.getSQLState() == null ? "" : e.getSQLState();
         String message;

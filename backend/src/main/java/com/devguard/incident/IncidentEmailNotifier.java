@@ -16,14 +16,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * E-mail quando um incidente ABRE. Mesmas decisões do AlertEmailNotifier
- * (AFTER_COMMIT, um e-mail por pessoa, falha só vai para o log, SMTP opcional),
- * e usa a MESMA preferência (emailAlerts) e o mesmo interruptor
- * (devguard.alerts.email.enabled): para quem recebe, incidente é um alerta
- * mais importante, não um canal separado para configurar.
- *
- * Diferença: o e-mail traz o LINK do incidente. Quem recebe às 3h da manhã
- * precisa chegar no contexto com um clique, não procurar no sistema.
+ * Mesmas decisões do AlertEmailNotifier, e a mesma preferência (emailAlerts) e interruptor:
+ * para quem recebe, incidente é um alerta mais importante, não um canal separado.
  */
 @Component
 public class IncidentEmailNotifier {

@@ -31,17 +31,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Consulta de operações (spec 6.3 e 6.4). Todo membro (VIEWER ou acima) pode
- * ver operações e timelines — elas não expõem payloads.
- */
+/** VIEWER pode ver operações e timelines: elas não expõem payloads. */
 @Service
 public class OperationQueryService {
 
     static final int DEFAULT_LIMIT = 50;
     static final int MAX_LIMIT = 200;
 
-    /** Uma timeline com milhares de etapas não cabe numa tela nem numa resposta razoável. */
     static final int MAX_TIMELINE_EVENTS = 500;
 
     private static final Set<String> SEQUENCE_STATUSES = Set.of("IN_PROGRESS", "COMPLETED", "COMPLETED_LATE", "STALLED");
@@ -110,7 +106,6 @@ public class OperationQueryService {
             params.addValue("to", Timestamp.from(filter.to()));
         }
         if (filter.cursor() != null && !filter.cursor().isBlank()) {
-            // Mesmo formato de cursor dos eventos: (instante, id). Aqui o instante é last_event_at.
             EventCursor cursor = EventCursor.decode(filter.cursor())
                     .orElseThrow(() -> new BadRequestException("cursor inválido."));
             sql.append(" AND (o.last_event_at, o.id) < (:cursorAt, :cursorId)");
@@ -171,10 +166,8 @@ public class OperationQueryService {
     }
 
     /**
-     * Na tela de detalhe, o progresso é calculado NA HORA com o mesmo
-     * SequenceEvaluator do job. Assim quem olha a timeline nunca vê um status
-     * de até 30 s atrás. A listagem usa o valor gravado pelo job, que é o que
-     * permite filtrar e paginar por status sem recalcular tudo.
+     * No detalhe, o progresso é calculado na hora com o mesmo SequenceEvaluator do job (nunca defasado).
+     * A listagem usa o valor gravado pelo job, que permite filtrar e paginar por status.
      */
     private SequenceProgress sequenceProgress(OperationSummary operation, List<RawEvent> events, Instant now) {
         if (operation.sequenceId() == null) {

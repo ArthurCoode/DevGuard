@@ -14,7 +14,6 @@ import {
   type InviteState,
 } from "./actions";
 
-/** O que cada papel pode fazer, em uma linha — aparece no formulário de convite. */
 const ROLE_HINT: Record<Role, string> = {
   VIEWER: "Só consulta: vê tudo, não muda nada.",
   DEVELOPER: "Consulta e cuida dos problemas e dos dados que não batem.",
@@ -71,10 +70,8 @@ export function InviteForm({ organizationId, roles }: { organizationId: string; 
 }
 
 /**
- * O link do convite aparece UMA vez (o banco só guarda o hash do token).
- * O endereço completo é montado AQUI, no navegador, com a origem real da
- * página — assim funciona igual em localhost, homologação ou produção, sem
- * configurar "URL pública" em lugar nenhum.
+ * O link aparece uma vez (o banco só guarda o hash). Montado no navegador com a origem real da página:
+ * funciona igual em localhost e em produção, sem configurar URL pública.
  */
 function InviteLink({ token, email }: { token: string; email: string }) {
   const [copied, setCopied] = useState(false);
@@ -105,11 +102,6 @@ function InviteLink({ token, email }: { token: string; email: string }) {
   );
 }
 
-/**
- * Trocar papel e remover. Confirmação em dois cliques para remover (não
- * tem desfazer). Sem permissão sobre esta pessoa (ex.: ela é Dono e eu sou
- * Admin), mostra só o papel, sem controles.
- */
 export function MemberActions({
   organizationId,
   userId,
@@ -156,7 +148,7 @@ export function MemberActions({
         onChange={(event) => run(() => changeRole(organizationId, userId, event.target.value as Role))}
         className="h-9 rounded-lg border border-line-strong bg-field px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-60"
       >
-        {/* Se o papel atual não estiver entre os que posso dar, ele ainda aparece (só não dá para escolher de novo). */}
+        {/* O papel atual aparece mesmo se eu não puder concedê-lo (só não dá para escolher de novo). */}
         {(roles.includes(role) ? roles : [role, ...roles]).map((item) => (
           <option key={item} value={item} disabled={!roles.includes(item)}>
             {ROLE_LABEL[item]}

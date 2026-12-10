@@ -15,7 +15,6 @@ import {
 
 type Environment = { id: string; name: string };
 
-/** Duas abas: o formulário de banco e o de arquivo têm campos bem diferentes. */
 export function NewSourceForms({
   organizationId,
   projectId,
@@ -97,7 +96,7 @@ function PostgresForm({
       </div>
       <div className="grid gap-3 md:grid-cols-[1.3fr_1.3fr_1fr]">
         <Field label="Usuário" name="username" placeholder="devguard_leitura" defaultValue={values.username} error={errors.username} autoComplete="off" />
-        {/* new-password: impede o navegador de preencher com a SUA senha salva da DevGuard. */}
+        {/* new-password: impede o navegador de preencher com a sua senha salva da DevGuard. */}
         <Field label="Senha" name="password" type="password" error={errors.password} autoComplete="new-password" />
         <SelectField label="SSL" name="sslMode" defaultValue={values.sslMode || "require"} error={errors.sslMode}>
           <option value="require">require (recomendado)</option>
@@ -161,10 +160,6 @@ function CsvForm({
   );
 }
 
-/**
- * Ações de cada fonte. O resultado do teste aparece no próprio cartão
- * (versão do servidor, latência e as tabelas que o usuário consegue ler).
- */
 export function SourceActions({
   organizationId,
   projectId,

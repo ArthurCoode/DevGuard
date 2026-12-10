@@ -1,10 +1,8 @@
 import type { AlertRuleType } from "./types";
 
 /**
- * Rótulos dos tipos de regra. Fica num arquivo "neutro" (nem servidor nem
- * cliente) porque os dois lados usam. Um objeto exportado de um arquivo
- * "use client" NÃO chega como objeto num Server Component — chega como uma
- * referência para o navegador. Constantes compartilhadas moram em lib/.
+ * Num arquivo neutro (nem servidor nem cliente): um objeto exportado de um arquivo "use client" chega
+ * num Server Component como referência, não como objeto.
  */
 export const RULE_TYPES: Record<AlertRuleType, { label: string; help: string }> = {
   OPERATIONS_STALLED: { label: "Operações paradas", help: "Dispara quando N ou mais operações ficam paradas na janela." },

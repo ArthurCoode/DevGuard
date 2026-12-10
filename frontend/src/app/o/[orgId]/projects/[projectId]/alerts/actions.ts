@@ -39,7 +39,6 @@ export async function createAlertRule(
   };
   const parsed = ruleSchema.safeParse({
     ...values,
-    // "Nenhum evento" não usa limiar: não mandamos o campo.
     threshold: values.type === "NO_EVENTS" || values.threshold === "" ? undefined : values.threshold,
   });
   if (!parsed.success) {
@@ -64,7 +63,7 @@ export async function createAlertRule(
   return { createdAt: Date.now() };
 }
 
-/** Pausar/reativar. O PUT recebe a regra inteira (exceto o tipo, que não muda). */
+/** O PUT recebe a regra inteira (exceto o tipo, que não muda). */
 export async function toggleAlertRule(organizationId: string, projectId: string, rule: AlertRule): Promise<{ error?: string }> {
   try {
     await api(`/api/organizations/${organizationId}/projects/${projectId}/alert-rules/${rule.id}`, {

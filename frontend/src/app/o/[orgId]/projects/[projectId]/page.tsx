@@ -10,13 +10,7 @@ import { formatDuration, formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Operações" };
 
-/**
- * Lista de operações do projeto (spec 6.3/6.4).
- *
- * Os filtros moram na URL (?status=failed&environment=production). Vantagens:
- * o link pode ser compartilhado ("olha essas vendas paradas"), o botão
- * voltar do navegador funciona, e recarregar a página mantém o filtro.
- */
+/** Filtros na URL: o link pode ser compartilhado, o voltar do navegador funciona e recarregar mantém o filtro. */
 export default function OperationsPage({ params, searchParams }: PageProps<"/o/[orgId]/projects/[projectId]">) {
   return (
     <Suspense fallback={<OperationsSkeleton />}>
@@ -25,7 +19,6 @@ export default function OperationsPage({ params, searchParams }: PageProps<"/o/[
   );
 }
 
-/** Atalhos de filtro: cada um vira um link com os parâmetros certos. */
 const QUICK_FILTERS = [
   { key: "all", label: "Todas", query: {} },
   { key: "failed", label: "Com falha", query: { status: "failed" } },
@@ -72,7 +65,6 @@ async function Operations({
   const hasFilters = Boolean(filters.status || filters.sequenceStatus || filters.environment || filters.correlationId);
   const now = await getRequestTime();
 
-  /** Monta a URL mantendo os filtros "laterais" (ambiente, busca) ao trocar o atalho. */
   function hrefWith(extra: Record<string, string | undefined>) {
     const next = new URLSearchParams();
     const merged = { environment: filters.environment, correlationId: filters.correlationId, ...extra };
@@ -102,11 +94,6 @@ async function Operations({
           ))}
         </nav>
 
-        {/*
-          <Form> do Next: um <form method="get"> que navega sem recarregar a
-          página. Os campos viram ?environment=...&correlationId=... na URL.
-          Os hidden preservam o atalho escolhido.
-        */}
         <Form action={base} className="flex flex-wrap items-center gap-2">
           {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
           {filters.sequenceStatus ? <input type="hidden" name="sequenceStatus" value={filters.sequenceStatus} /> : null}
@@ -198,11 +185,6 @@ async function Operations({
         </Card>
       )}
 
-      {/*
-        Paginação por cursor: a API devolve "nextCursor" (onde a página parou).
-        Diferente de ?page=3, não pula nem repete itens quando chegam operações
-        novas enquanto você navega — e continua rápida com milhões de linhas.
-      */}
       <div className="flex justify-end gap-2">
         {filters.cursor ? (
           <Link href={hrefWith({ status: filters.status, sequenceStatus: filters.sequenceStatus })} className="text-sm text-muted hover:text-ink">

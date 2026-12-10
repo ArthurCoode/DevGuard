@@ -3,11 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
-/*
- * Fonte Geist pelo pacote npm "geist" (os arquivos vêm no node_modules).
- * Diferente do next/font/google, o build não precisa acessar a internet,
- * e o navegador também não fala com o Google: tudo é servido pelo nosso domínio.
- */
+/* Fonte pelo pacote "geist": o build não precisa de internet e o navegador não fala com o Google. */
 
 export const metadata: Metadata = {
   title: { default: "DevGuard", template: "%s · DevGuard" },

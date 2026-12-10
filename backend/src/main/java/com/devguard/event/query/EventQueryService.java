@@ -26,17 +26,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Consulta de eventos (spec 6.8). SQL direto, porque os filtros são dinâmicos
- * e a paginação por cursor usa comparação de tuplas — (a, b) < (x, y) —,
- * algo que o JPA expressa mal.
- *
- * Os valores entram SEMPRE como parâmetros nomeados (:name), nunca
- * concatenados no SQL. Concatenar texto do usuário em SQL é a porta de
- * entrada do SQL injection; com parâmetros, o banco trata o valor como dado,
- * nunca como comando. Só os TRECHOS fixos de SQL são concatenados.
- *
- * Permissões: listar = VIEWER; ver payload e rejeições = DEVELOPER (spec 6.8:
- * "consultar o payload original quando possuir permissão").
+ * SQL direto: filtros dinâmicos e comparação de tuplas no cursor. Valores sempre como parâmetros, nunca concatenados.
+ * Listar = VIEWER; payload e rejeições = DEVELOPER.
  */
 @Service
 public class EventQueryService {
@@ -100,13 +91,12 @@ public class EventQueryService {
         if (filter.cursor() != null && !filter.cursor().isBlank()) {
             EventCursor cursor = EventCursor.decode(filter.cursor())
                     .orElseThrow(() -> new BadRequestException("cursor inválido."));
-            // "Eventos que vêm DEPOIS do cursor na ordem decrescente."
             sql.append(" AND (e.received_at, e.id) < (:cursorAt, :cursorId)");
             params.addValue("cursorAt", Timestamp.from(cursor.receivedAt()));
             params.addValue("cursorId", cursor.id());
         }
 
-        // Pedimos UM a mais do que o limite: se ele vier, existe próxima página.
+        // Um a mais do que o limite: se vier, existe próxima página.
         sql.append(" ORDER BY e.received_at DESC, e.id DESC LIMIT :limit");
         List<EventSummary> rows = jdbc.query(sql.toString(), params, (rs, i) -> mapSummary(rs));
 

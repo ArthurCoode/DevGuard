@@ -10,16 +10,12 @@ import { InviteForm, LeaveButton, MemberActions, RevokeInvitationButton } from "
 
 export const metadata: Metadata = { title: TERMS.team.label };
 
-/*
- * Data e não "em 6 d": um convite criado agora vence em 6 dias e 23 h, e
- * "em 6 d" (sem as horas) parece errado para quem leu "vale por 7 dias".
- */
+/* Data e não "em 6 d": criado agora, o convite vence em 6 d 23 h, e "6 d" parece errado para quem leu "7 dias". */
 const expiry = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
 /** Mesma hierarquia do backend (MembershipPolicy): ninguém mexe em quem está acima. */
 const LEVEL: Record<Role, number> = { VIEWER: 1, DEVELOPER: 2, ADMIN: 3, OWNER: 4 };
 const canManage = (actor: Role, target: Role) => isAtLeast(actor, "ADMIN") && LEVEL[actor] >= LEVEL[target];
-/** Papéis que esta pessoa pode dar (num convite ou numa troca de papel). */
 const grantable = (actor: Role): Role[] =>
   isAtLeast(actor, "ADMIN") ? (["VIEWER", "DEVELOPER", "ADMIN", "OWNER"] as Role[]).filter((role) => LEVEL[role] <= LEVEL[actor]) : [];
 
@@ -79,7 +75,6 @@ async function Team({ params }: { params: Promise<{ orgId: string }> }) {
                     userId={member.userId}
                     name={member.name}
                     role={member.role}
-                    // Só oferece o que a API vai aceitar: papéis até o meu nível, e só em quem não está acima de mim.
                     roles={canManage(myRole, member.role) ? roles : []}
                   />
                 )}

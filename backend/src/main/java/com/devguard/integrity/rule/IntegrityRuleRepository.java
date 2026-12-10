@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Regras de integridade com JDBC (config é JSONB, mesmo motivo das fontes de dados). */
+/** JDBC: a config é JSONB (mesmo motivo das fontes de dados). */
 @Repository
 public class IntegrityRuleRepository {
 
@@ -25,7 +25,6 @@ public class IntegrityRuleRepository {
                           Instant createdAt, Instant updatedAt) {
     }
 
-    /** Dados para gravar (insert e update). */
     public record RuleData(String name, String description, UUID leftSourceId, String leftTable,
                            UUID rightSourceId, String rightTable, RuleSpec spec, int frequencyMinutes,
                            boolean enabled) {
@@ -57,12 +56,11 @@ public class IntegrityRuleRepository {
                 mapper(), organizationId, projectId, id).stream().findFirst();
     }
 
-    /** Sem filtro de organização: uso interno do motor de verificação (o job não tem "usuário logado"). */
+    /** Sem filtro de organização: uso interno do motor (o job não tem usuário logado). */
     public Optional<RuleRow> findById(UUID id) {
         return jdbc.query(SELECT + " WHERE r.id = ?", mapper(), id).stream().findFirst();
     }
 
-    /** RETURNING id: o banco gera o UUID e devolve na mesma ida. */
     public UUID insert(UUID organizationId, UUID projectId, RuleData data, UUID createdBy) {
         return jdbc.queryForObject("""
                 INSERT INTO integrity_rules (organization_id, project_id, name, description, left_source_id, left_table,
@@ -74,12 +72,7 @@ public class IntegrityRuleRepository {
                 data.frequencyMinutes(), data.enabled(), data.enabled(), createdBy);
     }
 
-    /**
-     * next_run_at:
-     *  - desativou -> NULL (o job ignora);
-     *  - reativou  -> agora (roda logo, em vez de esperar o horário antigo);
-     *  - continuou ativa -> mantém.
-     */
+    /** next_run_at: desativou -> NULL (o job ignora); reativou -> agora; continuou ativa -> mantém. */
     public void update(UUID organizationId, UUID id, RuleData data) {
         jdbc.update("""
                 UPDATE integrity_rules

@@ -4,11 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/components/ui";
 import { updateEmailAlerts } from "./actions";
 
-/**
- * Interruptor com "UI otimista": a chave muda NA HORA, antes de a API
- * responder. Se der erro, useOptimistic volta sozinho ao valor real.
- * É o que faz um app parecer rápido mesmo com a rede lenta.
- */
+/** UI otimista: a chave muda antes de a API responder; se der erro, useOptimistic volta ao valor real. */
 export function EmailAlertsToggle({ organizationId, initial }: { organizationId: string; initial: boolean }) {
   const [saved, setSaved] = useState(initial);
   const [optimistic, setOptimistic] = useOptimistic(saved);

@@ -14,31 +14,10 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * Criptografa segredos que a DevGuard PRECISA ler de volta (spec 14.2).
- *
- * HASH x CRIPTOGRAFIA — por que aqui não é hash, como nas senhas de login?
- * A senha de login só precisa ser CONFERIDA: guardamos o hash e comparamos.
- * Já a senha do banco do cliente precisa ser USADA para conectar — temos que
- * recuperar o texto original. Isso exige criptografia reversível, com chave.
- *
- * AES-256-GCM:
- *  - AES com chave de 256 bits: o padrão da indústria;
- *  - GCM é "autenticado": além de esconder, detecta adulteração. Se alguém
- *    mexer em um byte do texto cifrado no banco, a decifragem FALHA em vez de
- *    devolver lixo silenciosamente;
- *  - IV (nonce) aleatório de 12 bytes a cada cifragem: a mesma senha cifrada
- *    duas vezes gera textos diferentes, e ninguém percebe senhas repetidas.
- *
- * AAD ("dado associado"): um texto que NÃO é cifrado, mas entra na
- * autenticação. Usamos o id da fonte de dados. Assim, se alguém com acesso
- * ao banco copiar o segredo de uma fonte para outra (de outra empresa!),
- * a decifragem falha: o segredo só "abre" na linha onde foi criado.
- *
- * FORMATO: "v1:" + base64(IV + texto cifrado + tag). O prefixo de versão
- * permite trocar de chave ou algoritmo no futuro sem quebrar o que já existe.
- *
- * A CHAVE vem de variável de ambiente (DEVGUARD_SECRETS_KEY), nunca do banco:
- * quem rouba só o backup do banco não consegue ler as senhas.
+ * AES-256-GCM, e não hash: a senha do banco do cliente precisa ser recuperada para conectar.
+ * GCM detecta adulteração; IV aleatório a cada cifragem. AAD = id da fonte: o segredo copiado para outra linha
+ * não decifra. Formato "v1:" + base64(IV + texto cifrado + tag): o prefixo permite trocar chave ou algoritmo.
+ * A chave vem de variável de ambiente, nunca do banco: o backup sozinho não revela as senhas.
  */
 @Component
 public class SecretCipher {
@@ -59,7 +38,7 @@ public class SecretCipher {
             throw new IllegalStateException("devguard.secrets.encryption-key precisa estar em Base64.", e);
         }
         if (bytes.length != 32) {
-            // Falhar AO SUBIR é melhor que descobrir em produção, na primeira senha.
+            // Falha ao subir, não na primeira senha em produção.
             throw new IllegalStateException("devguard.secrets.encryption-key precisa ter 32 bytes (256 bits); tem "
                     + bytes.length + ".");
         }

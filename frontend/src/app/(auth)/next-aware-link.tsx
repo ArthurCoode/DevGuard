@@ -4,11 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
-/**
- * Link entre "Entrar" e "Criar conta" que LEVA JUNTO o ?next=.
- * Sem isso, quem chegou por um convite (/login?next=/invite/...) clicaria em
- * "Criar conta", perderia o destino e cairia no painel sem aceitar o convite.
- */
+/** Leva o ?next= junto: sem isso, quem chegou por um convite perderia o destino ao trocar entre Entrar e Criar conta. */
 export function NextAwareLink({ href, children }: { href: string; children: ReactNode }) {
   const next = useSearchParams().get("next");
   const target = next && next.startsWith("/") && !next.startsWith("//") ? `${href}?next=${encodeURIComponent(next)}` : href;
@@ -19,7 +15,6 @@ export function NextAwareLink({ href, children }: { href: string; children: Reac
   );
 }
 
-/** Aviso para quem chegou pelo link de um convite. */
 export function InviteNotice() {
   const next = useSearchParams().get("next");
   if (!next?.startsWith("/invite/")) return null;

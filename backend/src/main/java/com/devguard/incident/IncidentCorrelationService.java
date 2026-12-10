@@ -18,14 +18,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Recebe um sinal e aplica a decisão do IncidentCorrelator no banco.
- *
- * Os limites são configuráveis (application.yaml), porque "quanto tempo
- * entre dois sinais ainda é o mesmo problema?" depende do negócio:
- *   devguard.incidents.correlation-window-minutes (padrão 60)
- *   devguard.incidents.min-severity-to-open        (padrão HIGH)
- */
 @Service
 public class IncidentCorrelationService {
 
@@ -45,7 +37,6 @@ public class IncidentCorrelationService {
         this.minSeverityToOpen = minSeverityToOpen;
     }
 
-    /** O que aconteceu com o sinal. Útil para log e para os testes. */
     public sealed interface Outcome permits Opened, Attached, Ignored {
     }
 
@@ -59,11 +50,8 @@ public class IncidentCorrelationService {
     }
 
     /**
-     * REQUIRES_NEW, e não o padrão (REQUIRED). Quem chama é um listener
-     * AFTER_COMMIT: a transação da origem já fez commit, mas continua
-     * "pendurada" na thread até os callbacks terminarem. Com REQUIRED, este
-     * método entraria NELA — e o que gravasse aqui nunca seria commitado
-     * (o commit dela já passou). Armadilha documentada do Spring.
+     * REQUIRES_NEW: quem chama é um listener AFTER_COMMIT. Com REQUIRED, este método entraria na transação
+     * que já fez commit, e nada do que gravasse aqui seria salvo.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Outcome ingest(IncidentSignal signal) {
@@ -78,7 +66,7 @@ public class IncidentCorrelationService {
                 repository.insertSignal(incidentId, signal);
                 repository.addEvent(incidentId, null, "OPENED", null, Status.OPEN, signal.title());
                 log.info("Incidente INC-{} aberto no projeto {}: {}", number, signal.projectId(), signal.title());
-                // Dentro da transação: o e-mail (AFTER_COMMIT) só sai se o incidente foi gravado.
+                // O e-mail (AFTER_COMMIT) só sai se o incidente foi gravado.
                 events.publishEvent(new IncidentOpened(incidentId, signal.organizationId(), signal.projectId(), number,
                         signal.title(), signal.severity(), signal.occurredAt()));
                 yield new Opened(incidentId, number);

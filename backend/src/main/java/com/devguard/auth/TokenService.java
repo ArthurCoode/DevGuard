@@ -14,15 +14,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Emite o access token.
- *
- * Repare no que NÃO vai no token: a organização e o papel. Como um usuário
- * participa de várias organizações, a organização vem na URL de cada
- * requisição e o papel é consultado no banco. Assim, se um admin rebaixar
- * alguém de OWNER para VIEWER, a mudança vale na hora.
- *
- * O que vai: "sid", o id da sessão. É por ele que o SessionActiveValidator
- * consegue recusar tokens de sessões encerradas (logout).
+ * Organização e papel não vão no token: o papel é lido do banco a cada requisição, então rebaixar alguém vale na hora.
+ * "sid" permite recusar tokens de sessões encerradas.
  */
 @Service
 public class TokenService {
@@ -40,7 +33,7 @@ public class TokenService {
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
-                .subject(user.getId().toString()) // "sub" = quem é o dono do token
+                .subject(user.getId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.accessTokenTtl()))
                 .claim("sid", sessionId.toString())

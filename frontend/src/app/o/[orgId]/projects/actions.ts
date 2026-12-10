@@ -6,23 +6,12 @@ import { z } from "zod";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import type { CreatedApiKey, Project } from "@/lib/types";
 
-/**
- * Ações de projetos e chaves de API.
- *
- * SEGURANÇA: estas funções podem ser chamadas por QUALQUER POST, não só pelo
- * nosso formulário. Por isso não decidimos permissão aqui nem confiamos em
- * "o botão só aparece para ADMIN": quem decide é a API, que recebe o token do
- * usuário e responde 403 se o papel não permitir. A tela só esconde o botão
- * por conveniência.
- */
+/** A permissão é decidida pela API (403), não aqui: estas funções podem ser chamadas por qualquer POST. */
 
 export type ActionState = {
   error?: string;
   fieldErrors?: Record<string, string>;
-  /**
-   * O React 19 limpa o formulário quando a action termina. Devolvemos o que
-   * foi digitado para o formulário reaparecer preenchido em caso de erro.
-   */
+  /** O React 19 limpa o formulário quando a action termina: devolve o que foi digitado para reaparecer em caso de erro. */
   values?: Record<string, string>;
 };
 
@@ -42,9 +31,8 @@ export async function createProject(organizationId: string, _previous: ActionSta
   try {
     project = await api<Project>(`/api/organizations/${organizationId}/projects`, { method: "POST", body: parsed.data });
   } catch (error) {
-    // Se a sessão expirou, api() chamou redirect() — que funciona lançando uma
-    // exceção especial. unstable_rethrow devolve essa exceção para o Next em
-    // vez de deixá-la virar "mensagem de erro" no formulário.
+    // Sessão expirada: api() chamou redirect(), que lança uma exceção especial; unstable_rethrow a devolve ao Next
+    // em vez de ela virar mensagem de erro no formulário.
     unstable_rethrow(error);
     if (error instanceof ApiError && error.status === 409) {
       return { fieldErrors: { name: error.message }, values };
@@ -74,10 +62,9 @@ export async function createApiKey(
       `/api/organizations/${organizationId}/projects/${projectId}/api-keys`,
       { method: "POST", body: { name } },
     );
-    // refresh(): pede ao navegador para re-renderizar a página atual com dados
-    // novos (a lista de chaves passa a mostrar a recém-criada).
+    // refresh(): re-renderiza a página atual com dados novos.
     refresh();
-    // A chave completa volta só AGORA, uma única vez, e vai direto para a tela.
+    // A chave completa volta só agora, uma única vez.
     return { created };
   } catch (error) {
     unstable_rethrow(error);

@@ -8,12 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Convites e gestão de membros.
- *
- * Cenário: Arthur é OWNER da empresa; Maria e João são usuários de fora,
- * cada um com a própria organização.
- */
+/** Arthur é OWNER; Maria e João são de fora, cada um com a própria organização. */
 class MemberManagementIntegrationTest extends IntegrationTest {
 
     private Account arthur;
@@ -30,8 +25,6 @@ class MemberManagementIntegrationTest extends IntegrationTest {
         membersUrl = "/api/organizations/" + arthur.organizationId() + "/members";
         invitationsUrl = "/api/organizations/" + arthur.organizationId() + "/invitations";
     }
-
-    // ------------------------------------------------------------- convites
 
     @Test
     void conviteAceitoTornaAPessoaMembroComOPapelConvidado() throws Exception {
@@ -50,7 +43,6 @@ class MemberManagementIntegrationTest extends IntegrationTest {
         String token = invite(arthur, maria.email(), Role.DEVELOPER);
 
         postAs(joao, "/api/invitations/accept", json("token", token)).andExpect(status().isForbidden());
-        // O convite continua válido para a pessoa certa.
         postAs(maria, "/api/invitations/accept", json("token", token)).andExpect(status().isOk());
     }
 
@@ -112,8 +104,6 @@ class MemberManagementIntegrationTest extends IntegrationTest {
         deleteAs(arthur, invitationsUrl + "/" + invitationId).andExpect(status().isNoContent());
         postAs(maria, "/api/invitations/accept", json("token", token)).andExpect(status().isNotFound());
     }
-
-    // -------------------------------------------------------------- membros
 
     @Test
     void membroRemovidoPerdeOAcessoNaHora() throws Exception {
@@ -177,8 +167,6 @@ class MemberManagementIntegrationTest extends IntegrationTest {
         patchAs(arthur, membersUrl + "/" + maria.userId(), json("role", "SUPERADMIN"))
                 .andExpect(status().isBadRequest());
     }
-
-    // ------------------------------------------------------------ utilidades
 
     private String invite(Account inviter, String email, Role role) throws Exception {
         String response = body(postAs(inviter, "/api/organizations/" + inviter.organizationId() + "/invitations",

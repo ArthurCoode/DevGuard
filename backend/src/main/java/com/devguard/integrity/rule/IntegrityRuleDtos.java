@@ -22,24 +22,6 @@ public final class IntegrityRuleDtos {
     private IntegrityRuleDtos() {
     }
 
-    /**
-     * Exemplo (spec 7.3: pedidos do checkout x ERP):
-     * {
-     *   "name": "Pedidos pagos batem com o ERP",
-     *   "left":  {"sourceId": "...", "table": "public.orders"},
-     *   "right": {"sourceId": "..."},                       <- CSV: sem tabela
-     *   "key":   {"left": "order_id", "right": "pedido_id"},
-     *   "checks": {"missingInRight": true, "missingInLeft": false, "duplicates": true},
-     *   "comparisons": [
-     *     {"left": "total_amount", "right": "valor_total", "type": "NUMBER", "tolerance": 0.01},
-     *     {"left": "payment_status", "right": "status_pagamento", "type": "STATUS",
-     *      "statusMap": {"paid": "PAGO", "pending": "PENDENTE"}},
-     *     {"left": "paid_at", "right": "data_pagamento", "type": "DATE", "toleranceMinutes": 60}
-     *   ],
-     *   "frequencyMinutes": 60
-     * }
-     * PUT recebe o mesmo corpo (a regra inteira).
-     */
     public record RuleRequest(
             @NotBlank @Size(max = 120) String name,
             @Size(max = 1000) String description,

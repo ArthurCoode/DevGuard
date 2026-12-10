@@ -6,8 +6,6 @@ import { Alert, Button, Card, Field } from "@/components/ui";
 import { createProject, type ActionState } from "./actions";
 
 export function CreateProjectForm({ organizationId }: { organizationId: string }) {
-  // bind() "fixa" o primeiro argumento da Server Action: o formulário só
-  // envia os campos; o id da organização já vai embutido.
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     createProject.bind(null, organizationId),
     {},

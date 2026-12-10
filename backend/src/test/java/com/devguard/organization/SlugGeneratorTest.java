@@ -8,9 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Teste unitário puro: sem Spring, sem banco. Roda em milissegundos.
- */
 class SlugGeneratorTest {
 
     @Test

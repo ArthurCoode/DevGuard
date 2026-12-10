@@ -7,15 +7,6 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 
-/**
- * Componentes visuais básicos, feitos à mão com Tailwind.
- *
- * Por que não shadcn/ui ou MUI agora? Para o começo, poucos componentes
- * simples bastam, e você enxerga exatamente o que cada classe faz. Quando a
- * interface crescer (tabelas com ordenação, diálogos, menus), vale trazer
- * uma biblioteca de componentes acessíveis.
- */
-
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
 }
@@ -24,14 +15,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
 };
 
-/**
- * As classes do botão numa função: um <Link> que PARECE botão (ex.: "Nova regra"
- * leva a outra página) usa exatamente o mesmo visual, sem copiar classes —
- * cópias ficam para trás quando o estilo muda.
- */
+/** Um <Link> que parece botão usa as mesmas classes, sem cópia que fica para trás quando o estilo muda. */
 export function buttonClasses(variant: NonNullable<ButtonProps["variant"]> = "primary", className?: string) {
   return cn(
-    // h-10 (40px): alvo de clique confortável, inclusive no celular.
     "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variant === "primary" && "bg-accent text-accent-ink shadow-sm shadow-black/30 hover:bg-accent-strong",
@@ -54,12 +40,8 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 /**
- * Label + input + mensagem de erro, ligados por id (leitores de tela anunciam o erro).
- *
- * O id vem do useId(), e não do "name": o Next 16 mantém a página anterior
- * montada (escondida) para preservar o estado ao voltar. Se dois formulários
- * tivessem um campo id="name", o <label> poderia apontar para o campo da
- * página escondida. useId gera um id único por campo.
+ * id do useId(), e não do "name": o Next 16 mantém a página anterior montada (escondida), e dois campos
+ * com o mesmo id fariam o <label> apontar para o campo da página escondida.
  */
 export function Field({ label, name, error, hint, className, id, ...props }: FieldProps) {
   const generatedId = useId();
@@ -95,7 +77,6 @@ export function Field({ label, name, error, hint, className, id, ...props }: Fie
 
 type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; name: string; error?: string };
 
-/** O mesmo que Field, para <select>. */
 export function SelectField({ label, name, error, className, children, ...props }: SelectFieldProps) {
   const id = `${name}-${useId()}`;
   return (
@@ -184,10 +165,8 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 }
 
 /**
- * TELA VAZIA que ensina. Uma lista vazia é o primeiro contato da pessoa com
- * a funcionalidade — o pior momento para "Nenhum item." seco. A receita:
- * 1) o que vai aparecer aqui (título), 2) por que ainda não apareceu e um
- * exemplo concreto (texto), 3) o próximo passo, como botão (ação).
+ * Lista vazia é o primeiro contato com a funcionalidade: diz o que vai aparecer, por que ainda não
+ * apareceu (com exemplo) e o próximo passo.
  */
 export function EmptyState({
   icon,
@@ -212,7 +191,6 @@ export function EmptyState({
   );
 }
 
-/** Bloco cinza pulsante: o "esqueleto" que aparece enquanto os dados chegam. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded-md bg-surface-2", className)} />;
 }

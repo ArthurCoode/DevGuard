@@ -28,24 +28,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Base dos testes de integração: aplicação inteira + PostgreSQL real.
- *
- * MockMvc executa as requisições HTTP "por dentro" (sem abrir porta de rede),
- * mas passando por TODOS os filtros — inclusive o Spring Security. Ou seja,
- * o JWT é validado de verdade, a sessão é consultada de verdade e o banco é
- * de verdade. Só a rede é simulada.
- *
- * Os helpers abaixo existem para que cada teste leia como um roteiro:
- * "Arthur cria projeto; Maria tenta ler; espera 404".
- *
- * ISOLAMENTO ENTRE TESTES: o banco é compartilhado por toda a suíte, então
- * cada teste cria usuários com e-mail único (UUID). Nenhum teste depende
- * de dados de outro, e a ordem de execução não importa.
- *
- * JOBS AGENDADOS: nos testes, os jobs (sequências, alertas e integridade) só rodam quando
- * o teste chama runOnce(). Se ele rodasse sozinho em segundo plano, poderia travar
- * (SKIP LOCKED) justamente a operação que o teste está conferindo, e o
- * teste falharia "às vezes" — o pior tipo de teste.
+ * Aplicação inteira + PostgreSQL real; MockMvc passa por todos os filtros, inclusive o Spring Security.
+ * O banco é compartilhado pela suíte: cada teste cria usuários com e-mail único.
+ * Os jobs só rodam quando o teste chama runOnce(): rodando sozinhos, poderiam travar (SKIP LOCKED)
+ * a operação que o teste confere e gerar falhas intermitentes.
  */
 @SpringBootTest(properties = {
         IntegrationTest.DISABLE_SEQUENCES_JOB,
@@ -57,15 +43,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
-    /** Adiam a 1ª execução automática dos jobs para daqui a 1 hora (na prática, nunca durante os testes). */
+    /** Adiam a 1ª execução automática dos jobs para daqui a 1 hora (nunca durante os testes). */
     public static final String DISABLE_SEQUENCES_JOB = "devguard.sequences.initial-delay-ms=3600000";
     public static final String DISABLE_ALERTS_JOB = "devguard.alerts.initial-delay-ms=3600000";
     public static final String DISABLE_INTEGRITY_JOB = "devguard.integrity.initial-delay-ms=3600000";
 
-    /** Os testes conferem QUANDO o e-mail seria enviado (eventos), sem servidor SMTP. */
     public static final String DISABLE_ALERT_EMAILS = "devguard.alerts.email.enabled=false";
 
-    /** O "banco do cliente" nos testes é o PostgreSQL do Testcontainers, que roda em localhost. */
     public static final String ALLOW_LOCAL_DATA_SOURCES = "devguard.data-sources.allow-private-networks=true";
 
     protected static final String PASSWORD = "senha-de-teste-123";
@@ -85,12 +69,9 @@ public abstract class IntegrationTest {
                 .build();
     }
 
-    /** Uma conta recém-cadastrada: tokens + ids, prontos para usar nos testes. */
     protected record Account(String email, String accessToken, String refreshToken,
                              UUID userId, UUID organizationId) {
     }
-
-    // ---------------------------------------------------------------- contas
 
     protected Account register(String name) throws Exception {
         String email = name.toLowerCase() + "-" + UUID.randomUUID() + "@test.dev";
@@ -111,11 +92,7 @@ public abstract class IntegrationTest {
                 UUID.fromString(JsonPath.read(me, "$.organizations[0].id")));
     }
 
-    /**
-     * Adiciona alguém a uma organização com um papel. Vai direto no banco
-     * porque ainda não existe endpoint de convite — quando existir, este
-     * helper passa a usar a API.
-     */
+    /** Direto no banco: mais rápido que o fluxo de convite, que tem testes próprios. */
     protected void addMember(UUID organizationId, UUID userId, Role role) {
         jdbc.update("insert into memberships (organization_id, user_id, role) values (?, ?, ?)",
                 organizationId, userId, role.name());
@@ -125,8 +102,6 @@ public abstract class IntegrationTest {
         jdbc.update("update memberships set role = ? where organization_id = ? and user_id = ?",
                 role.name(), organizationId, userId);
     }
-
-    // -------------------------------------------------------------- projetos
 
     protected String projectsUrl(UUID organizationId) {
         return "/api/organizations/" + organizationId + "/projects";
@@ -138,16 +113,12 @@ public abstract class IntegrationTest {
         return UUID.fromString(JsonPath.read(response, "$.id"));
     }
 
-    // ------------------------------------------------------- eventos (Fase 1)
-
-    /** Cria uma chave de API para o projeto em {@code projectUrl} e devolve a chave completa. */
     protected String createApiKey(Account account, String projectUrl) throws Exception {
         String response = body(postAs(account, projectUrl + "/api-keys", json("name", "backend"))
                 .andExpect(status().isCreated()));
         return JsonPath.read(response, "$.key");
     }
 
-    /** Envia um evento como um sistema externo faria: chave no header, sem JWT. */
     protected ResultActions ingest(String apiKey, String jsonBody) throws Exception {
         MockHttpServletRequestBuilder request = post("/api/ingest/events")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -157,8 +128,6 @@ public abstract class IntegrationTest {
         }
         return mvc.perform(request);
     }
-
-    // ------------------------------------------------------- requisições HTTP
 
     protected ResultActions getAs(Account account, String url) throws Exception {
         return mvc.perform(authenticated(get(url), account));
@@ -194,14 +163,11 @@ public abstract class IntegrationTest {
         return account == null ? request : request.header(HttpHeaders.AUTHORIZATION, "Bearer " + account.accessToken());
     }
 
-    // -------------------------------------------------------------- utilidades
-
-    /** Lê o corpo da resposta como UTF-8 (o padrão do servlet seria ISO-8859-1). */
+    /** UTF-8: o padrão do servlet seria ISO-8859-1. */
     protected static String body(ResultActions result) throws Exception {
         return result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
-    /** Monta um JSON simples a partir de pares chave/valor: json("name", "X") -> {"name":"X"}. */
     protected static String json(String... keysAndValues) {
         StringBuilder sb = new StringBuilder("{");
         for (int i = 0; i < keysAndValues.length; i += 2) {

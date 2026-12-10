@@ -14,7 +14,6 @@ export function AcceptInvitationForm({ token }: { token: string }) {
       {state.error ? <Alert>{state.error}</Alert> : null}
 
       {state.reason === "wrong-email" ? (
-        // A saída certa para "conta errada": sair e voltar para ESTE convite.
         <form action={logout}>
           <input type="hidden" name="next" value={`/invite/${token}`} />
           <Button type="submit" className="w-full">

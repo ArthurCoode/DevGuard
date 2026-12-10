@@ -16,15 +16,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Usamos o suporte OFICIAL do Spring Security a JWT (baseado na biblioteca
- * Nimbus) em vez de uma lib de terceiros como jjwt. Assim a validação do
- * token (assinatura, expiração, emissor) é feita pelo próprio framework.
- *
- * HS256 = assinatura com uma chave secreta compartilhada. É o suficiente
- * enquanto só a própria API emite e valida tokens. Se um dia outros serviços
- * precisarem validar, migramos para RS256 (par de chaves pública/privada).
- */
+/** HS256 basta enquanto só esta API emite e valida tokens; com outros serviços validando, migrar para RS256. */
 @Configuration
 public class JwtConfig {
 
@@ -43,11 +35,6 @@ public class JwtConfig {
         return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey()));
     }
 
-    /**
-     * Validações aplicadas a todo token recebido, em ordem:
-     * 1. padrão: assinatura, expiração ("exp") e emissor ("iss" = devguard);
-     * 2. nossa: a sessão ("sid") ainda está ativa no banco.
-     */
     @Bean
     public JwtDecoder jwtDecoder(SessionActiveValidator sessionActiveValidator) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey())

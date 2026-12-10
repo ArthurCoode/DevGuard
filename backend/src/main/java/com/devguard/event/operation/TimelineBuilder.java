@@ -8,19 +8,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Monta a timeline de uma operação a partir dos seus eventos (spec 6.4).
- *
- * Classe PURA: recebe os eventos e o "agora" e devolve a timeline calculada.
- * Toda a lógica de "onde parou", "etapa mais lenta" e "primeira falha" mora
- * aqui e é testada sem banco — o serviço só busca os dados e chama build().
- */
 public final class TimelineBuilder {
 
     private TimelineBuilder() {
     }
 
-    /** Um evento como veio do banco. */
     public record RawEvent(UUID id, String eventId, String name, String source, String status,
                            String errorMessage, Instant occurredAt, Instant receivedAt, int duplicateCount) {
         boolean failed() {
@@ -28,13 +20,7 @@ public final class TimelineBuilder {
         }
     }
 
-    /**
-     * Uma etapa da timeline.
-     *  - sinceStartMs:     tempo desde o primeiro evento da operação
-     *  - sincePreviousMs:  tempo desde a etapa anterior (null na primeira) — a "duração entre etapas"
-     *  - deliveryDelayMs:  quanto o evento demorou para CHEGAR (recebido - ocorrido).
-     *                      Atraso alto aqui aponta para fila ou rede, não para o processamento.
-     */
+    /** deliveryDelayMs = recebido - ocorrido: atraso alto aponta para fila ou rede, não para o processamento. */
     public record Step(int index, UUID id, String eventId, String name, String source, String status,
                        String errorMessage, Instant occurredAt, Instant receivedAt, long sinceStartMs,
                        Long sincePreviousMs, long deliveryDelayMs, int duplicateCount) {
@@ -59,8 +45,7 @@ public final class TimelineBuilder {
             throw new IllegalArgumentException("Uma operação tem pelo menos um evento.");
         }
 
-        // Ordem pelo momento em que ACONTECEU (não em que chegou). Desempates
-        // estáveis por recebimento e id, para a timeline nunca "pular" entre recargas.
+        // Ordem pelo momento em que aconteceu, não em que chegou; desempate estável por recebimento e id.
         List<RawEvent> ordered = events.stream()
                 .sorted(Comparator.comparing(RawEvent::occurredAt)
                         .thenComparing(RawEvent::receivedAt)
@@ -69,7 +54,7 @@ public final class TimelineBuilder {
 
         Instant start = ordered.getFirst().occurredAt();
         List<Step> steps = new ArrayList<>();
-        LinkedHashSet<String> sources = new LinkedHashSet<>(); // mantém a ordem de aparição
+        LinkedHashSet<String> sources = new LinkedHashSet<>();
         RawEvent firstFailure = null;
         SlowestStep slowest = null;
         int failures = 0;

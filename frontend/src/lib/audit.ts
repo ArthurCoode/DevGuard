@@ -4,25 +4,13 @@ import { DIVERGENCE_STATUS, SEVERITY } from "./integrity";
 import type { AuditLog, DivergenceStatus, IncidentStatus, Severity } from "./types";
 
 /**
- * TRADUTOR DO HISTÓRICO: transforma "member.role_changed {from: VIEWER, to: ADMIN}"
- * em "mudou o papel de Maria, de Leitor para Admin".
- *
- * Por que no frontend e não no backend? O backend guarda o FATO (código da
- * ação + dados). Como mostrar é decisão de tela: o mesmo fato pode virar uma
- * frase aqui, uma linha num CSV ou um evento num SIEM. Se o backend gravasse a
- * frase pronta, trocar um texto exigiria reescrever o histórico — e histórico
- * de auditoria não se reescreve.
- *
- * Ação nova que ainda não está no mapa? Cai no "fallback": mostra o código.
- * Feio, mas nunca esconde que algo aconteceu.
+ * O backend guarda o fato (código + dados); a frase é decisão de tela. Se o backend gravasse a frase pronta,
+ * trocar um texto exigiria reescrever o histórico. Ação fora do mapa mostra o código: nunca some.
  */
 
 export type Sentence = {
-  /** "criou o projeto" */
   verb: string;
-  /** "Loja virtual" — aparece entre aspas, em destaque */
   target?: string | null;
-  /** "de Leitor para Admin" */
   extra?: string | null;
 };
 
@@ -46,7 +34,6 @@ const incidentStatuses = Object.fromEntries(
   Object.entries(INCIDENT_STATUS).map(([k, v]) => [k, v.label]),
 ) as Record<IncidentStatus, string>;
 
-/** "criou/alterou/excluiu" para as ações de CRUD comuns. */
 function crud(noun: string): Record<string, Describe> {
   return {
     created: (log) => ({ verb: `criou ${noun}`, target: log.targetLabel }),
@@ -73,7 +60,7 @@ const ACTIONS: Record<string, Record<string, Describe>> = {
   environment: crud("o ambiente"),
   api_key: {
     created: (log) => ({ verb: "criou a chave de integração", target: log.targetLabel }),
-    // Revogação não guarda o nome, só o começo da chave (prefixo).
+    // Revogação não guarda o nome, só o prefixo da chave.
     revoked: (log) => ({ verb: "revogou a chave de integração", target: log.targetLabel ?? text(log.details.prefix) }),
   },
   sequence: crud("o fluxo esperado"),
@@ -146,10 +133,6 @@ export function describe(log: AuditLog): Sentence {
   return describer ? describer(log) : { verb: `fez a ação “${log.action}”`, target: log.targetLabel };
 }
 
-/**
- * Filtros da tela: grupos com nome de gente, não de tabela. Cada grupo vira
- * uma lista de categorias do backend (?category=member,invitation,user).
- */
 export const AUDIT_GROUPS = [
   { key: "", label: "Tudo", categories: [] },
   { key: "team", label: "Equipe", categories: ["member", "invitation", "user"] },

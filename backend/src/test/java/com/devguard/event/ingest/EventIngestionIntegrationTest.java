@@ -18,10 +18,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Ingestão de eventos ponta a ponta: chave de API -> POST /api/ingest/events
- * -> consulta pela API autenticada com JWT.
- */
 class EventIngestionIntegrationTest extends IntegrationTest {
 
     private Account arthur;
@@ -37,8 +33,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
         apiKey = createApiKey(arthur, projectUrl);
     }
 
-    // ------------------------------------------------------------- ingestão
-
     @Test
     void eventoValidoEhAceitoEApareceNaListagem() throws Exception {
         ingest(apiKey, event("evt-1", "order.created", "production"))
@@ -53,7 +47,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].status").value("SUCCESS"));
     }
 
-    /** Spec 6.5: duplicatas são identificadas sem virar eventos novos. */
     @Test
     void mesmoEventIdEnviadoDuasVezesViraUmEventoEUmaDuplicata() throws Exception {
         String first = body(ingest(apiKey, event("evt-1", "order.created", "production"))
@@ -90,9 +83,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
         ingest(apiKey, event("evt-1", "a.b", "production")).andExpect(status().isUnauthorized());
     }
 
-    // ------------------------------------------------------------ rejeições
-
-    /** Regra 9 da spec: eventos inválidos NÃO são descartados em silêncio. */
     @Test
     void eventoInvalidoEhRecusadoComTodosOsErrosERegistrado() throws Exception {
         String invalido = """
@@ -131,8 +121,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].eventId").value("evt-2"));
     }
 
-    // ----------------------------------------------------------- paginação
-
     @Test
     void paginacaoPorCursorPercorreTudoSemRepetir() throws Exception {
         for (int i = 1; i <= 5; i++) {
@@ -160,8 +148,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
         getAs(arthur, projectUrl + "/events?cursor=lixo").andExpect(status().isBadRequest());
     }
 
-    // ------------------------------------------------- permissões e isolamento
-
     @Test
     void viewerListaMasNaoVePayloadNemGerenciaChaves() throws Exception {
         Account maria = register("Maria");
@@ -184,7 +170,7 @@ class EventIngestionIntegrationTest extends IntegrationTest {
         getAs(maria, projectUrl + "/events").andExpect(status().isNotFound());
         getAs(maria, projectUrl + "/events/" + eventId).andExpect(status().isNotFound());
 
-        // Nem pela URL da própria organização, com o id do projeto e do evento do Arthur.
+        // IDOR: URL da própria organização com os ids de outra.
         String viaMaria = projectsUrl(maria.organizationId()) + "/" + project;
         getAs(maria, viaMaria + "/events").andExpect(status().isNotFound());
         getAs(maria, viaMaria + "/events/" + eventId).andExpect(status().isNotFound());
@@ -198,8 +184,6 @@ class EventIngestionIntegrationTest extends IntegrationTest {
         getAs(arthur, projectUrl + "/api-keys")
                 .andExpect(jsonPath("$[*].prefix", hasItem(apiKey.substring(0, 11))));
     }
-
-    // ------------------------------------------------------------ utilidades
 
     private static String event(String eventId, String name, String environment) {
         return """

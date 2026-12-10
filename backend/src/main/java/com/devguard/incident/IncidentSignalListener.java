@@ -9,25 +9,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Escuta os eventos internos de alertas e de integridade e os transforma em
- * sinais de incidente.
- *
- * TRÊS DETALHES IMPORTANTES:
- *
- * 1. AFTER_COMMIT: só correlaciona depois que a origem foi gravada de verdade.
- *    Se a transação do alerta desse rollback, não pode existir incidente
- *    apontando para um alerta que não existe.
- *
- * 2. fallbackExecution = true: a execução de integridade que FALHA publica o
- *    evento fora de qualquer transação. Sem essa opção, o Spring simplesmente
- *    ignoraria o evento (não há commit para esperar).
- *
- * 3. Nunca deixa exceção escapar. Depois do commit, o alerta já existe; se a
- *    correlação falhar, o certo é registrar no log — e não fazer a origem
- *    (o job de alertas, o motor de integridade) achar que ELA falhou.
- *
- * A transação própria fica no IncidentCorrelationService.ingest, com
- * REQUIRES_NEW (lá está o porquê).
+ * AFTER_COMMIT: só correlaciona o que foi gravado. fallbackExecution: a execução de integridade que falha
+ * publica fora de transação. Nunca deixa exceção escapar: a falha da correlação não pode parecer falha da origem.
  */
 @Component
 public class IncidentSignalListener {
@@ -42,8 +25,7 @@ public class IncidentSignalListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAlert(AlertStateChanged event) {
-        // Só ABERTURA é sinal. Alerta resolvido não fecha incidente: o sinal só
-        // fica inativo (calculado na leitura), e quem encerra é uma pessoa.
+        // Só a abertura é sinal: alerta resolvido não fecha incidente; quem encerra é uma pessoa.
         if (event.transition() == AlertStateChanged.Transition.OPENED) {
             ingest(IncidentSignal.from(event));
         }

@@ -15,11 +15,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Regra de alerta de um projeto. A configuração é JPA (CRUD de tela); a
- * avaliação periódica é feita pelo AlertEvaluationJob via SQL direto.
- * last_evaluated_at é escrito só pelo job, por isso não está mapeado aqui.
- */
+/** last_evaluated_at é escrito só pelo AlertEvaluationJob (SQL direto), por isso não está mapeado. */
 @Entity
 @Table(name = "alert_rules")
 public class AlertRule {
@@ -71,7 +67,6 @@ public class AlertRule {
         update(name, threshold, windowMinutes, enabled);
     }
 
-    /** O tipo não muda depois de criado: mudar o tipo é, na prática, outra regra. */
     public void update(String name, int threshold, int windowMinutes, boolean enabled) {
         this.name = name.trim();
         // Para NO_EVENTS o limiar não se aplica (dispara com zero); guardamos 1.

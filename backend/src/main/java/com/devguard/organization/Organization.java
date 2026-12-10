@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A empresa cliente — o "tenant". */
 @Entity
 @Table(name = "organizations")
 public class Organization {

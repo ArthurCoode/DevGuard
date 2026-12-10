@@ -9,32 +9,14 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Diagnóstico por REGRAS (Fase 3, sem IA): olha os sinais de um incidente
- * e devolve hipóteses de causa, cada uma com:
- *   - confiança (HIGH / MEDIUM / LOW),
- *   - as evidências (quais sinais sustentam a hipótese),
- *   - o que conferir primeiro.
- *
- * POR QUE REGRAS E NÃO IA?
- *  - Explicável: a tela mostra exatamente quais sinais levaram à hipótese.
- *  - Previsível e testável: mesmo incidente = mesmo diagnóstico, sempre.
- *  - Custo zero e nenhum dado do cliente saindo para terceiros.
- * O preço: só reconhece padrões que alguém escreveu. Por isso cada regra é
- * pequena e independente — adicionar uma é adicionar um bloco aqui.
- *
- * COMO LER UMA REGRA: "se o incidente tem os sinais X (e, para mais
- * confiança, também Y), a causa provável é Z". A combinação de sinais de
- * MUNDOS DIFERENTES (alerta de eventos + divergência de dados) é o que dá
- * confiança alta: dois sintomas independentes apontando para a mesma causa.
- *
- * Classe PURA: sem banco, sem Spring. Calculada na leitura do detalhe, então
- * melhorar uma regra melhora o diagnóstico até de incidentes antigos.
+ * Diagnóstico por regras, sem IA: explicável, previsível, sem custo e sem dado do cliente saindo.
+ * Sinais de mundos diferentes (alerta de eventos + divergência de dados) dão confiança alta.
+ * Calculado na leitura: melhorar uma regra melhora até incidentes antigos.
  */
 public final class DiagnosisEngine {
 
     public enum Confidence { LOW, MEDIUM, HIGH }
 
-    /** O mínimo que o motor precisa saber de cada sinal. */
     public record Signal(UUID id, IncidentSignal.Kind kind, String alertType, Set<String> divergenceTypes,
                          String title, boolean active, Instant occurredAt) {
 
@@ -58,14 +40,9 @@ public final class DiagnosisEngine {
                              List<Evidence> evidence, List<String> checks) {
     }
 
-    /**
-     * @param hypotheses   da mais provável para a menos provável
-     * @param observations fatos úteis que não são causa (primeiro sintoma, sintomas que pararam)
-     */
     public record Diagnosis(List<Hypothesis> hypotheses, List<String> observations) {
     }
 
-    // Atalhos para as regras ficarem legíveis.
     private static final Predicate<Signal> NO_EVENTS = s -> s.isAlert("NO_EVENTS");
     private static final Predicate<Signal> FAILURE_SPIKE = s -> s.isAlert("FAILURE_SPIKE");
     private static final Predicate<Signal> STALLED = s -> s.isAlert("OPERATIONS_STALLED");
@@ -186,7 +163,6 @@ public final class DiagnosisEngine {
         return new Diagnosis(List.copyOf(hypotheses), observations(signals));
     }
 
-    /** Fatos que ajudam a investigação, sem serem causa. */
     static List<String> observations(List<Signal> signals) {
         List<String> observations = new ArrayList<>();
         signals.stream().min(Comparator.comparing(Signal::occurredAt))
@@ -200,11 +176,7 @@ public final class DiagnosisEngine {
         return observations;
     }
 
-    /**
-     * Mini-DSL para as regras: when(...).strongerWith(...).add(...).
-     * Uma regra "dispara" com a condição principal (confiança MEDIUM) e sobe
-     * para HIGH quando um sinal de reforço também está presente.
-     */
+    /** Uma regra dispara com a condição principal (MEDIUM) e sobe para HIGH com um sinal de reforço. */
     private static final class Rules {
         private final List<Signal> signals;
         private final List<Hypothesis> out;
@@ -231,13 +203,11 @@ public final class DiagnosisEngine {
             this.main = main;
         }
 
-        /** Sinal de OUTRO tipo que, junto, confirma a hipótese: MEDIUM -> HIGH. */
         Rule strongerWith(Predicate<Signal> booster) {
             this.booster = booster;
             return this;
         }
 
-        /** A hipótese só vale se NENHUM sinal deste tipo existir. */
         Rule onlyIfNone(Predicate<Signal> blocker) {
             this.blocker = blocker;
             return this;
@@ -262,7 +232,6 @@ public final class DiagnosisEngine {
             return this;
         }
 
-        /** Regras de hipótese fraca por natureza fixam a própria confiança. */
         Rule withConfidence(Confidence confidence) {
             if (added != null) {
                 rules.out.remove(added);

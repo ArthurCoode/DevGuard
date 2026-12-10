@@ -11,24 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * "Medir" cada tipo de regra: uma contagem dentro da janela de tempo.
- *
- * Por que separar isto do job? O job decide O QUE FAZER com o número
- * (abrir, manter, resolver); esta classe só sabe CALCULAR o número.
- * Cada consulta usa um índice que já existia nas fases anteriores:
- *   - events          -> ix_events_project_received (project_id, received_at)
- *   - rejected_events -> ix_rejected_events_project_received
- *   - operations      -> ix_operations_project_sequence_status
- *
- * Janela por received_at (quando CHEGOU aqui), não occurred_at: um alerta
- * responde "o que está acontecendo agora na DevGuard". Um evento antigo
- * reenviado hoje não deve parecer um pico de falhas de ontem.
- */
+/** Janela por received_at, não occurred_at: um evento antigo reenviado hoje não deve parecer um pico agora. */
 @Component
 public class AlertMetrics {
 
-    /** Quantos ids de exemplo guardar no alerta, para o usuário clicar e investigar. */
     static final int SAMPLE_SIZE = 5;
 
     /**
@@ -69,7 +55,6 @@ public class AlertMetrics {
         this.jdbc = jdbc;
     }
 
-    /** O número medido + detalhes que vão junto no alerta (JSON). */
     public record Measurement(long value, Map<String, Object> details) {
     }
 

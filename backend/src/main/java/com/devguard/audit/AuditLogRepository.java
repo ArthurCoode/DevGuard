@@ -11,17 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * LEITURA do histórico de auditoria. A gravação continua no AuditService
- * (append-only); aqui só tem SELECT.
- *
- * Os LEFT JOINs dão nome às coisas: quem fez (users), quem sofreu a ação
- * quando o alvo é uma pessoa (users de novo, com outro apelido), o número
- * do incidente, a chave do registro divergente e o projeto. São todos por
- * chave primária, então custam pouco. LEFT e não INNER: se o alvo foi
- * apagado, a linha do histórico CONTINUA aparecendo — só sem o nome atual
- * (aí vale o nome guardado no metadata, quando existe).
- */
+/** LEFT JOIN: se o alvo foi apagado, a linha do histórico continua aparecendo, só sem o nome atual. */
 @Repository
 public class AuditLogRepository {
 
@@ -69,7 +59,6 @@ public class AuditLogRepository {
         StringBuilder sql = new StringBuilder(SELECT);
         List<Object> args = new ArrayList<>(List.of(organizationId));
         if (filter.categories() != null && !filter.categories().isEmpty()) {
-            // "project.created" -> categoria "project". split_part é o "split" do PostgreSQL.
             sql.append(" AND split_part(a.action, '.', 1) = ANY (?)");
             args.add(filter.categories().toArray(String[]::new));
         }
@@ -78,7 +67,6 @@ public class AuditLogRepository {
             args.add(filter.actorId());
         }
         if (filter.cursorCreatedAt() != null) {
-            // Comparação de TUPLA: "vem depois de (data, id)" na ordem decrescente.
             sql.append(" AND (a.created_at, a.id) < (?, ?)");
             args.add(Timestamp.from(filter.cursorCreatedAt()));
             args.add(filter.cursorId());

@@ -20,18 +20,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Avalia as regras de alerta de tempos em tempos e mantém o ciclo de vida
- * de cada alerta: OPEN -> (continua aberto) -> RESOLVED.
- *
- * O fluxo de cada regra:
- *   1. AlertMetrics mede o número na janela;
- *   2. AlertPolicy diz se está disparando e o que fazer (OPEN, KEEP_OPEN, RESOLVE, NONE);
- *   3. aqui aplicamos a decisão no banco;
- *   4. só nas TRANSIÇÕES (abriu / resolveu) publicamos AlertStateChanged.
- *      KEEP_OPEN não notifica: é isso que evita a "tempestade de alertas".
- *
- * Mesmo padrão do SequenceEvaluationJob: lote + FOR UPDATE SKIP LOCKED,
- * então várias instâncias da API podem rodar o job ao mesmo tempo.
+ * Só as transições (abrir e resolver) publicam AlertStateChanged; KEEP_OPEN não notifica,
+ * para evitar tempestade de alertas. Lote + FOR UPDATE SKIP LOCKED: várias instâncias podem rodar o job.
  */
 @Component
 public class AlertEvaluationJob {
@@ -128,7 +118,6 @@ public class AlertEvaluationJob {
         return total;
     }
 
-    /** Avalia UM lote numa transação. */
     int runOnce(Instant now) {
         Integer processed = transaction.execute(tx -> {
             List<RuleRow> rules = jdbc.query(RULES_SQL, (rs, i) -> new RuleRow(
@@ -178,7 +167,6 @@ public class AlertEvaluationJob {
                 publish(Transition.RESOLVED, openAlertId, rule, openedTitle, now);
             }
             case NONE -> {
-                // nada acontecendo e nada aberto: segue a vida
             }
         }
     }
@@ -193,12 +181,7 @@ public class AlertEvaluationJob {
                 && rule.createdAt().isAfter(now.minusSeconds(rule.windowMinutes() * 60L));
     }
 
-    /**
-     * publishEvent dentro da transação: o listener de e-mail usa
-     * @TransactionalEventListener(AFTER_COMMIT), então só envia DEPOIS do
-     * COMMIT. Se a transação der rollback, ninguém recebe e-mail de um
-     * alerta que não existe no banco.
-     */
+    /** O listener é AFTER_COMMIT: se a transação der rollback, nenhum e-mail sai. */
     private void publish(Transition transition, UUID alertId, RuleRow rule, String title, Instant now) {
         events.publishEvent(new AlertStateChanged(transition, alertId, rule.organizationId(), rule.projectId(),
                 rule.projectName(), rule.name(), rule.type(), title, now));

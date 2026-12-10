@@ -34,7 +34,6 @@ class DivergenceWorkflowTest {
         assertTrue(e.getMessage().contains("já está"));
     }
 
-    /** Reabrir é permitido (e não exige justificativa: o histórico já mostra quem reabriu). */
     @Test
     void reabrirUmaResolvida() {
         assertNull(DivergenceWorkflow.validate(Status.RESOLVED, Status.INVESTIGATING, null));

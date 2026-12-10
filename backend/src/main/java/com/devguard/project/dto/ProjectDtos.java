@@ -9,20 +9,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * DTOs do módulo de projetos agrupados num arquivo só, por serem pequenos.
- * Records aninhados ficam acessíveis como ProjectDtos.CreateProjectRequest etc.
- */
 public final class ProjectDtos {
 
     private ProjectDtos() {
     }
 
-    /**
-     * environments é opcional: se vier nulo, criamos Development, Staging e
-     * Production — o caso mais comum, sem obrigar o usuário a digitar.
-     * Se vier uma lista vazia, o projeto nasce sem ambientes.
-     */
+    /** environments nulo: cria Development, Staging e Production. Lista vazia: projeto sem ambientes. */
     public record CreateProjectRequest(
             @NotBlank @Size(max = 120) String name,
             @Size(max = 2000) String description,
@@ -30,7 +22,7 @@ public final class ProjectDtos {
     ) {
     }
 
-    /** PATCH: só os campos enviados (não nulos) são alterados. */
+    /** PATCH: só os campos não nulos são alterados. */
     public record UpdateProjectRequest(
             @Size(min = 1, max = 120) String name,
             @Size(max = 2000) String description

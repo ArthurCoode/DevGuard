@@ -6,7 +6,7 @@ import { cn } from "@/components/ui";
 
 type NavLink = { href: string; label: string; segments: Array<string | null> };
 
-/** Botões "pílula" (e não abas sublinhadas) para não competir com as abas do projeto logo acima. */
+/** Pílulas, e não abas sublinhadas, para não competir com as abas do projeto logo acima. */
 export function IntegrityNav({ links }: { links: NavLink[] }) {
   const segment = useSelectedLayoutSegment();
   return (

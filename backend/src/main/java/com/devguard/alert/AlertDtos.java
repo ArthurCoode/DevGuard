@@ -15,12 +15,6 @@ public final class AlertDtos {
     private AlertDtos() {
     }
 
-    /**
-     * Exemplos:
-     *   {"name": "Vendas paradas", "type": "OPERATIONS_STALLED", "threshold": 1, "windowMinutes": 30}
-     *   {"name": "Pico de falhas", "type": "FAILURE_SPIKE",      "threshold": 10, "windowMinutes": 5}
-     *   {"name": "Integração caiu", "type": "NO_EVENTS",                          "windowMinutes": 15}
-     */
     public record CreateRuleRequest(
             @NotBlank @Size(max = 120) String name,
             @NotNull Type type,

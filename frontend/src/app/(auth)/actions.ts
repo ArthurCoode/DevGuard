@@ -6,12 +6,7 @@ import { z } from "zod";
 import { ApiError, api } from "@/lib/api";
 import { clearAuthCookies, safeNextPath, writeAuthCookies, type AuthTokens } from "@/lib/auth-cookies";
 
-/**
- * Server Actions: funções que rodam NO SERVIDOR mas são chamadas por um
- * <form> no navegador. O Next cuida do POST, da serialização e de proteções
- * como checagem de origem. É aqui que os tokens chegam da API e viram
- * cookies httpOnly — o navegador nunca vê o JSON com os tokens.
- */
+/** Os tokens da API viram cookies httpOnly aqui: o navegador nunca vê o JSON com os tokens. */
 
 export type FormState = {
   error?: string;
@@ -19,12 +14,7 @@ export type FormState = {
   values?: Record<string, string>;
 };
 
-/*
- * Validação com zod no servidor. A API também valida (ela é a fonte da
- * verdade), mas validar aqui dá mensagens melhores e evita uma ida à API
- * com dados claramente errados. NUNCA confie só na validação do navegador:
- * qualquer um pode mandar um POST direto.
- */
+/* A API também valida; validar aqui dá mensagens melhores e evita uma ida à API com dados claramente errados. */
 const loginSchema = z.object({
   email: z.email("Informe um e-mail válido."),
   password: z.string().min(1, "Informe a senha."),
@@ -49,14 +39,13 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
     writeAuthCookies(await cookies(), tokens);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      // Mensagem genérica de propósito: não contamos se o e-mail existe.
+      // Mensagem genérica de propósito: não revela se o e-mail existe.
       return { error: "E-mail ou senha incorretos.", values };
     }
     return { error: describe(error), values };
   }
 
-  // redirect() fora do try: ele funciona LANÇANDO uma exceção especial, que
-  // o catch acima engoliria.
+  // redirect() fora do try: ele lança uma exceção especial, que o catch engoliria.
   redirect(safeNextPath(formData.get("next")));
 }
 
@@ -81,19 +70,13 @@ export async function register(_previous: FormState, formData: FormData): Promis
     return { error: describe(error), fieldErrors: error instanceof ApiError ? error.fieldErrors : undefined, values };
   }
 
-  // Quem veio de um convite volta para ele (safeNextPath só aceita caminhos internos).
+  // safeNextPath só aceita caminhos internos.
   redirect(safeNextPath(formData.get("next")));
 }
 
-// ------------------------------------------------------------ recuperação de conta
-
 export type ForgotState = FormState & { sent?: boolean };
 
-/**
- * "Esqueci minha senha". A resposta da tela é SEMPRE a mesma ("se existir
- * uma conta, mandamos o link"), igual à da API: a tela também não pode
- * revelar quais e-mails têm conta.
- */
+/** Mesma resposta exista ou não a conta: a tela também não pode revelar quais e-mails têm conta. */
 export async function forgotPassword(_previous: ForgotState, formData: FormData): Promise<ForgotState> {
   const values = { email: String(formData.get("email") ?? "").trim() };
   const parsed = z.object({ email: z.email("Informe um e-mail válido.") }).safeParse(values);
@@ -134,17 +117,12 @@ export async function resetPassword(_previous: FormState, formData: FormData): P
   } catch (error) {
     return { error: describe(error) };
   }
-  // A API derrubou TODAS as sessões. Se este navegador tinha uma, os cookies
-  // dela já não valem: apagamos para o login começar limpo.
+  // A API derrubou todas as sessões: os cookies deste navegador já não valem.
   clearAuthCookies(await cookies());
   redirect("/login?reset=1");
 }
 
-/**
- * Revoga a sessão NA API (o refresh token deixa de valer) e apaga os cookies.
- * Opcional: um campo "next" no formulário — usado no convite aberto com a
- * conta errada ("sair e entrar com o e-mail convidado" e voltar ao convite).
- */
+/** Campo "next" opcional: usado no convite aberto com a conta errada, para voltar a ele depois do login. */
 export async function logout(formData?: FormData): Promise<void> {
   try {
     await api("/api/auth/logout", { method: "POST" });

@@ -7,13 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Valida um evento recebido e devolve TODOS os problemas encontrados.
- *
- * Classe pura: recebe o "agora" e os ambientes conhecidos como parâmetros,
- * em vez de consultar relógio e banco. Assim o teste controla exatamente o
- * cenário ("e se o evento vier 6 minutos no futuro?") sem truques.
- */
+/** Recebe o "agora" como parâmetro: o teste controla o relógio sem truques. */
 public final class EventValidator {
 
     static final int MAX_ID_LENGTH = 200;
@@ -21,14 +15,9 @@ public final class EventValidator {
     static final int MAX_SOURCE_LENGTH = 120;
     static final int MAX_ERROR_MESSAGE_LENGTH = 4000;
 
-    /**
-     * Tolerância para relógios dessincronizados. Servidores diferentes nunca
-     * têm exatamente a mesma hora; um evento "1 minuto no futuro" quase sempre
-     * é isso. Já 1 hora no futuro indica relógio quebrado ou dado errado.
-     */
+    /** Tolerância para relógios dessincronizados: 1 minuto no futuro é normal; 1 hora indica dado errado. */
     static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
 
-    /** Nomes no estilo "order.created", "payment.approved", "erp:invoice_created". */
     private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._:-]*$");
 
     private EventValidator() {
@@ -73,7 +62,6 @@ public final class EventValidator {
         return errors;
     }
 
-    /** Registra erro se o campo estiver vazio ou longo demais. Devolve true se o valor é utilizável. */
     private static boolean requireText(List<String> errors, String field, String value, int maxLength) {
         if (value == null || value.isBlank()) {
             errors.add(field + ": obrigatório.");

@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Gerenciamento das sessões ativas do próprio usuário (spec 3.2). */
 @RestController
 @RequestMapping("/api/me/sessions")
 public class SessionController {
@@ -35,7 +34,6 @@ public class SessionController {
                 .toList();
     }
 
-    /** "Sair deste dispositivo": encerra uma sessão específica. */
     @DeleteMapping("/{sessionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID sessionId, HttpServletRequest http) {

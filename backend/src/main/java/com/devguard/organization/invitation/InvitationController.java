@@ -22,11 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Dois "lados" do convite:
- *  - administração, dentro da organização: /api/organizations/{id}/invitations
- *  - aceite, pelo convidado (que ainda não é membro): /api/invitations/accept
- */
 @RestController
 public class InvitationController {
 

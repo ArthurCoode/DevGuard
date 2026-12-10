@@ -18,25 +18,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Envia e-mail quando um alerta ABRE ou é RESOLVIDO.
- *
- * DECISÕES IMPORTANTES:
- *
- * 1) AFTER_COMMIT. O e-mail sai só depois que o alerta está gravado de
- *    verdade. Enviar DENTRO da transação teria dois problemas: se o banco
- *    desse rollback, o e-mail já teria ido (e não dá para "desenviar"); e
- *    um servidor SMTP lento seguraria a transação (e os locks) aberta.
- *
- * 2) Falha no e-mail não derruba nada. O alerta já está no banco e aparece
- *    na API; o e-mail é um "extra". Por isso o try/catch só registra no log.
- *    (Numa versão futura: uma tabela de notificações com reenvio — "outbox".)
- *
- * 3) Um e-mail por destinatário, e não todos no mesmo "Para:". Senão cada
- *    membro veria o endereço de todos os outros.
- *
- * 4) ObjectProvider<JavaMailSender>: se ninguém configurou SMTP, o bean nem
- *    existe; com ObjectProvider a aplicação sobe do mesmo jeito e apenas
- *    registra no log que o e-mail não foi enviado.
+ * E-mail só depois do commit: rollback não gera e-mail e um SMTP lento não segura a transação.
+ * Falha de envio só vai para o log. Um e-mail por destinatário, para não expor endereços.
+ * ObjectProvider: sem SMTP configurado, a aplicação sobe e só registra no log.
  */
 @Component
 public class AlertEmailNotifier {
@@ -46,7 +30,6 @@ public class AlertEmailNotifier {
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss 'UTC'").withZone(ZoneId.of("UTC"));
 
-    /** Quem recebe: membros da organização que não desligaram os e-mails de alerta. */
     private static final String RECIPIENTS_SQL = """
             SELECT u.email
             FROM memberships m

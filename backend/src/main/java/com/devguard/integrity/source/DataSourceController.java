@@ -27,16 +27,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.UUID;
 
-/**
- *   GET    .../data-sources                 lista (sem segredos)
- *   POST   .../data-sources                 nova fonte PostgreSQL (JSON)
- *   POST   .../data-sources/csv             nova fonte CSV (multipart: name, environmentId, file)
- *   GET    .../data-sources/{id}            detalhe
- *   PATCH  .../data-sources/{id}            altera (inclusive troca de senha)
- *   DELETE .../data-sources/{id}            remove
- *   POST   .../data-sources/{id}/test       testa a conexão
- *   GET    .../data-sources/{id}/preview    primeiras linhas (CSV)
- */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/data-sources")
 public class DataSourceController {

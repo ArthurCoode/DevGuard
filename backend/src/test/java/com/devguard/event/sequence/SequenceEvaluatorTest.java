@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Sequência "Venda": pedido -> pagamento em 120 s -> nota fiscal em 300 s. */
 class SequenceEvaluatorTest {
 
     private static final Instant T0 = Instant.parse("2026-12-06T13:00:00Z");
@@ -54,7 +53,6 @@ class SequenceEvaluatorTest {
         assertEquals(StepState.PENDING, result.steps().get(1).state());
     }
 
-    /** "Evento ausente": o prazo venceu e a etapa não chegou. */
     @Test
     void prazoVencidoSemOEventoEhStalledEApontaAEtapa() {
         Evaluation result = SequenceEvaluator.evaluate(VENDA,
@@ -73,7 +71,6 @@ class SequenceEvaluatorTest {
         assertEquals("payment.approved", result.missingStep());
     }
 
-    /** "Evento atrasado": chegou, mas depois do prazo. */
     @Test
     void etapaQueChegouDepoisDoPrazoEhCompletedLate() {
         Evaluation result = SequenceEvaluator.evaluate(VENDA,
@@ -84,7 +81,6 @@ class SequenceEvaluatorTest {
         assertEquals(StepState.DONE_LATE, result.steps().get(1).state());
     }
 
-    /** Uma etapa ausente pesa mais que uma atrasada. */
     @Test
     void ausenteTemPrioridadeSobreAtrasado() {
         Evaluation result = SequenceEvaluator.evaluate(VENDA,
@@ -105,7 +101,7 @@ class SequenceEvaluatorTest {
         assertEquals(Status.IN_PROGRESS, aindaNao.status());
     }
 
-    /** Eventos fora de ordem: um evento que aconteceu "antes" do gatilho conta como feito. */
+    /** Eventos fora de ordem: um evento que aconteceu antes do gatilho conta como feito. */
     @Test
     void etapaQueAconteceuAntesDoGatilhoContaComoFeita() {
         Evaluation result = SequenceEvaluator.evaluate(VENDA,

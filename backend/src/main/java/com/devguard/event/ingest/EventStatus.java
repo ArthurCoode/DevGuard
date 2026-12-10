@@ -3,12 +3,11 @@ package com.devguard.event.ingest;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Resultado informado pelo sistema de origem (spec 6.5: falhas de processamento). */
 public enum EventStatus {
     SUCCESS,
     FAILURE;
 
-    /** Aceita "success"/"failure" em qualquer caixa; ausente = SUCCESS. Valor desconhecido = vazio. */
+    /** Valor desconhecido vira vazio (e o validador recusa). */
     public static Optional<EventStatus> parse(String raw) {
         if (raw == null || raw.isBlank()) {
             return Optional.of(SUCCESS);

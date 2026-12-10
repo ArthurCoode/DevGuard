@@ -20,11 +20,7 @@ public final class DivergenceDtos {
     public record UserRef(UUID id, String name) {
     }
 
-    /**
-     * Item da lista (spec 7.7). leftValue/rightValue vêm null para VIEWER
-     * (valuesHidden = true): os valores vêm do banco do cliente e podem ser
-     * dado pessoal ou financeiro.
-     */
+    /** leftValue/rightValue vêm null para VIEWER: os valores vêm do banco do cliente e podem ser dado pessoal ou financeiro. */
     public record DivergenceView(UUID id, UUID ruleId, String ruleName, FindingType type, Severity severity,
                                  String recordKey, String field, String leftValue, String rightValue,
                                  boolean valuesHidden, String message, Status status, UserRef assignee,
@@ -32,24 +28,18 @@ public final class DivergenceDtos {
                                  int occurrenceCount) {
     }
 
-    /** Uma linha do histórico. actor null = a própria DevGuard (o motor de verificação). */
+    /** actor null = a própria DevGuard (o motor de verificação). */
     public record EventView(UUID id, String action, UserRef actor, Status fromStatus, Status toStatus, String note,
                             Instant createdAt) {
     }
 
-    /** Tela de detalhe: tudo da lista + resolução + histórico completo. */
     public record DivergenceDetail(DivergenceView divergence, String resolutionNote, UserRef resolvedBy,
                                    Instant resolvedAt, UUID lastRunId, List<EventView> events) {
     }
 
-    /** nextCursor nulo = acabou. */
     public record Page<T>(List<T> items, String nextCursor) {
     }
 
-    /**
-     * Números para o topo da tela (e, no futuro, para alertas):
-     * quantas abertas, por gravidade, e quantas sem ninguém cuidando.
-     */
     public record Summary(Map<Status, Long> byStatus, long open, Map<Severity, Long> openBySeverity,
                           long openUnassigned, long openStillPresent) {
     }

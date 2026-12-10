@@ -39,7 +39,6 @@ class IncidentCorrelatorTest {
         assertInstanceOf(Open.class, decide(Optional.empty(), Severity.CRITICAL));
     }
 
-    /** Divergência média sozinha não é incidente: fica só na tela de divergências. */
     @Test
     void semIncidenteAtivoSinalLeveEIgnorado() {
         Ignore ignore = assertInstanceOf(Ignore.class, decide(Optional.empty(), Severity.MEDIUM));
@@ -59,7 +58,6 @@ class IncidentCorrelatorTest {
         assertInstanceOf(Attach.class, decide(active(Status.OPEN, Severity.HIGH, false, 60), Severity.HIGH));
     }
 
-    /** Passou da janela: é outro problema, mesmo com o incidente antigo ainda aberto. */
     @Test
     void foraDaJanelaAbreOutro() {
         assertInstanceOf(Open.class, decide(active(Status.INVESTIGATING, Severity.HIGH, false, 61), Severity.HIGH));
@@ -72,7 +70,6 @@ class IncidentCorrelatorTest {
         assertEquals(Severity.CRITICAL, attach.raiseSeverityTo());
     }
 
-    /** Alguém ajustou a gravidade à mão: a decisão humana vale. */
     @Test
     void gravidadeTravadaNaoSobe() {
         Attach attach = assertInstanceOf(Attach.class, decide(active(Status.OPEN, Severity.MEDIUM, true, 5), Severity.CRITICAL));

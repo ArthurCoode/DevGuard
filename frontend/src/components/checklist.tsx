@@ -9,19 +9,8 @@ import { useLocalFlag } from "@/lib/use-local-flag";
 const STORAGE_KEY = "devguard:checklist-collapsed";
 
 /**
- * O guia "Primeiros passos" de um projeto.
- *
- * Decisões de UX (pensando em quem nunca usou um sistema assim):
- *  - UM botão laranja só: o do PRÓXIMO passo. Com 7 botões iguais a pessoa
- *    não sabe por onde começar; com um destacado, ela só segue o caminho.
- *  - Os outros passos pendentes têm link discreto: quem já sabe o que quer
- *    pode pular a ordem.
- *  - Barra de progresso: ver "3 de 7" anda dá vontade de terminar
- *    (efeito de progresso visível).
- *  - Recolhível, porque depois de entender a pessoa quer a tela livre.
- *
- * Recebe os passos prontos do servidor (dados simples, serializáveis): este
- * componente só cuida da interação (recolher/expandir).
+ * Um único botão laranja, no próximo passo: com vários iguais, a pessoa não sabe por onde começar.
+ * Os outros pendentes têm link discreto, para quem quiser pular a ordem.
  */
 export function Checklist({ projectId, steps }: { projectId: string; steps: OnboardingStep[] }) {
   const [collapsed, setCollapsed] = useLocalFlag(STORAGE_KEY, projectId);
@@ -60,7 +49,7 @@ export function Checklist({ projectId, steps }: { projectId: string; steps: Onbo
         </button>
       </div>
 
-      {/* Verde (sucesso) e não laranja: progresso é estado, não ação. */}
+      {/* Verde e não laranja: progresso é estado, não ação. */}
       <div
         role="progressbar"
         aria-valuemin={0}

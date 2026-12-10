@@ -7,13 +7,8 @@ import { ApiError, api, errorMessage } from "@/lib/api";
 import type { CreatedInvitation, Role } from "@/lib/types";
 
 /**
- * Ações da tela de Equipe.
- *
- * Mesma regra das outras actions: a PERMISSÃO quem decide é a API (ela sabe
- * quem pode mexer em quem — MembershipPolicy). A tela só esconde o que a
- * pessoa não pode fazer, por conveniência. Por isso, quando a API recusa,
- * mostramos a mensagem DELA, que explica o motivo exato ("a empresa precisa
- * ter pelo menos um Dono"...).
+ * A permissão é decidida pela API (MembershipPolicy); a tela só esconde o que não pode.
+ * Quando a API recusa, mostra a mensagem dela, que explica o motivo exato.
  */
 
 export type TeamState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
@@ -21,7 +16,6 @@ export type InviteState = TeamState & { created?: CreatedInvitation };
 
 const ROLES = ["OWNER", "ADMIN", "DEVELOPER", "VIEWER"] as const satisfies readonly Role[];
 
-/** Aqui a mensagem da API é melhor que a genérica de 403: ela diz POR QUE não pode. */
 function teamError(error: unknown): string {
   return error instanceof ApiError ? error.message : errorMessage(error);
 }
@@ -45,7 +39,7 @@ export async function inviteMember(organizationId: string, _previous: InviteStat
       body: parsed.data,
     });
     refresh();
-    // Volta só para ESTA tela, uma vez. Não guardamos o token em lugar nenhum.
+    // O token volta só para esta tela, uma vez: não é guardado em lugar nenhum.
     return { created };
   } catch (error) {
     unstable_rethrow(error);
@@ -90,7 +84,7 @@ export async function removeMember(organizationId: string, userId: string): Prom
   }
 }
 
-/** Sair da empresa = remover a si mesmo. Depois disso esta empresa some do menu: vamos para o início. */
+/** Depois de sair, esta empresa some do menu: volta para o início. */
 export async function leaveOrganization(organizationId: string, myUserId: string): Promise<TeamState> {
   try {
     await api(`/api/organizations/${organizationId}/members/${myUserId}`, { method: "DELETE" });

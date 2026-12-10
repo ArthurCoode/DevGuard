@@ -26,11 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Gestão de incidentes (3.3): ciclo de vida com causa raiz, responsável,
- * gravidade travada, comentários, resumo com MTTA/MTTR, e-mail de abertura.
- * Cada teste começa com o INC-1 aberto por uma execução de integridade real.
- */
+/** Cada teste começa com o INC-1 aberto por uma execução de integridade real. */
 @RecordApplicationEvents
 class IncidentManagementIntegrationTest extends IntegrationTest {
 
@@ -92,8 +88,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
         incidentUrl = incidentsUrl + "/" + incidentId;
     }
 
-    // ---------------------------------------------------------- ciclo de vida
-
     @Test
     void cicloCompletoComCausaRaizEMarcosDeTempo() throws Exception {
         postAs(dev, incidentUrl + "/status", json("status", "INVESTIGATING"))
@@ -104,7 +98,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
         postAs(dev, incidentUrl + "/status", json("status", "MITIGATED", "note", "Pedidos enviados manualmente"))
                 .andExpect(jsonPath("$.mitigatedAt").value(notNullValue()));
 
-        // Resolver sem dizer a causa: recusado.
         postAs(dev, incidentUrl + "/status", json("status", "RESOLVED", "resolutionSummary", SUMMARY))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("causa raiz")));
@@ -121,7 +114,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[-1].note").value(SUMMARY))
                 .andExpect(jsonPath("$.events[-1].actor.name").value("Dev"));
 
-        // Reabrir limpa "resolvido por/em", mas a causa raiz escrita continua (é história).
         postAs(arthur, incidentUrl + "/status", json("status", "INVESTIGATING", "note", "Voltou a falhar"))
                 .andExpect(jsonPath("$.incident.resolvedAt").value(nullValue()))
                 .andExpect(jsonPath("$.resolvedBy").value(nullValue()))
@@ -134,7 +126,7 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
         assertEquals(4, audits);
     }
 
-    /** Incidente resolvido não recebe sinais: o problema que volta é um incidente NOVO. */
+    /** Incidente resolvido não recebe sinais: o problema que volta é um incidente novo. */
     @Test
     void sinalDepoisDeResolvidoAbreOutroIncidente() throws Exception {
         resolve(dev);
@@ -145,8 +137,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].key").value("INC-2"))
                 .andExpect(jsonPath("$.items[1].status").value("RESOLVED"));
     }
-
-    // ------------------------------------------------- responsável e gravidade
 
     @Test
     void atribuiFiltraERemoveResponsavel() throws Exception {
@@ -169,7 +159,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[-1].action").value("UNASSIGNED"));
     }
 
-    /** A pessoa rebaixou para MEDIUM: um sinal CRITICAL depois não sobe sozinho. */
     @Test
     void gravidadeAjustadaAMaoFicaTravada() throws Exception {
         putAs(dev, incidentUrl + "/severity", json("severity", "MEDIUM"))
@@ -200,8 +189,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
         postAs(dev, incidentUrl + "/comments", json("note", "  ")).andExpect(status().isBadRequest());
     }
 
-    // ------------------------------------------------------- resumo e métricas
-
     @Test
     void resumoContaAtivosEMedeTempoDeResposta() throws Exception {
         getAs(viewer, incidentsUrl + "/summary")
@@ -227,7 +214,7 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.resolvedLast30Days").value(1));
     }
 
-    /** O e-mail é desligado nos testes, mas o EVENTO que o dispara tem de sair (uma vez). */
+    /** O e-mail é desligado nos testes, mas o evento que o dispara tem de sair (uma vez). */
     @Test
     void aberturaPublicaEventoParaOEmail() {
         List<IncidentOpened> opened = applicationEvents.stream(IncidentOpened.class)
@@ -236,8 +223,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
         assertEquals(1, opened.size());
         assertEquals(1, opened.getFirst().number());
     }
-
-    // -------------------------------------------------------------- permissões
 
     @Test
     void viewerAcompanhaMasNaoAge() throws Exception {
@@ -251,8 +236,6 @@ class IncidentManagementIntegrationTest extends IntegrationTest {
                 "resolutionSummary", SUMMARY)).andExpect(status().isNotFound());
         getAs(arthur, incidentUrl).andExpect(jsonPath("$.incident.status").value("OPEN"));
     }
-
-    // ------------------------------------------------------------------ apoio
 
     private void resolve(Account account) throws Exception {
         postAs(account, incidentUrl + "/status", json("status", "RESOLVED", "rootCause", ROOT_CAUSE,

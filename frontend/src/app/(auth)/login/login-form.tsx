@@ -6,11 +6,6 @@ import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { login, type FormState } from "../actions";
 
-/**
- * "use client": este componente roda no navegador porque precisa de estado
- * (useActionState guarda o resultado da última tentativa e o "carregando").
- * A lógica de verdade continua no servidor, na Server Action login().
- */
 export function LoginForm() {
   const searchParams = useSearchParams();
   const [state, formAction, pending] = useActionState<FormState, FormData>(login, {});

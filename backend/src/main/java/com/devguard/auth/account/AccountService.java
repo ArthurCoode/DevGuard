@@ -21,18 +21,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Recuperação de senha e confirmação de e-mail.
- *
- * As duas seguem a mesma receita:
- *   1. gerar um token aleatório e guardar só o HASH, com prazo;
- *   2. mandar o token por e-mail (provar que é dono da caixa de entrada);
- *   3. o link volta com o token, e o banco o marca como usado ATOMICAMENTE.
- */
 @Service
 public class AccountService {
 
-    /** Limite de e-mails do mesmo tipo por usuário por hora: evita usar a DevGuard para encher a caixa de alguém. */
+    /** Por usuário e por hora: evita usar a DevGuard para encher a caixa de alguém. */
     static final int MAX_EMAILS_PER_HOUR = 3;
 
     private final UserRepository userRepository;
@@ -55,13 +47,7 @@ public class AccountService {
         this.events = events;
     }
 
-    /**
-     * "Esqueci minha senha". NÃO devolve nada e NÃO lança erro quando o e-mail
-     * não existe: a resposta HTTP é a mesma (202) nos dois casos. Se fosse
-     * diferente, qualquer um descobriria quais e-mails têm conta na DevGuard
-     * (o que se chama de "enumeração de usuários") e montaria uma lista de
-     * alvos para phishing.
-     */
+    /** Resposta igual exista ou não o e-mail: evita enumeração de usuários. */
     @Transactional
     public void requestPasswordReset(String rawEmail, String ipAddress) {
         Optional<User> user = userRepository.findByEmail(User.normalizeEmail(rawEmail));
@@ -77,12 +63,7 @@ public class AccountService {
                 user.get().getId(), Map.of(), ipAddress));
     }
 
-    /**
-     * Troca a senha usando o token do e-mail. Efeitos colaterais, de propósito:
-     *  - TODAS as sessões abertas caem (quem invadiu com a senha antiga sai);
-     *  - o bloqueio por tentativas de login é zerado (a pessoa provou ser a dona);
-     *  - o e-mail fica confirmado (o link chegou na caixa dela).
-     */
+    /** Efeitos de propósito: todas as sessões caem, o bloqueio de login é zerado e o e-mail fica confirmado. */
     @Transactional
     public void resetPassword(String token, String newPassword, String ipAddress) {
         UUID userId = tokens.consume(SecureTokens.hash(token), AccountTokenPurpose.PASSWORD_RESET)
@@ -93,8 +74,7 @@ public class AccountService {
 
         user.changePassword(passwordEncoder.encode(newPassword));
         user.markEmailVerified(Instant.now());
-        // Força o UPDATE do usuário AGORA: a auditoria abaixo (JDBC, fora do
-        // Hibernate) e o UPDATE em massa das sessões precisam ver o banco em dia.
+        // saveAndFlush: a auditoria (JDBC) e o UPDATE em massa das sessões precisam ver o usuário já atualizado.
         userRepository.saveAndFlush(user);
 
         int sessions = sessionService.revokeAll(userId, "password_reset", ipAddress);
@@ -103,7 +83,6 @@ public class AccountService {
                 Map.of("sessionsRevoked", sessions), ipAddress));
     }
 
-    /** Reenviar o e-mail de confirmação (usuário logado). */
     @Transactional
     public void requestEmailVerification(UUID userId) {
         User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
@@ -118,7 +97,7 @@ public class AccountService {
         issue(user, AccountTokenPurpose.EMAIL_VERIFICATION);
     }
 
-    /** Confirma o e-mail pelo link. Não exige login: o link pode ser aberto no celular. */
+    /** Não exige login: o link pode ser aberto em outro aparelho. */
     @Transactional
     public void verifyEmail(String token, String ipAddress) {
         UUID userId = tokens.consume(SecureTokens.hash(token), AccountTokenPurpose.EMAIL_VERIFICATION)

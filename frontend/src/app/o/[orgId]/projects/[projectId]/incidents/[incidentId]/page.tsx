@@ -13,13 +13,6 @@ import { IncidentActions } from "./incident-actions";
 
 export const metadata: Metadata = { title: "Problema" };
 
-/**
- * Detalhe do incidente. Ordem pensada para quem chega no meio da crise:
- *   1. o que provavelmente é (diagnóstico) e o que conferir primeiro;
- *   2. os sintomas (sinais), e se ainda estão acontecendo;
- *   3. a história (linha do tempo).
- * Ações e dados do ciclo de vida ficam na lateral.
- */
 export default function IncidentPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/incidents/[incidentId]">) {
   return (
     <Suspense fallback={<Skeleton className="h-96" />}>
@@ -92,8 +85,7 @@ async function IncidentView({ params }: { params: Promise<{ orgId: string; proje
           </Card>
           {canAct ? (
             <Suspense fallback={<Skeleton className="h-64" />}>
-              {/* key={status}: quando o status muda, o painel é recriado do zero (campos limpos
-                  e o PRÓXIMO passo sugerido), sem useEffect para "resetar" estado. */}
+              {/* key={status}: quando o status muda, o painel é recriado (campos limpos e o próximo passo sugerido), sem useEffect. */}
               <IncidentActions
                 key={incident.status}
                 organizationId={orgId}
@@ -131,7 +123,6 @@ function Resolution({ detail }: { detail: IncidentDetail }) {
   );
 }
 
-/** Hipóteses do motor de regras. A primeira vem aberta; as outras, recolhidas (<details>, sem JavaScript). */
 function Diagnosis({ detail }: { detail: IncidentDetail }) {
   const { hypotheses, observations } = detail.diagnosis;
   return (
@@ -197,7 +188,6 @@ function HypothesisCard({ hypothesis, open }: { hypothesis: Hypothesis; open: bo
   );
 }
 
-/** Cada sinal leva à tela de origem: o alerta, a regra ou as divergências daquela regra. */
 function SignalCard({ signal, projectBase }: { signal: IncidentSignal; projectBase: string }) {
   const Icon = signal.kind === "ALERT" ? Bell : Database;
   const href =

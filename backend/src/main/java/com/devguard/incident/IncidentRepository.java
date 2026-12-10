@@ -29,12 +29,7 @@ public class IncidentRepository {
                               String resolvedByName, String rootCause, String resolutionSummary) {
     }
 
-    /**
-     * active = o problema que o sinal aponta AINDA está acontecendo. Não é uma
-     * coluna gravada: é CALCULADO na leitura a partir da origem. Assim não
-     * existe "sincronizar" — se o alerta resolveu, o sinal fica inativo na
-     * hora, sem nenhum job ou listener a mais para manter em dia.
-     */
+    /** active é calculado na leitura a partir da origem, não gravado: nada para manter sincronizado. */
     public record SignalRow(UUID id, IncidentSignal.Kind kind, Severity severity, String title, Instant occurredAt,
                             UUID alertId, String alertType, UUID integrityRunId, UUID integrityRuleId,
                             String integrityRuleName, Integer divergenceCount, List<String> divergenceTypes,
@@ -45,7 +40,6 @@ public class IncidentRepository {
                            Status toStatus, String note, Instant createdAt) {
     }
 
-    /** Filtros da lista (null = sem filtro). */
     public record Filter(List<Status> statuses, List<Severity> severities, UUID assigneeId, boolean unassigned,
                          Instant cursorOpenedAt, UUID cursorId) {
     }
@@ -53,11 +47,9 @@ public class IncidentRepository {
     public record CountRow(Status status, Severity severity, boolean unassigned, long total) {
     }
 
-    /** Médias em minutos (null = nenhum incidente no período). */
     public record Timings(Double meanMinutesToAcknowledge, Double meanMinutesToResolve, long resolvedInPeriod) {
     }
 
-    /** Sinal ainda ativo? Uma expressão por tipo de origem. */
     private static final String ACTIVE_SIGNAL_SQL = """
             CASE s.kind
               WHEN 'ALERT' THEN EXISTS (SELECT 1 FROM alerts a WHERE a.id = s.alert_id AND a.status = 'OPEN')
@@ -86,14 +78,9 @@ public class IncidentRepository {
         this.jdbc = jdbc;
     }
 
-    // ------------------------------------------------------------- correlação
-
     /**
-     * Trava a linha do PROJETO até o fim da transação. Sem isso, o job de
-     * alertas e o motor de integridade, rodando ao mesmo tempo, poderiam os
-     * dois "não achar incidente ativo" e abrir DOIS incidentes para o mesmo
-     * problema. Com a trava, o segundo espera o primeiro terminar e já
-     * encontra o incidente que ele abriu.
+     * Trava a linha do projeto: o job de alertas e o motor de integridade, ao mesmo tempo,
+     * poderiam os dois não achar incidente ativo e abrir dois para o mesmo problema.
      */
     public void lockProject(UUID projectId) {
         jdbc.queryForObject("SELECT id FROM projects WHERE id = ? FOR UPDATE", UUID.class, projectId);
@@ -168,18 +155,14 @@ public class IncidentRepository {
         jdbc.update("UPDATE incidents SET severity = ?, updated_at = now() WHERE id = ?", severity.name(), incidentId);
     }
 
-    /** MITIGATED que recebeu sinal novo volta para INVESTIGATING (a mitigação não segurou). */
     public void reopenFromMitigated(UUID incidentId) {
         jdbc.update("UPDATE incidents SET status = 'INVESTIGATING', updated_at = now() WHERE id = ? AND status = 'MITIGATED'",
                 incidentId);
     }
 
     /**
-     * created_at = clock_timestamp(), e NÃO o default now(). No PostgreSQL,
-     * now() é a hora do INÍCIO da transação: todos os eventos gravados na
-     * mesma transação (ex.: SIGNAL_ATTACHED + STATUS_CHANGED) teriam a MESMA
-     * hora, e a ordem da linha do tempo viraria sorteio (desempate por UUID
-     * aleatório). clock_timestamp() é a hora real de cada INSERT.
+     * clock_timestamp() e não now(): now() é o início da transação, e eventos gravados juntos
+     * teriam a mesma hora (ordem da linha do tempo viraria sorteio).
      */
     public void addEvent(UUID incidentId, UUID actorId, String action, Status from, Status to, String note) {
         jdbc.update("""
@@ -189,9 +172,6 @@ public class IncidentRepository {
                 note);
     }
 
-    // ---------------------------------------------------------------- leitura
-
-    /** Devolve até limit+1 linhas: a sobra indica que existe próxima página. */
     public List<IncidentRow> list(UUID organizationId, UUID projectId, Filter filter, int limitPlusOne) {
         StringBuilder sql = new StringBuilder(SELECT_INCIDENT).append(" WHERE i.organization_id = ? AND i.project_id = ?");
         List<Object> args = new ArrayList<>(List.of(organizationId, projectId));
@@ -265,9 +245,7 @@ public class IncidentRepository {
                 instant(rs, "created_at")), incidentId);
     }
 
-    // ---------------------------------------------------------- ações humanas
-
-    /** Trava a linha do incidente (mesmo motivo do FOR UPDATE nas divergências: duas pessoas ao mesmo tempo). */
+    /** Trava a linha: duas pessoas agindo ao mesmo tempo. */
     public Optional<Status> lockStatus(UUID organizationId, UUID projectId, UUID incidentId) {
         return jdbc.query("""
                         SELECT status FROM incidents
@@ -278,11 +256,8 @@ public class IncidentRepository {
     }
 
     /**
-     * Marcos do ciclo de vida, gravados UMA vez (COALESCE mantém o primeiro):
-     *   acknowledged_at: primeira saída de OPEN (alguém assumiu) -> base do MTTA;
-     *   mitigated_at:    primeira vez MITIGATED;
-     *   resolved_at:     ao resolver (limpo se reabrir) -> base do MTTR.
-     * Causa raiz e resumo ficam gravados mesmo se reabrir: são história.
+     * Marcos gravados uma vez (COALESCE mantém o primeiro): acknowledged_at é a base do MTTA e resolved_at a do MTTR.
+     * Causa raiz e resumo ficam mesmo se reabrir: são história.
      */
     public void changeStatus(UUID incidentId, Status target, UUID userId, String rootCause, String resolutionSummary) {
         boolean resolving = target == Status.RESOLVED;
@@ -305,13 +280,11 @@ public class IncidentRepository {
         jdbc.update("UPDATE incidents SET assignee_user_id = ?, updated_at = now() WHERE id = ?", assigneeId, incidentId);
     }
 
-    /** Ajuste humano TRAVA a gravidade: sinais novos não sobem mais sozinhos. */
+    /** Ajuste humano trava a gravidade: sinais novos não sobem mais sozinhos. */
     public void changeSeverity(UUID incidentId, Severity severity) {
         jdbc.update("UPDATE incidents SET severity = ?, severity_locked = TRUE, updated_at = now() WHERE id = ?",
                 severity.name(), incidentId);
     }
-
-    // ------------------------------------------------------------------ resumo
 
     public List<CountRow> counts(UUID organizationId, UUID projectId) {
         return jdbc.query("""
@@ -324,12 +297,7 @@ public class IncidentRepository {
                 organizationId, projectId);
     }
 
-    /**
-     * MTTA (tempo médio até alguém assumir) e MTTR (tempo médio até resolver),
-     * nos incidentes ABERTOS nos últimos {days} dias. São as duas métricas
-     * clássicas de resposta a incidentes: mostram se a equipe está
-     * melhorando, e não só "quantos problemas tivemos".
-     */
+    /** Médias sobre os incidentes abertos nos últimos {days} dias. */
     public Timings timings(UUID organizationId, UUID projectId, int days) {
         return jdbc.queryForObject("""
                 SELECT (avg(EXTRACT(EPOCH FROM acknowledged_at - opened_at)) / 60)::float8 AS mtta,
@@ -340,8 +308,6 @@ public class IncidentRepository {
                 """, (rs, i) -> new Timings(rs.getObject("mtta", Double.class), rs.getObject("mttr", Double.class),
                 rs.getLong("resolved")), organizationId, projectId, days);
     }
-
-    // ------------------------------------------------------------------ apoio
 
     private static RowMapper<IncidentRow> incidentMapper() {
         return (rs, i) -> new IncidentRow(

@@ -43,7 +43,7 @@ public class MemberController {
                 http.getRemoteAddr());
     }
 
-    /** Remover alguém — ou, se {userId} for o próprio usuário, sair da organização. */
+    /** Se {userId} for o próprio usuário, é sair da organização. */
     @DeleteMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,

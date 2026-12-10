@@ -20,20 +20,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Recebe eventos dos sistemas dos clientes.
- *
- * POR QUE JDBC E NÃO JPA AQUI? Este é o "caminho quente" do produto: pode
- * receber milhares de eventos por segundo. Para cada evento, o JPA criaria uma
- * entidade, rastrearia mudanças e faria flush — trabalho inútil para um dado
- * que só é inserido. Com SQL direto, cada evento custa UM comando no banco.
- * Regra prática: JPA para telas e regras de negócio ricas; SQL direto para
- * caminhos de alto volume e consultas que o ORM expressaria mal.
- *
- * POR QUE NÃO É @Transactional NO MÉTODO TODO? A rejeição precisa ficar
- * gravada MESMO lançando exceção logo depois; uma transação em volta de tudo
- * a desfaria. Por isso a transação é PROGRAMÁTICA (TransactionTemplate) e
- * envolve só o trecho que precisa dela: gravar o evento + atualizar a
- * operação. Os dois acontecem juntos ou nenhum acontece.
+ * JDBC e não JPA: caminho de alto volume, um comando por evento.
+ * Transação programática: a rejeição precisa ficar gravada mesmo lançando exceção,
+ * então só o trecho evento + operação fica numa transação.
  */
 @Service
 public class EventIngestionService {
@@ -42,22 +31,10 @@ public class EventIngestionService {
     static final int MAX_STORED_REJECTED_BODY_CHARS = 16 * 1024;
 
     /**
-     * Idempotência em UM comando, sem condição de corrida.
-     *
-     * "ON CONFLICT ... DO UPDATE": se já existe um evento com o mesmo
-     * (project_id, external_id), em vez de falhar o PostgreSQL só incrementa o
-     * contador de duplicatas. Duas requisições idênticas chegando no mesmo
-     * milissegundo resultam em 1 evento + 1 duplicata, nunca em 2 eventos.
-     *
-     * A alternativa ingênua ("SELECT para ver se existe; se não, INSERT")
-     * tem uma janela entre o SELECT e o INSERT em que as duas requisições
-     * veem "não existe" e as duas inserem.
-     *
-     * "xmax = 0" é um detalhe interno do PostgreSQL: vale true quando a linha
-     * acabou de ser INSERIDA, e false quando o ON CONFLICT a ATUALIZOU.
-     * É assim que sabemos se o evento é novo ou duplicado.
-     *
-     * Primeira escrita vence: uma duplicata não altera o conteúdo do original.
+     * Idempotência num comando só: ON CONFLICT incrementa as duplicatas em vez de falhar.
+     * "SELECT e depois INSERT" deixaria duas requisições iguais inserirem as duas.
+     * xmax = 0 é true quando a linha foi INSERIDA (evento novo) e false quando o ON CONFLICT a atualizou.
+     * Primeira escrita vence: a duplicata não altera o original.
      */
     private static final String INSERT_EVENT_SQL = """
             INSERT INTO events (organization_id, project_id, environment_id, external_id, name, source,
@@ -70,14 +47,8 @@ public class EventIngestionService {
             """;
 
     /**
-     * Mantém o resumo da operação (tabela operations) a cada evento NOVO.
-     *
-     * EVENTOS CHEGAM FORA DE ORDEM. Em sistemas distribuídos, o evento que
-     * aconteceu às 10:00:05 pode chegar depois do que aconteceu às 10:00:07
-     * (fila atrasada, retry, rede). Por isso:
-     *  - first_event_at usa LEAST e last_event_at usa GREATEST;
-     *  - o "último evento" só é trocado se o novo for de fato mais recente.
-     * "EXCLUDED" é a linha que TERIA sido inserida — ou seja, os dados do evento novo.
+     * Eventos chegam fora de ordem (fila, retry, rede): LEAST/GREATEST nas datas, e o "último evento"
+     * só é trocado se o novo for de fato mais recente. EXCLUDED é a linha que teria sido inserida.
      */
     private static final String UPSERT_OPERATION_SQL = """
             INSERT INTO operations (organization_id, project_id, environment_id, correlation_id,
@@ -101,11 +72,7 @@ public class EventIngestionService {
             VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
             """;
 
-    /**
-     * Atualizar last_used_at a CADA evento seria uma escrita extra por evento.
-     * Atualizamos no máximo uma vez por minuto: precisão suficiente para a tela
-     * "usada pela última vez há X", com uma fração do custo.
-     */
+    /** No máximo uma escrita por minuto, em vez de uma por evento. */
     private static final String TOUCH_API_KEY_SQL = """
             UPDATE api_keys SET last_used_at = now()
             WHERE id = ? AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')
@@ -131,13 +98,11 @@ public class EventIngestionService {
     }
 
     public IngestResult ingest(String rawApiKey, String rawBody, String ipAddress) {
-        // 1. Quem está enviando? Sem chave válida não sabemos de qual cliente é
-        //    o evento, então nem dá para registrar a rejeição: só 401.
+        // Sem chave válida não se sabe de qual cliente é o evento, então nem a rejeição é gravada: só 401.
         ApiKey key = apiKeyService.authenticate(rawApiKey).orElseThrow(InvalidApiKeyException::new);
         jdbc.update(TOUCH_API_KEY_SQL, key.getId());
 
-        // 2. Tamanho. Conferido ANTES de interpretar o JSON, para que um corpo
-        //    gigante não consuma memória e CPU do servidor.
+        // Tamanho conferido antes de interpretar o JSON: um corpo gigante não chega a consumir memória.
         if (rawBody == null || rawBody.isBlank()) {
             throw reject(key, "Corpo vazio", List.of("O corpo da requisição deve ser um JSON."), rawBody, ipAddress);
         }
@@ -147,7 +112,6 @@ public class EventIngestionService {
             throw new PayloadTooLargeException(MAX_BODY_BYTES);
         }
 
-        // 3. JSON válido?
         IngestEventRequest event;
         try {
             event = objectMapper.readValue(rawBody, IngestEventRequest.class);
@@ -159,22 +123,19 @@ public class EventIngestionService {
             throw reject(key, "JSON inválido", List.of("O corpo deve ser um objeto JSON."), rawBody, ipAddress);
         }
 
-        // 4. Regras de negócio do evento.
         Map<String, UUID> environments = environmentsOf(key.getProjectId());
         List<String> errors = EventValidator.validate(event, environments.keySet(), Instant.now());
         if (!errors.isEmpty()) {
             throw reject(key, "Evento inválido", errors, rawBody, ipAddress);
         }
 
-        // 5. Grava o evento (ou conta como duplicata) e atualiza a operação, juntos.
         EventStatus status = EventStatus.parse(event.status()).orElseThrow();
         UUID environmentId = environments.get(event.environment());
         String correlationId = blankToNull(event.correlationId());
 
         return transaction.execute(tx -> {
             IngestResult result = insertEvent(key, event, status, environmentId, correlationId);
-            // Duplicatas NÃO contam de novo na operação (spec 6.5: não contabilizar
-            // reenvios como operações/etapas novas).
+            // Duplicatas não contam de novo na operação.
             if (!result.duplicate() && correlationId != null) {
                 jdbc.update(UPSERT_OPERATION_SQL,
                         key.getOrganizationId(), key.getProjectId(), environmentId, correlationId,
@@ -199,8 +160,7 @@ public class EventIngestionService {
                 correlationId,
                 status.name(),
                 blankToNull(event.errorMessage()),
-                // O driver do PostgreSQL não aceita Instant direto em setObject;
-                // Timestamp é o tipo JDBC clássico para "instante no tempo".
+                // O driver do PostgreSQL não aceita Instant em setObject.
                 Timestamp.from(event.occurredAt()),
                 toJson(event.payload()),
                 toJson(event.metadata()),

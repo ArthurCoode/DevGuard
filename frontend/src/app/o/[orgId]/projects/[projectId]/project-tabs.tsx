@@ -5,11 +5,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Activity, Bell, Database, GitBranch, Settings, Siren, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui";
 
-/**
- * Ícone por NOME (string), e não o componente em si: o Server Component que
- * monta as abas não pode passar uma função (o componente do ícone) para um
- * Client Component — props entre os dois precisam ser serializáveis (JSON).
- */
+/** Ícone por nome, e não o componente: props de Server para Client Component precisam ser serializáveis. */
 const ICONS = {
   operations: Activity,
   incidents: Siren,
@@ -22,11 +18,6 @@ const ICONS = {
 export type TabIcon = keyof typeof ICONS;
 type Tab = { href: string; label: string; segment: string | null; icon: TabIcon; hint?: string };
 
-/**
- * useSelectedLayoutSegment(): devolve o "pedaço" da URL logo abaixo deste
- * layout. Em /projects/{id} é null; em /projects/{id}/alerts é "alerts";
- * na timeline (/projects/{id}/operations/{op}) é "operations".
- */
 export function ProjectTabs({ tabs }: { tabs: Tab[] }) {
   const segment = useSelectedLayoutSegment();
   const current = segment === "operations" ? null : segment;

@@ -10,7 +10,6 @@ import { CreateApiKeyForm, RevokeApiKeyButton } from "./api-keys-client";
 
 export const metadata: Metadata = { title: "Configurações do projeto" };
 
-/** Ambientes e chaves de API. O nome e as abas vêm do layout do projeto. */
 export default function ProjectSettingsPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/settings">) {
   return (
     <Suspense fallback={<SettingsSkeleton />}>

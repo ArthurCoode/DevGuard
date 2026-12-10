@@ -25,7 +25,6 @@ public class IntegrityRunController {
         this.service = service;
     }
 
-    /** POST porque executar CRIA algo (uma execução) e não é idempotente. */
     @PostMapping("/integrity-rules/{ruleId}/run")
     public RunView run(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                        @PathVariable UUID projectId, @PathVariable UUID ruleId, HttpServletRequest http) {

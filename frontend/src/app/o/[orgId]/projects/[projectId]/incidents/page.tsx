@@ -10,10 +10,6 @@ import { formatMinutes } from "@/lib/incidents";
 
 export const metadata: Metadata = { title: "Problemas" };
 
-/**
- * Lista de incidentes (Fase 3). A pergunta da tela é "o que está pegando
- * fogo agora?", então a visão padrão é ATIVOS (tudo menos resolvido).
- */
 export default function IncidentsPage({ params, searchParams }: PageProps<"/o/[orgId]/projects/[projectId]/incidents">) {
   return (
     <div className="flex flex-col gap-5">
@@ -48,10 +44,6 @@ function single(value: string | string[] | undefined): string | undefined {
   return result?.trim() || undefined;
 }
 
-/**
- * MTTA e MTTR ao lado das contagens: não basta saber quantos problemas
- * existem, importa quão rápido a equipe reage e resolve.
- */
 async function SummaryCards({ params }: { params: Params }) {
   const { orgId, projectId } = await params;
   const summary = await getIncidentSummary(orgId, projectId);

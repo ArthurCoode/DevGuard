@@ -23,19 +23,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Job que compara as operações com as sequências esperadas e grava o
- * resultado (IN_PROGRESS, COMPLETED, COMPLETED_LATE ou STALLED).
- *
- * POR QUE UM JOB, E NÃO AVALIAR NA HORA EM QUE O EVENTO CHEGA?
- * Porque o problema que queremos detectar é justamente a AUSÊNCIA de evento.
- * Se a nota fiscal nunca chegar, não existe requisição nenhuma para disparar
- * a avaliação. Só um processo que roda sozinho, de tempos em tempos, percebe
- * que "o prazo venceu e nada chegou".
- *
- * QUAIS OPERAÇÕES ELE AVALIA? Só as que podem ter mudado:
- *   - nunca avaliadas, ou que receberam evento depois da última avaliação;
- *   - em andamento cujo próximo prazo já venceu.
- * Uma operação concluída e sem eventos novos nunca é reavaliada.
+ * Job, e não avaliação na chegada do evento: o que se quer detectar é a AUSÊNCIA de evento, e ausência não gera requisição.
+ * Só avalia o que pode ter mudado: nunca avaliadas, com evento novo, ou em andamento com prazo vencido.
  */
 @Component
 public class SequenceEvaluationJob {
@@ -44,15 +33,7 @@ public class SequenceEvaluationJob {
 
     static final int BATCH_SIZE = 200;
 
-    /**
-     * FOR UPDATE SKIP LOCKED: trava as operações do lote e PULA as que outra
-     * transação já travou. Se a API rodar em 3 servidores, os 3 executam o job
-     * ao mesmo tempo, e cada um pega um lote diferente — sem processar nada
-     * duas vezes e sem ninguém ficar esperando. É o padrão clássico para
-     * "fila de trabalho" em cima do PostgreSQL.
-     *
-     * O EXISTS limita a busca a projetos que têm alguma sequência ativa.
-     */
+    /** FOR UPDATE SKIP LOCKED: várias instâncias rodam o job ao mesmo tempo, cada uma com um lote diferente, sem esperar. */
     private static final String CANDIDATES_SQL = """
             SELECT o.id, o.project_id, o.correlation_id
             FROM operations o
@@ -73,7 +54,6 @@ public class SequenceEvaluationJob {
             ORDER BY s.id, st.position
             """;
 
-    /** Quando cada TIPO de evento aconteceu pela primeira vez nesta operação. */
     private static final String FIRST_OCCURRENCES_SQL = """
             SELECT name, min(occurred_at) AS first_at
             FROM events
@@ -104,11 +84,7 @@ public class SequenceEvaluationJob {
     record SequenceDefinition(UUID id, String triggerEvent, List<ExpectedStep> steps) {
     }
 
-    /**
-     * fixedDelay = o intervalo conta a partir do FIM da execução anterior.
-     * Se uma rodada demorar mais que o intervalo, a próxima não começa por
-     * cima dela (com fixedRate, poderiam se sobrepor).
-     */
+    /** fixedDelay: o intervalo conta do fim da rodada anterior, então rodadas nunca se sobrepõem. */
     @Scheduled(initialDelayString = "${devguard.sequences.initial-delay-ms:10000}",
             fixedDelayString = "${devguard.sequences.interval-ms:30000}")
     public void scheduledRun() {
@@ -123,7 +99,7 @@ public class SequenceEvaluationJob {
         }
     }
 
-    /** Avalia UM lote, numa transação. Devolve quantas operações processou. Público para os testes. */
+    /** Público para os testes. */
     public int runOnce() {
         Integer processed = transaction.execute(tx -> {
             List<Candidate> candidates = jdbc.query(CANDIDATES_SQL,
@@ -151,8 +127,7 @@ public class SequenceEvaluationJob {
 
         Optional<SequenceDefinition> match = pickSequence(sequences, firstOccurrences);
         if (match.isEmpty()) {
-            // A operação não começa com nenhum gatilho conhecido: marcamos como
-            // avaliada (sem sequência) para não reprocessá-la à toa.
+            // Sem gatilho conhecido: marcada como avaliada, para não ser reprocessada à toa.
             jdbc.update(SAVE_RESULT_SQL, null, null, null, null, null, candidate.id());
             return;
         }
@@ -167,10 +142,7 @@ public class SequenceEvaluationJob {
                 candidate.id());
     }
 
-    /**
-     * Se a operação contiver gatilhos de mais de uma sequência, vale a que
-     * começou primeiro.
-     */
+    /** Com gatilhos de mais de uma sequência, vale a que começou primeiro. */
     static Optional<SequenceDefinition> pickSequence(List<SequenceDefinition> sequences,
                                                      Map<String, Instant> firstOccurrences) {
         return sequences.stream()

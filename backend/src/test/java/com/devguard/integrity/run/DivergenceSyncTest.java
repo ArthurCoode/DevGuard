@@ -34,7 +34,7 @@ class DivergenceSyncTest {
         assertEquals(Severity.HIGH, plan.inserts().getFirst().severity());
     }
 
-    /** O valor mudou (9 -> 8), mas é o MESMO problema: atualiza, não duplica. */
+    /** O valor mudou (9 -> 8), mas é o mesmo problema: atualiza, não duplica. */
     @Test
     void mesmoProblemaComValorDiferenteAtualiza() {
         UUID id = UUID.randomUUID();
@@ -62,7 +62,6 @@ class DivergenceSyncTest {
         assertFalse(plan.reappeared().getFirst().reopen());
     }
 
-    /** Ignorada de propósito: não faz barulho quando aparece de novo. */
     @Test
     void ignoradaSoAtualiza() {
         UUID id = UUID.randomUUID();
@@ -79,7 +78,7 @@ class DivergenceSyncTest {
         assertEquals(List.of(id), plan.cleared());
     }
 
-    /** Lista truncada: "não apareceu" pode ser "não coube". Não marcamos nada como sumido. */
+    /** Lista truncada: "não apareceu" pode ser "não coube". */
     @Test
     void execucaoTruncadaNaoMarcaNadaComoSumido() {
         Plan plan = DivergenceSync.plan(existing(valor("1", "10", "9"), Status.NEW, true, UUID.randomUUID()),
@@ -101,7 +100,6 @@ class DivergenceSyncTest {
         Finding dupA = new Finding(FindingType.DUPLICATE, "1", "fonte A", "2", null, "x");
         Finding dupB = new Finding(FindingType.DUPLICATE, "1", "fonte B", "2", null, "x");
         assertNotEquals(DivergenceSync.fingerprint(dupA), DivergenceSync.fingerprint(dupB));
-        // Separador: ("ab","c") e ("a","bc") não podem colidir.
         Finding ab = new Finding(FindingType.VALUE_MISMATCH, "ab", "c", null, null, "x");
         Finding a = new Finding(FindingType.VALUE_MISMATCH, "a", "bc", null, null, "x");
         assertNotEquals(DivergenceSync.fingerprint(ab), DivergenceSync.fingerprint(a));

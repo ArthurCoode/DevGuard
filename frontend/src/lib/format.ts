@@ -1,4 +1,4 @@
-/** Formatação de datas em pt-BR, no fuso de São Paulo (o backend grava tudo em UTC). */
+/** Fuso de São Paulo: o backend grava tudo em UTC. */
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -30,7 +30,6 @@ export function formatDuration(ms: number | null | undefined): string {
   return `${Math.floor(hours / 24)} d ${hours % 24} h`;
 }
 
-/** "há 3 min", "há 2 h", "em 5 min" — comparado com o instante informado. */
 export function formatRelative(iso: string | null | undefined, now: number): string {
   if (!iso) return "—";
   const diff = new Date(iso).getTime() - now;
@@ -50,7 +49,6 @@ export function formatTime(iso: string | null | undefined): string {
     : "—";
 }
 
-/** Prazos e janelas "redondos": 120 s -> "2 min", 5400 s -> "1 h 30 min", 45 s -> "45 s". */
 export function formatSeconds(seconds: number): string {
   return formatDuration(seconds * 1000).replace(/ 00 (s|min)$/, "");
 }

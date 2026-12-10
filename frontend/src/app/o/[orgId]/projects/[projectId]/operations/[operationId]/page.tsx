@@ -11,12 +11,6 @@ import { PayloadToggle } from "./payload-toggle";
 
 export const metadata: Metadata = { title: "Linha do tempo" };
 
-/**
- * A tela que responde "o que aconteceu com ESTA venda?" (spec 6.4):
- *   1. resumo: status, duração, há quanto tempo está em silêncio;
- *   2. sequência esperada: quais etapas chegaram, atrasaram ou faltam;
- *   3. linha do tempo: cada evento, na ordem, com os tempos entre eles.
- */
 export default function OperationPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/operations/[operationId]">) {
   return (
     <Suspense fallback={<TimelineSkeleton />}>
@@ -35,7 +29,7 @@ async function OperationTimeline({
     getOperation(orgId, projectId, operationId),
     getMembership(orgId),
   ]);
-  // Payload pode ter dado sensível: a API exige DEVELOPER ou acima (VIEWER não vê).
+  // Payload pode ter dado sensível: a API exige DEVELOPER ou acima.
   const canSeePayload = isAtLeast(membership.role, "DEVELOPER");
   const { summary, steps } = operation.timeline;
   const now = await getRequestTime();
@@ -193,7 +187,6 @@ function TimelineItem({
   const failed = step.status === "FAILURE";
   return (
     <li className="relative flex gap-4 pb-5">
-      {/* A linha vertical que liga os eventos */}
       {!last ? <span className="absolute left-[11px] top-6 h-full w-px bg-line" aria-hidden="true" /> : null}
       <span
         className={cn(

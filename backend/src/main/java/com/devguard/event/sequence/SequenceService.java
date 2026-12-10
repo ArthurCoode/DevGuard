@@ -22,19 +22,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Sequências esperadas: ler = qualquer membro; criar/alterar/remover = ADMIN
- * ou acima (é configuração de monitoramento do projeto, spec 3.4).
- */
 @Service
 public class SequenceService {
 
-    /**
-     * Quando uma sequência muda, as avaliações antigas deixam de valer. Em vez
-     * de reavaliar tudo aqui (lento, dentro da requisição do usuário), só
-     * marcamos as operações recentes como "não avaliadas" — o job cuida do
-     * resto em segundo plano, no ritmo dele.
-     */
+    /** Sequência mudou: só marca as operações recentes como não avaliadas; o job reavalia em segundo plano. */
     private static final String INVALIDATE_EVALUATIONS_SQL = """
             UPDATE operations
             SET evaluated_at = NULL, sequence_id = NULL, sequence_status = NULL, missing_step = NULL,
@@ -107,8 +98,7 @@ public class SequenceService {
         if (request.enabled() != null) {
             sequence.setEnabled(request.enabled());
         }
-        // flush para o UPDATE/INSERT/DELETE acontecerem antes da invalidação via JDBC
-        // (mesma lição da auditoria: JDBC não enxerga o que está só na memória do Hibernate).
+        // flush antes da invalidação via JDBC: o JDBC não enxerga o que está só na memória do Hibernate.
         sequenceRepository.flush();
         afterChange(organizationId, userId, projectId, "sequence.updated", sequence, ipAddress);
         return SequenceView.from(sequence);
@@ -123,7 +113,6 @@ public class SequenceService {
         afterChange(organizationId, userId, projectId, "sequence.deleted", sequence, ipAddress);
     }
 
-    /** Validações que o Bean Validation não expressa: nomes repetidos dentro da sequência. */
     private static List<StepSpec> toSpecs(List<StepRequest> steps) {
         Set<String> seen = new HashSet<>();
         for (StepRequest step : steps) {
@@ -137,7 +126,7 @@ public class SequenceService {
                 .toList();
     }
 
-    /** Dois gatilhos iguais tornariam ambíguo a qual sequência uma operação pertence. */
+    /** Dois gatilhos iguais deixariam ambíguo a qual sequência uma operação pertence. */
     private void ensureTriggerIsFree(UUID projectId, String trigger, Sequence current) {
         boolean sameAsCurrent = current != null && current.getTriggerEvent().equals(trigger.trim());
         if (!sameAsCurrent && sequenceRepository.existsByProjectIdAndTriggerEvent(projectId, trigger.trim())) {

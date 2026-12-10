@@ -8,7 +8,6 @@ import java.util.UUID;
 
 public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
 
-    /** Usada na autenticação de CADA evento recebido: key_hash tem índice único. */
     Optional<ApiKey> findByKeyHash(String keyHash);
 
     List<ApiKey> findAllByOrganizationIdAndProjectIdOrderByCreatedAtDesc(UUID organizationId, UUID projectId);

@@ -20,12 +20,7 @@ export default function AccountPage() {
   );
 }
 
-/**
- * "Chrome no Windows" em vez de "Mozilla/5.0 (Windows NT 10.0; Win64; x64)
- * AppleWebKit/537.36...". Simples de propósito: reconhecer o aparelho é o
- * que importa, não a versão exata. A ordem dos testes importa (o Edge
- * também diz "Chrome", e o Chrome também diz "Safari").
- */
+/** A ordem dos testes importa: o Edge também diz "Chrome", e o Chrome também diz "Safari". */
 function describeDevice(userAgent: string | null): { label: string; mobile: boolean } {
   if (!userAgent) return { label: "Aparelho desconhecido", mobile: false };
   const browser = /Edg\//.test(userAgent)
@@ -55,7 +50,6 @@ function describeDevice(userAgent: string | null): { label: string; mobile: bool
 
 async function Account() {
   const [me, sessions, now] = await Promise.all([getMe(), getSessions(), getRequestTime()]);
-  // O aparelho atual primeiro: é o que a pessoa reconhece de cara.
   const ordered = [...sessions].sort((a, b) => Number(b.current) - Number(a.current));
 
   return (
@@ -133,7 +127,7 @@ async function Account() {
                   </p>
                 </div>
                 {session.current ? (
-                  // Desconectar ESTE aparelho é sair: usa o logout normal (apaga os cookies também).
+                  // Desconectar este aparelho é sair: usa o logout normal, que também apaga os cookies.
                   <form action={logout}>
                     <button type="submit" className="h-9 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-ink">
                       Sair

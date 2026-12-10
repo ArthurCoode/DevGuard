@@ -23,15 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Alertas ponta a ponta (spec 6.7): cria a regra, provoca o problema, roda o
- * job e confere o ciclo de vida OPEN -> RESOLVED.
- *
- * Para "voltar no tempo" sem sleep, os testes envelhecem os dados direto no
- * banco (received_at, created_at). É o mesmo truque dos testes de sequência.
- *
- * @RecordApplicationEvents grava os eventos internos publicados durante o
- * teste: assim conferimos QUANDO uma notificação seria enviada (só nas
- * transições), sem precisar de servidor de e-mail.
+ * Para "voltar no tempo" sem sleep, os testes envelhecem os dados direto no banco.
+ * @RecordApplicationEvents confere quando uma notificação seria enviada, sem servidor de e-mail.
  */
 @RecordApplicationEvents
 class AlertIntegrationTest extends IntegrationTest {
@@ -62,8 +55,6 @@ class AlertIntegrationTest extends IntegrationTest {
         apiKey = createApiKey(arthur, projectUrl);
     }
 
-    // ------------------------------------------------------------ ciclo de vida
-
     @Test
     void picoDeFalhasAbreAlertaEResolveQuandoPassa() throws Exception {
         createRule("Pico de falhas", "FAILURE_SPIKE", 3, 10);
@@ -77,7 +68,6 @@ class AlertIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].title").value("3 eventos com falha em Loja nos últimos 10 minutos"))
                 .andExpect(jsonPath("$[0].details.value").value(3));
 
-        // As falhas "saem" da janela de 10 minutos.
         jdbc.update("UPDATE events SET received_at = now() - interval '1 hour' WHERE project_id = ?", projectId);
         alertJob.runOnce();
 
@@ -99,7 +89,6 @@ class AlertIntegrationTest extends IntegrationTest {
         assertThat(transitions()).isEmpty();
     }
 
-    /** O coração da deduplicação: o problema continua, mas existe UM alerta e UMA notificação. */
     @Test
     void problemaContinuandoNaoDuplicaAlertaNemNotificacao() throws Exception {
         createRule("Pico de falhas", "FAILURE_SPIKE", 1, 10);
@@ -115,7 +104,6 @@ class AlertIntegrationTest extends IntegrationTest {
         assertThat(transitions()).containsExactly(Transition.OPENED);
     }
 
-    /** Resolveu e o problema voltou: é um alerta NOVO (o antigo fica no histórico). */
     @Test
     void problemaQueVoltaAbreNovoAlerta() throws Exception {
         createRule("Pico de falhas", "FAILURE_SPIKE", 1, 10);
@@ -132,8 +120,6 @@ class AlertIntegrationTest extends IntegrationTest {
         assertThat(transitions()).containsExactly(Transition.OPENED, Transition.RESOLVED, Transition.OPENED);
     }
 
-    // --------------------------------------------------------- tipos de regra
-
     @Test
     void eventosRejeitadosAbremAlerta() throws Exception {
         createRule("Integração quebrada", "REJECTED_EVENTS", 2, 15);
@@ -147,7 +133,6 @@ class AlertIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].title").value(startsWith("2 eventos rejeitados")));
     }
 
-    /** O caso de negócio da DevGuard: a venda parou e alguém precisa saber. */
     @Test
     void operacaoParadaAbreAlertaComExemplos() throws Exception {
         postAs(arthur, projectUrl + "/sequences", """
@@ -162,7 +147,6 @@ class AlertIntegrationTest extends IntegrationTest {
         ingest(apiKey, eventJson("s1", "order.created", "venda-42", "success", tenMinutesAgo))
                 .andExpect(status().isAccepted());
         while (sequenceJob.runOnce() > 0) {
-            // avalia a sequência: a venda-42 fica STALLED (pagamento não veio em 60 s)
         }
 
         alertJob.runOnce();
@@ -176,16 +160,13 @@ class AlertIntegrationTest extends IntegrationTest {
     void semEventosRespeitaAJanelaDeAquecimentoEDepoisDispara() throws Exception {
         String ruleId = createRule("Integração parou", "NO_EVENTS", null, 30);
 
-        // Regra recém-criada: ainda não deu tempo de nada chegar. Não dispara.
         alertJob.runOnce();
         alerts(null).andExpect(jsonPath("$", hasSize(0)));
 
-        // A regra "existe há 2 horas" e nenhum evento chegou nos últimos 30 min.
         jdbc.update("UPDATE alert_rules SET created_at = now() - interval '2 hours' WHERE id = ?::uuid", ruleId);
         alertJob.runOnce();
         alerts("open").andExpect(jsonPath("$[0].title").value("Nenhum evento recebido em Loja nos últimos 30 minutos"));
 
-        // Chegou evento: resolvido.
         ingest(apiKey, eventJson("n1", "order.created", "venda-1", "success", Instant.now()))
                 .andExpect(status().isAccepted());
         alertJob.runOnce();
@@ -206,8 +187,6 @@ class AlertIntegrationTest extends IntegrationTest {
 
         alerts("open").andExpect(jsonPath("$", hasSize(0)));
     }
-
-    // ------------------------------------------------------------ validação
 
     @Test
     void nomeRepetidoNoProjetoRetorna409() throws Exception {
@@ -230,8 +209,6 @@ class AlertIntegrationTest extends IntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.threshold").value(1));
     }
-
-    // ------------------------------------------------- permissões e isolamento
 
     @Test
     void viewerVeRegrasEAlertasMasNaoAltera() throws Exception {
@@ -263,12 +240,10 @@ class AlertIntegrationTest extends IntegrationTest {
         getAs(intrusa, projectUrl + "/alerts").andExpect(status().isNotFound());
         deleteAs(intrusa, projectUrl + "/alert-rules/" + ruleId).andExpect(status().isNotFound());
 
-        // IDOR: a intrusa usa a PRÓPRIA organização na URL, mas o id do projeto do Arthur.
+        // IDOR: a intrusa usa a própria organização na URL, mas o id do projeto de outra.
         String idorUrl = projectsUrl(intrusa.organizationId()) + "/" + projectId;
         getAs(intrusa, idorUrl + "/alerts").andExpect(status().isNotFound());
     }
-
-    // --------------------------------------------- preferências de notificação
 
     @Test
     void quemDesativaEmailsDeixaDeSerDestinatario() throws Exception {
@@ -293,8 +268,6 @@ class AlertIntegrationTest extends IntegrationTest {
         getAs(intrusa, "/api/organizations/" + arthur.organizationId() + "/notification-preferences")
                 .andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------------------ utilidades
 
     private String createRule(String name, String type, Integer threshold, int windowMinutes) throws Exception {
         String response = body(postAs(arthur, projectUrl + "/alert-rules", ruleJson(name, type, threshold, windowMinutes))
@@ -330,10 +303,7 @@ class AlertIntegrationTest extends IntegrationTest {
                 status.equals("failure") ? "\"errorMessage\": \"Cartão recusado\"," : "", occurredAt);
     }
 
-    /**
-     * Transições DESTE projeto. O banco é compartilhado pela suíte e o job avalia
-     * as regras de todos os testes, então filtramos pelo projeto do teste.
-     */
+    /** O banco é compartilhado pela suíte e o job avalia as regras de todos os testes: filtra pelo projeto deste teste. */
     private List<Transition> transitions() {
         return applicationEvents.stream(AlertStateChanged.class)
                 .filter(event -> event.projectId().equals(projectId))

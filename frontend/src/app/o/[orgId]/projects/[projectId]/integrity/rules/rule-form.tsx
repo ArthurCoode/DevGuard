@@ -37,7 +37,6 @@ type ComparisonDraft = {
   transform: Transform;
   tolerance: string;
   toleranceMinutes: string;
-  /** Uma equivalência por linha: "paid=PAGO". Mais fácil de digitar do que pares de inputs. */
   statusMap: string;
 };
 
@@ -84,12 +83,8 @@ const toNumber = (value: string) =>
   value.trim() === "" ? null : Number(value.replace(",", "."));
 
 /**
- * Formulário de regra de integridade (spec 7.3 e 7.4).
- *
- * Tudo é ESTADO do React (fontes, chave, comparações dinâmicas). No envio,
- * um <input hidden name="payload"> leva o JSON pronto. As colunas mudam
- * conforme a fonte: CSV mostra um select com as colunas do arquivo; banco
- * mostra um campo de texto (as colunas só são conferidas quando a regra roda).
+ * No envio, um <input hidden name="payload"> leva o JSON pronto. CSV mostra as colunas do arquivo;
+ * banco, um campo de texto (as colunas só são conferidas quando a regra roda).
  */
 export function RuleForm({
   organizationId,
@@ -153,10 +148,8 @@ export function RuleForm({
     {},
   );
   /*
-   * Erro some quando o campo dele muda. "touched" guarda os campos alterados
-   * DEPOIS da última resposta do servidor, junto com a resposta a que se
-   * refere: quando chega uma resposta nova, a lista antiga deixa de valer
-   * sozinha — sem useEffect para "zerar" estado.
+   * "touched" guarda os campos alterados depois da última resposta do servidor, junto com a resposta a que se refere:
+   * quando chega uma resposta nova, a lista antiga deixa de valer sozinha, sem useEffect.
    */
   const [touched, setTouched] = useState<{
     forState: RuleFormState;
@@ -229,7 +222,6 @@ export function RuleForm({
   return (
     <form
       onSubmit={(event) => {
-        // Erro no mapa de status: nem vale a ida ao servidor.
         if (statusMapErrors.some(Boolean)) {
           event.preventDefault();
           return;
@@ -265,7 +257,6 @@ export function RuleForm({
         />
       </Card>
 
-      {/* 1. As duas fontes */}
       <section>
         <SectionTitle
           step={1}
@@ -299,7 +290,6 @@ export function RuleForm({
         </div>
       </section>
 
-      {/* 2. Chave */}
       <section>
         <SectionTitle
           step={2}
@@ -344,7 +334,6 @@ export function RuleForm({
         </Card>
       </section>
 
-      {/* 3. Checagens + comparações */}
       <section>
         <SectionTitle step={3} title="O que verificar" />
         <Card className="flex flex-col gap-2 p-4 text-sm">
@@ -508,7 +497,6 @@ export function RuleForm({
         </Button>
       </section>
 
-      {/* 4. Agenda */}
       <section>
         <SectionTitle step={4} title="Quando rodar" />
         <Card className="grid items-start gap-3 p-4 md:grid-cols-2">
@@ -632,7 +620,6 @@ function SideCard({
   );
 }
 
-/** CSV: select com as colunas reais do arquivo (não tem como errar o nome). Banco: texto livre. */
 function ColumnInput({
   label,
   source,

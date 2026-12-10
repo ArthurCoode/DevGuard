@@ -35,10 +35,7 @@ export function CreateApiKeyForm({ organizationId, projectId }: { organizationId
   );
 }
 
-/**
- * A chave completa aparece UMA vez. O banco guarda só o hash (como uma
- * senha), então nem a DevGuard consegue mostrá-la de novo depois.
- */
+/** A chave completa aparece uma vez: o banco guarda só o hash. */
 function NewKey({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -69,7 +66,6 @@ function NewKey({ value }: { value: string }) {
   );
 }
 
-/** Revogar não tem volta: o primeiro clique só pede confirmação. */
 export function RevokeApiKeyButton({ organizationId, projectId, keyId }: { organizationId: string; projectId: string; keyId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string>();

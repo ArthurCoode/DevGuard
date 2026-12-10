@@ -17,16 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Operações de um projeto.
- *
- * A timeline é acessada pelo id (UUID) da operação, e não pelo correlationId
- * na URL: correlationIds vêm dos sistemas do cliente e podem conter "/", "?"
- * ou espaços, que quebrariam a rota. Para achar uma operação pelo
- * correlationId, use o filtro da listagem: /operations?correlationId=order-48213
- *
- * Operações paradas (eventos ausentes): /operations?sequenceStatus=STALLED
- */
+/** A timeline usa o id da operação, não o correlationId: correlationIds vêm do cliente e podem conter "/", "?" ou espaços. */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/operations")
 public class OperationController {

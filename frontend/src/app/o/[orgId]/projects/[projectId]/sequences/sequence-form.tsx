@@ -11,7 +11,6 @@ import { saveSequence, type SequenceFormState } from "./actions";
 type Unit = "s" | "min" | "h";
 type StepDraft = { key: number; event: string; amount: string; unit: Unit };
 
-/** 300 s -> { amount: "5", unit: "min" }: mostra o prazo na unidade mais legível. */
 function toDraft(seconds: number): Pick<StepDraft, "amount" | "unit"> {
   if (seconds > 0 && seconds % 3600 === 0) return { amount: String(seconds / 3600), unit: "h" };
   if (seconds > 0 && seconds % 60 === 0) return { amount: String(seconds / 60), unit: "min" };
@@ -22,12 +21,8 @@ let nextKey = 0;
 const newKey = () => ++nextKey;
 
 /**
- * Formulário de sequência com etapas dinâmicas.
- *
- * As etapas são ESTADO do React (useState), não só inputs soltos: precisamos
- * adicionar, remover e reordenar. Cada etapa tem uma "key" estável — se
- * usássemos o índice como key, ao remover a etapa 2 o React reaproveitaria
- * os inputs errados e os valores "pulariam" de linha.
+ * Cada etapa tem uma key estável: com o índice como key, remover uma etapa faria o React
+ * reaproveitar os inputs errados e os valores pularem de linha.
  */
 export function SequenceForm({
   organizationId,

@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/** PUT (regra inteira), como nas sequências: comparações são uma lista que se edita em bloco. */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/integrity-rules")
 public class IntegrityRuleController {

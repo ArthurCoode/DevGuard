@@ -18,11 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Sequência esperada de um projeto. É um "agregado": a sequência e suas etapas
- * são criadas, alteradas e apagadas JUNTAS, sempre através da Sequence.
- * Ninguém edita uma SequenceStep sozinha.
- */
+/** Agregado: a sequência e suas etapas são criadas, alteradas e apagadas juntas, sempre pela Sequence. */
 @Entity
 @Table(name = "sequences")
 public class Sequence {
@@ -52,13 +48,6 @@ public class Sequence {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    /**
-     * Primeiro @OneToMany do projeto. O que cada opção faz:
-     *  - mappedBy = "sequence": quem guarda a FK é a SequenceStep (coluna sequence_id);
-     *  - cascade = ALL: salvar/apagar a sequência salva/apaga as etapas junto;
-     *  - orphanRemoval = true: tirar uma etapa da lista APAGA a linha no banco;
-     *  - @OrderBy: a lista sempre vem ordenada pela posição.
-     */
     @OneToMany(mappedBy = "sequence", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<SequenceStep> steps = new ArrayList<>();
@@ -74,7 +63,6 @@ public class Sequence {
         replaceSteps(steps);
     }
 
-    /** Uma etapa como vem da requisição, antes de virar entidade. */
     public record StepSpec(String eventName, long maxDelaySeconds) {
     }
 
@@ -87,11 +75,8 @@ public class Sequence {
     }
 
     /**
-     * Troca todas as etapas. A 1ª etapa é o gatilho e tem prazo 0 por definição.
-     *
-     * clear() + add(): com orphanRemoval, as antigas viram DELETE e as novas
-     * INSERT. As constraints únicas DEFERRABLE da V6 evitam a colisão entre a
-     * "posição 1" antiga e a nova durante o flush.
+     * A 1ª etapa é o gatilho, com prazo 0. Com orphanRemoval, clear() + add() vira DELETE + INSERT;
+     * as constraints únicas DEFERRABLE da V6 evitam colisão de posição durante o flush.
      */
     public void replaceSteps(List<StepSpec> specs) {
         steps.clear();
@@ -124,7 +109,7 @@ public class Sequence {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
-    /** Lista somente-leitura: mudanças passam por replaceSteps(), que mantém as regras. */
+    /** Somente leitura: mudanças passam por replaceSteps(), que mantém as regras. */
     public List<SequenceStep> getSteps() {
         return Collections.unmodifiableList(steps);
     }

@@ -7,14 +7,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Grava registros de auditoria (spec 14.4).
- *
- * Por que JdbcTemplate e não uma entidade JPA? A auditoria é "append-only":
- * só inserimos, nunca lemos para editar. Uma entidade traria rastreamento de
- * mudanças, cache e dirty checking que não servem para nada aqui. Um INSERT
- * direto é mais simples, mais rápido e deixa explícito que não existe update.
- */
+/** JdbcTemplate e não JPA: auditoria é append-only e não precisa de rastreamento de mudanças. */
 @Service
 public class AuditService {
 
@@ -43,10 +36,6 @@ public class AuditService {
                 entry.ipAddress());
     }
 
-    /**
-     * Um "record" do Java é uma classe imutável só de dados: o compilador gera
-     * construtor, getters (organizationId(), action()...), equals e toString.
-     */
     public record AuditEntry(
             UUID organizationId,
             UUID actorUserId,

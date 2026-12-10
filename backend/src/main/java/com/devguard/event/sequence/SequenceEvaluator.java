@@ -7,16 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Compara uma operação com a sequência esperada (spec 6.5).
- *
- * Classe PURA: recebe as etapas esperadas, QUANDO cada evento da operação
- * aconteceu pela primeira vez e o "agora". Não sabe nada de banco, de job ou
- * de HTTP — por isso a mesma regra é usada pelo job (para gravar o status)
- * e pela timeline (para desenhar o progresso), e é testada isoladamente.
- *
- * Os prazos contam a partir do evento GATILHO (1ª etapa). Contar do gatilho,
- * e não da etapa anterior, é o que o negócio costuma perguntar: "a nota
- * fiscal saiu em até 5 minutos depois do pedido?".
+ * Classe pura, usada pelo job (para gravar) e pela timeline (para desenhar).
+ * Prazos contam do gatilho: "a nota saiu em até 5 minutos depois do pedido?".
  */
 public final class SequenceEvaluator {
 
@@ -24,13 +16,9 @@ public final class SequenceEvaluator {
     }
 
     public enum Status {
-        /** Faltam etapas, mas nenhum prazo venceu ainda. */
         IN_PROGRESS,
-        /** Todas as etapas chegaram no prazo. */
         COMPLETED,
-        /** Todas chegaram, mas pelo menos uma depois do prazo ("evento atrasado"). */
         COMPLETED_LATE,
-        /** Uma etapa não chegou e o prazo dela já venceu ("evento ausente"). */
         STALLED
     }
 
@@ -47,11 +35,6 @@ public final class SequenceEvaluator {
                              Instant nextDeadline, List<String> lateSteps) {
     }
 
-    /**
-     * @param expected          etapas da sequência (a 1ª é o gatilho)
-     * @param firstOccurrences  nome do evento -> quando ele aconteceu pela 1ª vez nesta operação
-     * @param now               instante da avaliação
-     */
     public static Evaluation evaluate(List<ExpectedStep> expected, Map<String, Instant> firstOccurrences,
                                       Instant now) {
         if (expected.isEmpty()) {
@@ -92,7 +75,7 @@ public final class SequenceEvaluator {
                 .map(StepProgress::eventName)
                 .toList();
 
-        // Ordem de gravidade: faltou algo vencido > ainda falta algo > chegou tudo, com atraso > ok.
+        // Ordem de gravidade: faltou algo vencido > ainda falta algo > chegou tudo com atraso > ok.
         Status status;
         if (missing != null) {
             status = Status.STALLED;

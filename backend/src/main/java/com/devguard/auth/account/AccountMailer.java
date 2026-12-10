@@ -11,20 +11,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Envia os e-mails de conta (redefinir senha, confirmar e-mail).
- *
- * Mesmas decisões dos outros e-mails da DevGuard: só depois do commit
- * (AFTER_COMMIT), SMTP opcional (ObjectProvider) e falha de envio só vai
- * para o log — nunca derruba a requisição.
- *
- * DIFERENÇA IMPORTANTE: o envio roda numa thread VIRTUAL separada. No
- * "esqueci a senha", a resposta precisa demorar o mesmo tempo exista o
- * e-mail ou não. Se a requisição esperasse o SMTP (centenas de ms), medir o
- * tempo de resposta revelaria quais e-mails têm conta. Thread virtual (Java
- * 21+) é barata: criar uma por e-mail não custa quase nada.
- *
- * NUNCA logamos o link: ele é uma credencial (quem tem o link troca a senha).
- * Em desenvolvimento, os e-mails caem no Mailpit (compose.yaml), com página web.
+ * Envio numa thread virtual: no "esqueci a senha", a resposta não pode demorar mais quando o e-mail existe
+ * (enumeração por tempo). O link nunca vai para o log: ele é uma credencial.
  */
 @Component
 public class AccountMailer {

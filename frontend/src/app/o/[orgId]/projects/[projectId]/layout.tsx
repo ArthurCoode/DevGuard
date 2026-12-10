@@ -10,10 +10,6 @@ import { isAtLeast } from "@/lib/types";
 import { TERMS, technicalHint, type TermKey } from "@/lib/glossary";
 import { ProjectTabs, type TabIcon } from "./project-tabs";
 
-/**
- * Moldura de um projeto: voltar, nome e abas. As abas trocam só o conteúdo
- * abaixo — o layout fica montado (não pisca, não refaz requisição do nome).
- */
 export default function ProjectLayout({ children, params }: LayoutProps<"/o/[orgId]/projects/[projectId]">) {
   return (
     <div className="mx-auto max-w-6xl">
@@ -28,8 +24,7 @@ export default function ProjectLayout({ children, params }: LayoutProps<"/o/[org
       </div>
       {/*
         empty:hidden: antes de o navegador assumir, a ajuda ainda não existe e a div não ocupa espaço.
-        Suspense: o endereço (usePathname) de uma rota com [projectId] só existe na hora do pedido,
-        então o Next exige uma fronteira de Suspense em volta para poder pré-montar o resto.
+        usePathname numa rota com [projectId] exige um <Suspense> em volta para o resto ser pré-renderizado.
       */}
       <div className="mt-6 empty:hidden">
         <Suspense>
@@ -57,7 +52,6 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
         tabs={(
           [
             ["operations", "", null],
-            // Problemas logo depois de Operações: é a "visão de crise" do projeto.
             ["incidents", "/incidents", "incidents"],
             ["alerts", "/alerts", "alerts"],
             ["sequences", "/sequences", "sequences"],
@@ -76,11 +70,7 @@ async function ProjectHeader({ params }: { params: Promise<{ orgId: string; proj
   );
 }
 
-/**
- * Guia de primeiros passos: só para quem configura (ADMIN e DONO) — quem só
- * consulta não pode criar chave nem regra, então o guia seria só frustração.
- * Some sozinho quando todos os passos estão feitos.
- */
+/** Só para ADMIN e OWNER: quem só consulta não consegue fazer os passos. Some quando todos estão feitos. */
 async function GettingStarted({ params }: { params: Promise<{ orgId: string; projectId: string }> }) {
   const { orgId, projectId } = await params;
   const membership = await getMembership(orgId);

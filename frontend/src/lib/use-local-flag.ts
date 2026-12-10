@@ -3,18 +3,9 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Pequenas preferências de tela guardadas no navegador ("já escondi a ajuda
- * de Operações", "recolhi o guia deste projeto").
- *
- * Por que localStorage e não o banco? É conforto, não dado importante: se a
- * pessoa trocar de computador e ver a ajuda de novo, nada de ruim acontece.
- * Uma tabela + endpoint para isso seria complexidade sem retorno.
- *
- * Por que useSyncExternalStore? É o jeito oficial de o React ler algo que
- * vive FORA dele sem descompasso. No servidor não existe localStorage, então
- * o "retrato do servidor" é null: quem usa o hook não desenha nada até o
- * navegador assumir. Assim o HTML do servidor e o do navegador nunca
- * discordam (erro de hidratação).
+ * localStorage e não o banco: é conforto, não dado importante.
+ * useSyncExternalStore com retrato do servidor null: nada é desenhado até o navegador assumir,
+ * então o HTML do servidor e o do navegador nunca discordam (erro de hidratação).
  */
 
 const CHANGE_EVENT = "devguard:local-flag";
@@ -29,7 +20,7 @@ function read(storageKey: string): string {
 }
 
 function subscribe(onChange: () => void) {
-  // "storage" avisa as OUTRAS abas do navegador; o evento próprio avisa esta.
+  // "storage" avisa as outras abas; o evento próprio avisa esta.
   window.addEventListener("storage", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   return () => {
@@ -38,10 +29,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/**
- * Um conjunto de "chaves ligadas" guardado como texto "a,b,c" numa chave
- * do localStorage. Devolve null enquanto ainda não sabemos (servidor).
- */
+/** Devolve null enquanto ainda não se sabe (no servidor). */
 export function useLocalFlag(storageKey: string, flag: string): [boolean | null, (on: boolean) => void] {
   const raw = useSyncExternalStore(subscribe, () => read(storageKey), () => null);
   const value = raw === null ? null : raw.split(",").includes(flag);

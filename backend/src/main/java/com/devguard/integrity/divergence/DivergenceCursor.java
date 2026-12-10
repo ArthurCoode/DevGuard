@@ -7,14 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Cursor da lista de divergências: (last_seen_at, id), o mesmo padrão do
- * EventCursor (ver a explicação lá: cursor x OFFSET).
- *
- * Detalhe novo aqui: last_seen_at MUDA a cada execução da regra. Se o motor
- * rodar enquanto alguém pagina, uma divergência pode "subir" para o topo e
- * não aparecer nas páginas seguintes. Para uma tela de triagem isso é
- * aceitável (ela reaparece no topo ao recarregar); um relatório que exige
- * consistência total usaria first_seen_at, que nunca muda.
+ * last_seen_at muda a cada execução: se o motor rodar durante a paginação, uma divergência pode subir
+ * para o topo e sumir das páginas seguintes. Aceitável numa tela de triagem; um relatório usaria first_seen_at.
  */
 public record DivergenceCursor(Instant lastSeenAt, UUID id) {
 

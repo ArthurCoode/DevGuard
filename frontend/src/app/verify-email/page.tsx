@@ -5,10 +5,7 @@ import { VerifyEmailForm } from "./verify-form";
 
 export const metadata: Metadata = { title: "Confirmar e-mail", referrer: "no-referrer" };
 
-/**
- * Fora do grupo (auth) de propósito: ela funciona COM ou SEM login (o link
- * costuma ser aberto no celular), e o (auth) manda quem está logado embora.
- */
+/** Fora do grupo (auth) de propósito: funciona com ou sem login, e o (auth) manda quem está logado embora. */
 export default function VerifyEmailPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">

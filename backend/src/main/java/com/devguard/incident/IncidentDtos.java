@@ -21,11 +21,7 @@ public final class IncidentDtos {
     public record UserRef(UUID id, String name) {
     }
 
-    /**
-     * Item da lista. key = "INC-7": o número humano, para falar numa call.
-     * activeSignals = quantos sinais AINDA estão acontecendo; 0 com o
-     * incidente aberto quer dizer "os sintomas pararam, falta alguém encerrar".
-     */
+    /** activeSignals = 0 com o incidente aberto: os sintomas pararam, falta alguém encerrar. */
     public record IncidentView(UUID id, int number, String key, String title, Status status, Severity severity,
                                UserRef assignee, Instant openedAt, Instant lastSignalAt, int signalCount,
                                int activeSignals, Instant resolvedAt) {
@@ -41,7 +37,6 @@ public final class IncidentDtos {
                             Instant createdAt) {
     }
 
-    /** diagnosis: hipóteses de causa calculadas a partir dos sinais (DiagnosisEngine). */
     public record IncidentDetail(IncidentView incident, boolean severityLocked, Instant acknowledgedAt,
                                  Instant mitigatedAt, UserRef resolvedBy, String rootCause, String resolutionSummary,
                                  Diagnosis diagnosis, List<SignalView> signals, List<EventView> events) {
@@ -50,10 +45,6 @@ public final class IncidentDtos {
     public record Page<T>(List<T> items, String nextCursor) {
     }
 
-    /**
-     * Topo da tela: quantos ativos, por gravidade, sem responsável, e as
-     * métricas de resposta dos últimos 30 dias (MTTA e MTTR, em minutos).
-     */
     public record Summary(Map<Status, Long> byStatus, long active, Map<Severity, Long> activeBySeverity,
                           long activeUnassigned, Double meanMinutesToAcknowledge, Double meanMinutesToResolve,
                           long resolvedLast30Days) {

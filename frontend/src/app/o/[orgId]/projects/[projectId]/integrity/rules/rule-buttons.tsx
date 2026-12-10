@@ -8,11 +8,6 @@ import { deleteIntegrityRule, runIntegrityRule, toggleIntegrityRule } from "./ac
 
 type Props = { organizationId: string; projectId: string; ruleId: string };
 
-/**
- * "Executar agora". A API é síncrona: o botão fica em "Executando..." até a
- * comparação terminar, e então mostra o resumo. A página inteira também se
- * atualiza (revalidateIntegrity na action), trazendo a execução nova no histórico.
- */
 export function RunNowButton({ organizationId, projectId, ruleId, compact = false }: Props & { compact?: boolean }) {
   const [pending, startTransition] = useTransition();
   const [run, setRun] = useState<IntegrityRun>();

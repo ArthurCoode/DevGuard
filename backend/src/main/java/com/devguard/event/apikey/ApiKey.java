@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Chave usada pelos sistemas do cliente para enviar eventos a um projeto. */
 @Entity
 @Table(name = "api_keys")
 public class ApiKey {

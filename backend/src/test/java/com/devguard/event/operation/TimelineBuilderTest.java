@@ -24,7 +24,7 @@ class TimelineBuilderTest {
 
     @Test
     void ordenaPeloMomentoEmQueAconteceuMesmoChegandoForaDeOrdem() {
-        // Lista na ordem de CHEGADA: o segundo evento chegou por último.
+        // Lista na ordem de chegada: o segundo evento chegou por último.
         List<RawEvent> events = List.of(
                 event("order.created", "shop", 0, 10, "SUCCESS"),
                 event("inventory.reserved", "stock", 9_000, 10, "SUCCESS"),
@@ -96,7 +96,6 @@ class TimelineBuilderTest {
         assertEquals(List.of("shop", "gateway", "erp"), timeline.summary().sources());
     }
 
-    /** "Onde a operação deixou de avançar": há quanto tempo não chega nada. */
     @Test
     void informaHaQuantoTempoAOperacaoEstaParada() {
         Timeline timeline = TimelineBuilder.build(List.of(

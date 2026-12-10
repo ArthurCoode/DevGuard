@@ -32,19 +32,13 @@ public class AlertController {
         this.jdbc = jdbc;
     }
 
-    /** GET .../alerts?status=open */
     @GetMapping("/api/organizations/{organizationId}/projects/{projectId}/alerts")
     public List<AlertView> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                                 @PathVariable UUID projectId, @RequestParam(required = false) String status) {
         return queryService.list(organizationId, CurrentUser.id(jwt), projectId, status);
     }
 
-    /**
-     * Preferências de notificação DO PRÓPRIO usuário nesta organização.
-     * Não existe "{userId}" na URL: cada um só mexe na sua — o id vem do JWT,
-     * então não há como alterar a preferência de outra pessoa (nem por IDOR).
-     * Qualquer papel pode (VIEWER também recebe alertas).
-     */
+    /** Sem {userId} na URL: o id vem do JWT, então ninguém altera a preferência de outra pessoa (IDOR). */
     @GetMapping("/api/organizations/{organizationId}/notification-preferences")
     public NotificationPreferences preferences(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId) {
         UUID userId = CurrentUser.id(jwt);

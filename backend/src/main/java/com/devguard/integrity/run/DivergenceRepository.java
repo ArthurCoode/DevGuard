@@ -17,13 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Lado "máquina" das divergências: aplica no banco o plano do DivergenceSync.
- * O lado "gente" (status, responsável, comentários) fica em integrity.divergence.
- *
- * Tudo em batchUpdate: uma execução pode ter milhares de achados, e mandar um
- * UPDATE por vez seria milhares de idas e voltas ao banco.
- */
+/** Tudo em batchUpdate: uma execução pode ter milhares de achados. */
 @Repository
 public class DivergenceRepository {
 
@@ -42,7 +36,6 @@ public class DivergenceRepository {
         return existing;
     }
 
-    /** Executa o plano. Chamado dentro da transação do IntegrityRunner. */
     public void apply(Plan plan, RuleRow rule, UUID runId) {
         insert(plan.inserts(), rule, runId);
         refresh(plan.refreshes(), runId);
@@ -54,8 +47,7 @@ public class DivergenceRepository {
         List<Object[]> rows = new ArrayList<>();
         List<Object[]> events = new ArrayList<>();
         for (Insert insert : inserts) {
-            // UUID gerado aqui (e não pelo banco): batchUpdate não devolve os ids
-            // gerados, e precisamos deles para gravar o evento DETECTED.
+            // UUID gerado aqui: batchUpdate não devolve os ids, e eles são necessários para o evento DETECTED.
             UUID id = UUID.randomUUID();
             Finding f = insert.finding();
             rows.add(new Object[]{id, rule.organizationId(), rule.projectId(), rule.id(), insert.fingerprint(),
@@ -71,7 +63,6 @@ public class DivergenceRepository {
         insertEvents(events);
     }
 
-    /** Continua presente: atualiza valores (podem ter mudado), última vez vista e contagem. */
     private void refresh(List<Refresh> refreshes, UUID runId) {
         List<Object[]> rows = new ArrayList<>();
         for (Refresh refresh : refreshes) {
@@ -130,7 +121,7 @@ public class DivergenceRepository {
                 """, events);
     }
 
-    /** As colunas têm limite: um valor gigante numa célula não pode derrubar a execução inteira. */
+    /** As colunas têm limite: um valor gigante numa célula não pode derrubar a execução. */
     static String cut(String value, int max) {
         return IntegrityRunRepository.truncate(value, max);
     }

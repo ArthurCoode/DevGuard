@@ -24,9 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Gestão de divergências (spec 7.7 e 7.8): status com justificativa,
- * responsável, gravidade, comentários, histórico, filtros, paginação e resumo.
- *
  * Cada teste começa com 3 divergências reais, criadas executando uma regra
  * (pedido 1: valor; pedido 2: ausente no ERP; pedido 3: status).
  */
@@ -89,15 +86,12 @@ class DivergenceIntegrationTest extends IntegrationTest {
         statusId = idOf(list, "STATUS_MISMATCH");
     }
 
-    // ------------------------------------------------------------------ status
-
     @Test
     void fluxoCompletoComJustificativaEHistorico() throws Exception {
         postAs(dev, statusUrl(valueId), json("status", "INVESTIGATING"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.divergence.status").value("INVESTIGATING"));
 
-        // Fechar sem dizer o porquê: recusado.
         postAs(dev, statusUrl(valueId), json("status", "RESOLVED"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("justificativa")));
@@ -114,7 +108,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[2].fromStatus").value("INVESTIGATING"))
                 .andExpect(jsonPath("$.events[2].toStatus").value("RESOLVED"));
 
-        // Reabrir limpa a resolução (o texto continua no histórico).
         postAs(arthur, statusUrl(valueId), json("status", "INVESTIGATING"))
                 .andExpect(jsonPath("$.resolutionNote").value(nullValue()))
                 .andExpect(jsonPath("$.resolvedBy").value(nullValue()))
@@ -130,7 +123,7 @@ class DivergenceIntegrationTest extends IntegrationTest {
         assertEquals(3, audits);
     }
 
-    /** Marcaram como resolvida, mas o dado continua errado: a próxima execução reabre. */
+    /** Marcada como resolvida, mas o dado continua errado: a próxima execução reabre. */
     @Test
     void resolvidaQueContinuaErradaReabreNaProximaExecucao() throws Exception {
         postAs(dev, statusUrl(missingId), json("status", "RESOLVED", "note", "Achei que tinha reenviado"))
@@ -156,8 +149,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.divergence.occurrenceCount").value(2));
     }
 
-    // ------------------------------------------------------------- responsável
-
     @Test
     void atribuiFiltraERemoveResponsavel() throws Exception {
         putAs(arthur, assigneeUrl(valueId), "{\"userId\": \"" + dev.userId() + "\"}")
@@ -166,7 +157,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[-1].action").value("ASSIGNED"))
                 .andExpect(jsonPath("$.events[-1].note").value("Dev"));
 
-        // Mesma pessoa de novo: nada muda, nenhum evento repetido.
         putAs(arthur, assigneeUrl(valueId), "{\"userId\": \"" + dev.userId() + "\"}")
                 .andExpect(jsonPath("$.events", hasSize(2)));
 
@@ -193,9 +183,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.detail").value(containsString("não é membro")));
     }
 
-    // ---------------------------------------------- gravidade e comentários
-
-    /** Ajuste humano de gravidade sobrevive às execuções seguintes. */
     @Test
     void gravidadeAjustadaNaoESobrescritaPeloMotor() throws Exception {
         putAs(dev, divergencesUrl + "/" + missingId + "/severity", json("severity", "CRITICAL"))
@@ -219,8 +206,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
         postAs(dev, divergencesUrl + "/" + valueId + "/comments", json("note", "   "))
                 .andExpect(status().isBadRequest());
     }
-
-    // ---------------------------------------------- lista, paginação e resumo
 
     @Test
     void paginaComCursorSemRepetirItens() throws Exception {
@@ -273,8 +258,6 @@ class DivergenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.openStillPresent").value(2));
     }
 
-    // -------------------------------------------------------------- permissões
-
     @Test
     void viewerLeSemValoresEMasNaoAltera() throws Exception {
         getAs(viewer, divergencesUrl + "/" + valueId)
@@ -299,18 +282,15 @@ class DivergenceIntegrationTest extends IntegrationTest {
         postAs(intrusa, statusUrl(valueId), json("status", "IGNORED", "note", "tentando esconder o problema"))
                 .andExpect(status().isNotFound());
 
-        // Mesmo dono, OUTRO projeto: o id existe, mas não é deste projeto.
+        // Mesmo dono, outro projeto: o id existe, mas não é deste projeto.
         String otherProjectUrl = projectsUrl(arthur.organizationId()) + "/" + createProject(arthur, "Outro");
         getAs(arthur, otherProjectUrl + "/divergences/" + valueId).andExpect(status().isNotFound());
         getAs(arthur, otherProjectUrl + "/divergences").andExpect(jsonPath("$.items", hasSize(0)));
 
-        // Nada mudou na divergência original.
         getAs(arthur, divergencesUrl + "/" + valueId)
                 .andExpect(jsonPath("$.divergence.status").value("NEW"))
                 .andExpect(jsonPath("$.events[*].action").value(not(contains("STATUS_CHANGED"))));
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private void runRule() throws Exception {
         postAs(arthur, projectUrl + "/integrity-rules/" + ruleId + "/run", "{}")

@@ -7,13 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Cursor do histórico de auditoria: (created_at, id), o mesmo padrão do
- * EventCursor e do IncidentCursor (ver a explicação lá: cursor x OFFSET).
- *
- * Por que o id junto? Várias ações podem ter o MESMO created_at (now() é o
- * início da transação: um cadastro grava "usuário criado" e "organização
- * criada" no mesmo instante). Só com a data, a página seguinte pularia ou
- * repetiria registros; com (data, id) a ordem é total e estável.
+ * (created_at, id): várias linhas podem ter o mesmo created_at (now() é o início da transação);
+ * o id desempata e deixa a paginação estável.
  */
 public record AuditCursor(Instant createdAt, UUID id) {
 

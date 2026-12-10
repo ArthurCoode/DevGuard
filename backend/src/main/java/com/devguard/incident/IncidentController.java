@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Set;
 import java.util.UUID;
 
-/** Mesma organização das divergências: ações como sub-recursos (/status, /assignee, /severity, /comments). */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/incidents")
 public class IncidentController {
@@ -41,7 +40,6 @@ public class IncidentController {
         this.service = service;
     }
 
-    /** Ex.: ?status=OPEN,INVESTIGATING,MITIGATED&severity=CRITICAL,HIGH&assignee=me&limit=25&cursor=... */
     @GetMapping
     public Page<IncidentView> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
                                    @PathVariable UUID projectId,

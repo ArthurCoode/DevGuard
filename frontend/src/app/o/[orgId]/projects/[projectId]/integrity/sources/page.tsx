@@ -10,11 +10,6 @@ import { NewSourceForms, SourceActions } from "./sources-client";
 
 export const metadata: Metadata = { title: "Conexões" };
 
-/**
- * Fontes de dados (spec 7.2): de onde a DevGuard lê para comparar.
- *   PostgreSQL: conecta no banco do cliente, SOMENTE LEITURA.
- *   CSV: arquivo importado (exportação do ERP, planilha do financeiro...).
- */
 export default function SourcesPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/integrity/sources">) {
   return (
     <Suspense fallback={<Skeleton className="h-64" />}>

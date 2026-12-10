@@ -29,7 +29,6 @@ public class EventQueryController {
         this.queryService = queryService;
     }
 
-    /** Ex.: /events?environment=production&status=failure&limit=20&cursor=... */
     @GetMapping("/events")
     public Page<EventSummary> list(@AuthenticationPrincipal Jwt jwt,
                                    @PathVariable UUID organizationId,

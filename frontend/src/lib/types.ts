@@ -1,7 +1,3 @@
-/**
- * Tipos das respostas da API (espelham os DTOs do backend).
- * Datas chegam como string ISO-8601 no JSON.
- */
 
 export type Role = "OWNER" | "ADMIN" | "DEVELOPER" | "VIEWER";
 
@@ -16,7 +12,6 @@ export type Me = {
   id: string;
   name: string;
   email: string;
-  /** O e-mail já foi confirmado pelo link? (4.5c) */
   emailVerified: boolean;
   organizations: OrganizationMembership[];
 };
@@ -59,9 +54,6 @@ export function isAtLeast(role: Role, minimum: Role): boolean {
   return ROLE_LEVEL[role] >= ROLE_LEVEL[minimum];
 }
 
-// ------------------------------------------------------------------ Fase 1: operações
-
-/** Página de resultados com paginação por cursor (keyset). nextCursor nulo = acabou. */
 export type Page<T> = {
   items: T[];
   nextCursor: string | null;
@@ -162,8 +154,6 @@ export type EventDetail = {
   lastDuplicateAt: string | null;
 };
 
-// ------------------------------------------------------------------ Fase 1: sequências e alertas
-
 export type SequenceStep = {
   position: number;
   event: string;
@@ -211,8 +201,6 @@ export type Alert = {
 export type NotificationPreferences = {
   emailAlerts: boolean;
 };
-
-// ------------------------------------------------------------------ Fase 2: integridade de dados
 
 export type SourceType = "POSTGRESQL" | "CSV";
 export type SourceStatus = "UNTESTED" | "CONNECTED" | "FAILED" | "READY";
@@ -377,8 +365,6 @@ export type DivergenceSummary = {
 
 export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
 
-// ------------------------------------------------------------------ Fase 3: incidentes
-
 export type IncidentStatus = "OPEN" | "INVESTIGATING" | "MITIGATED" | "RESOLVED";
 export type SignalKind = "ALERT" | "DIVERGENCES" | "INTEGRITY_RUN_FAILED";
 export type Confidence = "LOW" | "MEDIUM" | "HIGH";
@@ -386,7 +372,6 @@ export type Confidence = "LOW" | "MEDIUM" | "HIGH";
 export type Incident = {
   id: string;
   number: number;
-  /** "INC-7": o número humano, para falar numa call. */
   key: string;
   title: string;
   status: IncidentStatus;
@@ -395,7 +380,7 @@ export type Incident = {
   openedAt: string;
   lastSignalAt: string;
   signalCount: number;
-  /** Sinais que AINDA estão acontecendo (calculado na API a partir da origem). */
+  /** Calculado na API a partir da origem. */
   activeSignals: number;
   resolvedAt: string | null;
 };
@@ -458,9 +443,6 @@ export type IncidentSummary = {
   resolvedLast30Days: number;
 };
 
-// ------------------------------------------------------------------ auditoria
-
-/** Uma linha do histórico: quem fez o quê, em quê, quando e de onde. */
 export type AuditLog = {
   id: string;
   at: string;
@@ -476,18 +458,14 @@ export type AuditLog = {
   ipAddress: string | null;
 };
 
-// ------------------------------------------------------------------ equipe (convites)
-
 export type Invitation = { id: string; email: string; role: Role; createdAt: string; expiresAt: string };
 
-/** O token só existe nesta resposta: o banco guarda apenas o hash (como uma senha). */
+/** O token só existe nesta resposta: o banco guarda apenas o hash. */
 export type CreatedInvitation = { invitation: Invitation; token: string };
 
 export type JoinedOrganization = { id: string; name: string; slug: string; role: Role };
 
-// ------------------------------------------------------------------ conta (sessões)
-
-/** Um aparelho/navegador conectado à conta. current: é o aparelho fazendo esta consulta. */
+/** current: é o aparelho fazendo esta consulta. */
 export type UserSession = {
   id: string;
   userAgent: string | null;

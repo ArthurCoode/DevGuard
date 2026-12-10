@@ -14,36 +14,19 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Lê valores que chegam como TEXTO de fontes diferentes. O mesmo valor pode
- * aparecer de jeitos diferentes em cada sistema:
- *
- *   número:  "1050.00" (banco)   "1.050,00" (planilha BR)   "R$ 1.050,00"
- *   data:    "2026-12-06 13:00:00+00" (timestamptz do PostgreSQL)
- *            "2026-12-06T10:00:00Z" (ISO)   "06/12/2026 10:00" (planilha BR)
- *
- * Comparar como texto diria que são diferentes. Então convertemos para
- * BigDecimal (número exato, sem erro de arredondamento do double) e Instant
- * (um ponto absoluto no tempo) antes de comparar.
- *
- * Classe pura: só entrada e saída, testada sem banco.
+ * O mesmo valor chega escrito de jeitos diferentes ("1.050,00", "1050.00", "06/12/2026 10:00", ISO):
+ * converte para BigDecimal e Instant antes de comparar.
  */
 public final class ValueParsers {
 
     private ValueParsers() {
     }
 
-    // ------------------------------------------------------------- números
-
     private static final Pattern NUMBER_CHARS = Pattern.compile("^-?[0-9.,]+$");
 
     /**
-     * Regras para decidir qual é o separador decimal:
-     *  - tem "." E ","  -> o que aparece POR ÚLTIMO é o decimal
-     *                      ("1.050,00" -> BR; "1,050.00" -> EUA);
-     *  - só ","         -> decimal (padrão brasileiro: "199,90");
-     *  - só "."         -> um ponto = decimal ("1050.5", como o banco devolve);
-     *                      vários pontos = milhar ("1.234.567").
-     * Moeda, espaços e "%" são ignorados.
+     * Separador decimal: com "." e ",", o que aparece por último é o decimal; só "," é decimal;
+     * um "." é decimal, vários "." são milhar. Moeda, espaços e "%" são ignorados.
      */
     public static Optional<BigDecimal> number(String raw) {
         if (raw == null) {
@@ -78,8 +61,6 @@ public final class ValueParsers {
         }
     }
 
-    // --------------------------------------------------------------- datas
-
     private static final List<DateTimeFormatter> LOCAL_DATE_TIMES = List.of(
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm[:ss][.SSSSSSSSS][.SSSSSS][.SSS]"),
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm[:ss][.SSSSSSSSS][.SSSSSS][.SSS]"),
@@ -92,11 +73,7 @@ public final class ValueParsers {
     /** Fuso "+00" do PostgreSQL: o Java só entende "+00:00". */
     private static final Pattern SHORT_OFFSET = Pattern.compile("([+-]\\d{2})$");
 
-    /**
-     * Datas SEM fuso ("06/12/2026 10:00") são interpretadas no fuso informado
-     * (o da regra; padrão: horário de Brasília). Datas COM fuso ou "Z" valem
-     * como estão. Data sem hora = meia-noite daquele dia.
-     */
+    /** Datas sem fuso usam o fuso da regra (padrão: Brasília); com fuso ou "Z" valem como estão. Sem hora = meia-noite. */
     public static Optional<Instant> instant(String raw, ZoneId zone) {
         if (raw == null || raw.isBlank()) {
             return Optional.empty();
@@ -109,35 +86,27 @@ public final class ValueParsers {
         try {
             return Optional.of(Instant.parse(withOffset.replace(' ', 'T')));
         } catch (DateTimeParseException ignored) {
-            // segue para as próximas tentativas
         }
         try {
             return Optional.of(OffsetDateTime.parse(withOffset.replace(' ', 'T')).toInstant());
         } catch (DateTimeParseException ignored) {
-            // segue
         }
         for (DateTimeFormatter format : LOCAL_DATE_TIMES) {
             try {
                 return Optional.of(LocalDateTime.parse(value, format).atZone(zone).toInstant());
             } catch (DateTimeParseException ignored) {
-                // tenta o próximo formato
             }
         }
         for (DateTimeFormatter format : LOCAL_DATES) {
             try {
                 return Optional.of(LocalDate.parse(value, format).atStartOfDay(zone).toInstant());
             } catch (DateTimeParseException ignored) {
-                // tenta o próximo formato
             }
         }
         return Optional.empty();
     }
 
-    // -------------------------------------------------------- transformações
-
-    /** Transformações aplicadas ANTES de comparar (spec 7.3: "campos de transformação"). */
     public enum Transform {
-        /** Só remove espaços nas pontas (sempre aplicado). */
         NONE,
         LOWERCASE,
         UPPERCASE,

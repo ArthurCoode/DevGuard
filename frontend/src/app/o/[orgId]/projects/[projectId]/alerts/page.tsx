@@ -10,13 +10,6 @@ import { CreateRuleForm, RuleActions } from "./alert-rules-client";
 
 export const metadata: Metadata = { title: "Alertas" };
 
-/**
- * Alertas (spec 6.7). Três blocos, do mais urgente ao menos:
- *   1. o que está acontecendo AGORA (alertas abertos);
- *   2. as regras que geram os alertas;
- *   3. o histórico do que já foi resolvido.
- * Cada bloco tem seu <Suspense>: um não espera o outro.
- */
 export default function AlertsPage({ params }: PageProps<"/o/[orgId]/projects/[projectId]/alerts">) {
   return (
     <div className="flex flex-col gap-8">
@@ -77,7 +70,6 @@ async function OpenAlerts({ params }: Params) {
   );
 }
 
-/** Para "operações paradas", a API manda exemplos: viram links para a busca. */
 function Samples({ alert, operationsHref }: { alert: Alert; operationsHref: string }) {
   const samples = alert.details?.sampleCorrelationIds ?? [];
   if (samples.length === 0) return null;

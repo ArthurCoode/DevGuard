@@ -8,11 +8,7 @@ import { SEVERITIES, SEVERITY } from "@/lib/integrity";
 import type { IncidentStatus, Severity } from "@/lib/types";
 import { assignIncident, changeIncidentSeverity, changeIncidentStatus, commentIncident } from "../actions";
 
-/**
- * Painel de ações (DEVELOPER+). O formulário de status MUDA conforme o alvo:
- * para "Resolvido" aparecem causa raiz e "o que foi feito", obrigatórios
- * (mesma regra do backend, aqui só para avisar antes de enviar).
- */
+/** Para "Resolvido", causa raiz e resumo são obrigatórios (a regra é do backend; aqui só avisa antes de enviar). */
 export function IncidentActions({
   organizationId,
   projectId,
@@ -34,7 +30,6 @@ export function IncidentActions({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
-  // Sugere o próximo passo natural do ciclo de vida.
   const next: IncidentStatus = status === "OPEN" ? "INVESTIGATING" : status === "INVESTIGATING" ? "MITIGATED" : status === "MITIGATED" ? "RESOLVED" : "INVESTIGATING";
   const [target, setTarget] = useState<IncidentStatus>(next);
   const [note, setNote] = useState("");

@@ -24,11 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Incidentes de ponta a ponta (Fase 3): sinais REAIS, vindos do job de
- * alertas (Fase 1) e do motor de integridade (Fase 2), sendo correlacionados.
- *
- * A regra de integridade de cada teste encontra 3 divergências HIGH
- * (valor, ausente no ERP, status) — o bastante para abrir um incidente.
+ * A regra de integridade de cada teste encontra 3 divergências HIGH (valor, ausente no ERP, status):
+ * o bastante para abrir um incidente.
  */
 class IncidentIntegrationTest extends IntegrationTest {
 
@@ -80,8 +77,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 """.formatted(checkout, erp)).andExpect(status().isCreated())), "$.id");
     }
 
-    // ------------------------------------------------------------- abertura
-
     @Test
     void divergenciasNovasAbremIncidenteNumerado() throws Exception {
         runRule();
@@ -104,7 +99,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                         containsInAnyOrder("MISSING_IN_RIGHT", "STATUS_MISMATCH", "VALUE_MISMATCH")))
                 .andExpect(jsonPath("$.events[0].action").value("OPENED"))
                 .andExpect(jsonPath("$.events[0].actor").value(nullValue()))
-                // Só divergências, nenhum alerta: o fluxo de eventos parece normal -> falha silenciosa.
                 .andExpect(jsonPath("$.diagnosis.hypotheses[*].code").value(
                         contains("SILENT_SYNC_FAILURE", "BUSINESS_RULE_MISMATCH")))
                 .andExpect(jsonPath("$.diagnosis.hypotheses[0].confidence").value("MEDIUM"))
@@ -112,7 +106,7 @@ class IncidentIntegrationTest extends IntegrationTest {
                         "Primeiro sintoma: 3 registros novos que não batem em \"Pedidos x ERP\"."));
     }
 
-    /** Rodar de novo sem novidade não é sinal: o incidente não "reacende" a cada hora. */
+    /** Rodar de novo sem novidade não é sinal: o incidente não reacende a cada hora. */
     @Test
     void reexecutarSemNovidadeNaoGeraSinal() throws Exception {
         runRule();
@@ -123,9 +117,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].signalCount").value(1));
     }
 
-    // ------------------------------------------------------------ correlação
-
-    /** O coração da Fase 3: dois mundos, um problema, UM incidente. */
     @Test
     void alertaNoMesmoPeriodoEntraNoMesmoIncidente() throws Exception {
         runRule();
@@ -141,7 +132,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.signals[*].kind").value(contains("DIVERGENCES", "ALERT")))
                 .andExpect(jsonPath("$.signals[1].alertType").value("FAILURE_SPIKE"))
                 .andExpect(jsonPath("$.events[*].action").value(contains("OPENED", "SIGNAL_ATTACHED")))
-                // Falhas em série + pedidos ausentes/status errados = dois mundos, mesma causa.
                 .andExpect(jsonPath("$.diagnosis.hypotheses[0].code").value("DOWNSTREAM_FAILURE"))
                 .andExpect(jsonPath("$.diagnosis.hypotheses[0].confidence").value("HIGH"))
                 .andExpect(jsonPath("$.diagnosis.hypotheses[0].evidence", hasSize(2)))
@@ -164,7 +154,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[1].key").value("INC-1"));
     }
 
-    /** Eventos rejeitados = MEDIUM. Sozinho, não vira incidente (fica só na tela de alertas). */
     @Test
     void sinalLeveSemIncidenteAtivoNaoAbre() throws Exception {
         createAlertRule("Integração quebrada", "REJECTED_EVENTS", 1);
@@ -174,7 +163,6 @@ class IncidentIntegrationTest extends IntegrationTest {
         getAs(arthur, incidentsUrl).andExpect(jsonPath("$.items", hasSize(0)));
     }
 
-    /** ...mas, com um incidente ativo, o mesmo sinal leve entra nele como evidência. */
     @Test
     void sinalLeveComIncidenteAtivoEntra() throws Exception {
         runRule();
@@ -188,7 +176,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].severity").value("HIGH")); // MEDIUM não rebaixa
     }
 
-    /** Nenhum evento em 30 min = integração fora do ar = CRITICAL: eleva o incidente. */
     @Test
     void sinalMaisGraveElevaAGravidade() throws Exception {
         runRule();
@@ -217,13 +204,6 @@ class IncidentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[-1].toStatus").value("INVESTIGATING"));
     }
 
-    // ------------------------------------------------------- sinais ativos
-
-    /**
-     * "Ativo" é calculado na leitura, a partir da origem: o alerta resolveu,
-     * o sinal fica inativo na hora. O incidente continua aberto: quem
-     * encerra é uma pessoa (com causa raiz), não o sumiço do sintoma.
-     */
     @Test
     void alertaResolvidoDeixaOSinalInativoMasOIncidenteAberto() throws Exception {
         createAlertRule("Pico de falhas", "FAILURE_SPIKE", 1);
@@ -250,8 +230,6 @@ class IncidentIntegrationTest extends IntegrationTest {
 
         getAs(arthur, incidentsUrl).andExpect(jsonPath("$.items[0].activeSignals").value(0));
     }
-
-    // ------------------------------------------------- lista, filtros, acesso
 
     @Test
     void filtraPorStatusEPaginaComCursor() throws Exception {
@@ -290,8 +268,6 @@ class IncidentIntegrationTest extends IntegrationTest {
         String otherProject = projectsUrl(arthur.organizationId()) + "/" + createProject(arthur, "Outro");
         getAs(arthur, otherProject + "/incidents/" + incidentId).andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------------------------ apoio
 
     private void runRule() throws Exception {
         postAs(arthur, projectUrl + "/integrity-rules/" + ruleId + "/run", "{}")

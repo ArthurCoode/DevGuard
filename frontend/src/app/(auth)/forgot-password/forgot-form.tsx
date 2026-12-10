@@ -9,7 +9,6 @@ export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState<ForgotState, FormData>(forgotPassword, {});
 
   if (state.sent) {
-    // Mesma mensagem exista ou não a conta (ver a action).
     return (
       <div role="status" className="flex flex-col items-center gap-3 rounded-lg border border-success/40 bg-success/8 p-5 text-center">
         <MailCheck className="h-8 w-8 text-success" aria-hidden="true" />

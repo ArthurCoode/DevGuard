@@ -1,26 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Identidade visual da DevGuard — regra 60 / 30 / 10:
- *
- *   60%  Betume Fosco     #2E2E2E  fundo, menu, superfícies (o "chão" da tela)
- *   30%  Cinza Reboco     #DADAD6  textos, bordas, ícones (o que se lê)
- *   10%  Laranja Capacete #FE5B02  ação principal e destaque (para onde olhar)
- *
- * O laranja é RARO de propósito: se tudo é destaque, nada é. Ele marca o
- * botão principal da tela, o item ativo do menu e o que precisa de atenção.
- *
- * CORES DE SIGNIFICADO ficam separadas da marca: verde = deu certo,
- * vermelho = falhou, amarelo = atenção, azul = em andamento. Antes, o verde
- * da marca também significava "ok"; com a marca laranja, "resolvido" ficaria
- * laranja e pareceria alerta. Por isso existe --color-success.
- *
- * CONTRASTE (WCAG, mínimo 4,5:1 para texto): todos os tons de texto abaixo
- * foram medidos contra o fundo e contra os cartões. O laranja puro dá 4,3:1
- * como texto, por isso links usam --color-link (um laranja mais claro), e o
- * texto DENTRO do botão laranja é quase preto (5,3:1; branco daria só 3,1:1).
- *
- * Tailwind v4: cada cor em @theme vira classe (bg-surface, text-muted...).
+ * Paleta 60/30/10: Betume Fosco #2E2E2E (fundo), Cinza Reboco #DADAD6 (texto e linhas),
+ * Laranja Capacete #FE5B02 (só ações e destaque). Cores de significado ficam separadas da marca.
+ * Contraste (WCAG AA): texto sobre o laranja usa accent-ink; o laranja puro como texto não passa, por isso "link".
  */
 @theme {
   /* 60% — Betume Fosco e variações */
@@ -56,8 +39,6 @@
 
 html {
   color-scheme: dark;
-  /* 15px em vez de 16px seria comum em painéis; ficamos nos 16px padrão:
-     quem não é da área (e quem tem vista cansada) lê melhor. */
 }
 
 body {
@@ -76,24 +57,16 @@ h3 {
   color: var(--color-ink-strong);
 }
 
-/* Foco visível só para quem navega pelo teclado (acessibilidade). */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-/* Barra de rolagem discreta, no tom do tema. */
 * {
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
-/*
- * MENOS MOVIMENTO para quem pede. Algumas pessoas ativam no sistema
- * operacional a opção "reduzir movimento" (enjoo, labirintite, distração).
- * O navegador avisa por esta media query, e nós desligamos transições e
- * animações. 0.01ms e não 0: assim eventos como "transitionend" continuam
- * disparando para o código que depende deles.
- */
+/* 0.01ms e não 0: eventos como "transitionend" continuam disparando. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

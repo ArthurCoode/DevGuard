@@ -21,11 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * PUT (e não PATCH) na edição: a sequência é enviada INTEIRA e substitui a
- * anterior. Para uma lista ordenada de etapas, "mande tudo de novo" é bem
- * mais simples e menos ambíguo do que descrever o que mudou.
- */
+/** PUT e não PATCH: a sequência inteira substitui a anterior (mais simples para uma lista ordenada). */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects/{projectId}/sequences")
 public class SequenceController {

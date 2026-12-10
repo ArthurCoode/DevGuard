@@ -15,16 +15,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Sequências esperadas ponta a ponta (spec 6.5): configura a sequência,
- * envia eventos, roda o job e confere o status das operações.
- *
- * Os eventos são enviados "no passado" (T0 = 10 minutos atrás). Assim os
- * prazos já venceram ou não no momento em que o job roda — sem sleep.
- */
+/** Os eventos são enviados no passado (T0 = 10 minutos atrás): os prazos já venceram ou não quando o job roda, sem sleep. */
 class SequenceIntegrationTest extends IntegrationTest {
 
-    /** Venda: pedido -> pagamento em até 120 s -> nota fiscal em até 300 s. */
     private static final String VENDA = """
             {"name": "Venda", "steps": [
               {"event": "order.created"},
@@ -51,8 +44,6 @@ class SequenceIntegrationTest extends IntegrationTest {
         postAs(arthur, projectUrl + "/sequences", VENDA).andExpect(status().isCreated());
     }
 
-    // ------------------------------------------------------------- detecção
-
     @Test
     void tudoNoPrazoFicaCompleted() throws Exception {
         send("v1", "order.created", "venda-1", 0);
@@ -65,7 +56,6 @@ class SequenceIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].sequenceStatus").value("COMPLETED"));
     }
 
-    /** O caso que importa: a nota fiscal nunca chegou. */
     @Test
     void etapaAusenteComPrazoVencidoFicaStalled() throws Exception {
         send("v1", "order.created", "venda-1", 0);
@@ -102,7 +92,6 @@ class SequenceIntegrationTest extends IntegrationTest {
         operation("venda-nova").andExpect(jsonPath("$.items[0].sequenceStatus").value("IN_PROGRESS"));
     }
 
-    /** "Evento atrasado": tudo chegou, mas o pagamento passou do prazo de 120 s. */
     @Test
     void etapaForaDoPrazoFicaCompletedLate() throws Exception {
         send("v1", "order.created", "venda-1", 0);
@@ -121,7 +110,6 @@ class SequenceIntegrationTest extends IntegrationTest {
         operation("cadastro-1").andExpect(jsonPath("$.items[0].sequenceStatus").doesNotExist());
     }
 
-    /** O job reavalia quando chega evento novo: a nota que faltava aparece (atrasada). */
     @Test
     void eventoQueFaltavaChegandoDepoisReavaliaAOperacao() throws Exception {
         send("v1", "order.created", "venda-1", 0);
@@ -134,7 +122,6 @@ class SequenceIntegrationTest extends IntegrationTest {
         operation("venda-1").andExpect(jsonPath("$.items[0].sequenceStatus").value("COMPLETED_LATE"));
     }
 
-    /** Mudar a sequência invalida as avaliações antigas: com prazo maior, deixa de estar parada. */
     @Test
     void editarASequenciaReavaliaAsOperacoes() throws Exception {
         send("v1", "order.created", "venda-1", 0);
@@ -154,8 +141,6 @@ class SequenceIntegrationTest extends IntegrationTest {
 
         operation("venda-1").andExpect(jsonPath("$.items[0].sequenceStatus").value("IN_PROGRESS"));
     }
-
-    // ------------------------------------------------------------ validação
 
     @Test
     void sequenciaPrecisaDePeloMenosDuasEtapas() throws Exception {
@@ -178,8 +163,6 @@ class SequenceIntegrationTest extends IntegrationTest {
                 """).andExpect(status().isConflict());
     }
 
-    // ------------------------------------------------- permissões e isolamento
-
     @Test
     void viewerVeSequenciasMasNaoAltera() throws Exception {
         Account maria = register("Maria");
@@ -197,12 +180,9 @@ class SequenceIntegrationTest extends IntegrationTest {
         getAs(maria, projectUrl + "/sequences").andExpect(status().isNotFound());
     }
 
-    // ------------------------------------------------------------ utilidades
-
-    /** Roda o job até não sobrar nada para avaliar. */
     private void evaluate() {
         while (job.runOnce() > 0) {
-            // cada chamada processa um lote; repete enquanto houver trabalho
+            // Cada chamada processa um lote; repete enquanto houver trabalho.
         }
     }
 

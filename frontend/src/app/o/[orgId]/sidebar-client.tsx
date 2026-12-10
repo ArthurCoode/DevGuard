@@ -5,13 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { FolderKanban, History, SlidersHorizontal, Users } from "lucide-react";
 import { cn } from "@/components/ui";
 
-/**
- * Partes interativas da barra lateral. Precisam do navegador:
- *  - saber a URL atual (usePathname) para destacar o item ativo;
- *  - trocar de organização ao escolher no <select>.
- * Recebem os dados prontos do Server Component pai, por props.
- */
-
 export function OrganizationSwitcher({
   currentId,
   organizations,
@@ -61,7 +54,7 @@ export function NavLinks({ organizationId, canSeeAudit }: { organizationId: stri
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                // Item ativo: fundo + barrinha laranja à esquerda (não depende só de cor: tem forma).
+                // Ativo: fundo + barrinha à esquerda; não depende só de cor.
                 "relative flex h-10 items-center gap-2.5 rounded-lg px-3 text-[15px] transition-colors",
                 active
                   ? "bg-surface-2 font-medium text-ink-strong before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-accent"

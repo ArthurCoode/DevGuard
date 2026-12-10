@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** O conteúdo dos e-mails de conta, sem Spring e sem SMTP. */
 class AccountMailerTest {
 
     // Barra no fim de propósito: o link não pode sair com "//reset-password".

@@ -12,11 +12,7 @@ export default function LoginPage() {
     <Card className="p-6">
       <h1 className="text-lg font-semibold">Entrar</h1>
       <p className="mb-6 mt-1 text-sm text-muted">Acesse o painel da sua organização.</p>
-      {/*
-        O formulário lê ?next= da URL. A URL só é conhecida na requisição,
-        então essa parte fica num <Suspense>: o resto da página vai pronto
-        (pré-renderizado) e o formulário "entra" logo em seguida.
-      */}
+      {/* Lê ?next= da URL, que só existe na hora do pedido: o resto da página é pré-renderizado. */}
       <Suspense fallback={<Skeleton className="h-56" />}>
         <div className="mb-4 empty:hidden">
           <InviteNotice />

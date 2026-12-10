@@ -32,18 +32,13 @@ import type {
 } from "./types";
 
 /**
- * DATA ACCESS LAYER: todas as leituras da API num lugar só.
- * As páginas não montam URL nem tratam status HTTP; chamam getProjects(...).
- *
- * cache() do React: dentro de UMA mesma requisição, chamadas repetidas com
- * os mesmos argumentos reaproveitam o resultado. O layout e a página podem
- * pedir getMe() sem gerar duas idas à API. (Não é cache entre usuários nem
- * entre requisições: acabou a requisição, acabou o cache.)
+ * cache() do React: dentro de uma mesma requisição, chamadas repetidas reaproveitam o resultado
+ * (não é cache entre usuários nem entre requisições).
  */
 
 export const getMe = cache(() => api<Me>("/api/me"));
 
-/** A organização da URL, se o usuário for membro. Senão, 404 (não revelamos que ela existe). */
+/** Não membro: 404 (não revela que a organização existe). */
 export const getMembership = cache(async (organizationId: string): Promise<OrganizationMembership> => {
   const me = await getMe();
   const membership = me.organizations.find((organization) => organization.id === organizationId);
@@ -65,7 +60,6 @@ export const getApiKeys = cache((organizationId: string, projectId: string) =>
   api<ApiKey[]>(`/api/organizations/${organizationId}/projects/${projectId}/api-keys`),
 );
 
-/** 404 da API vira a página "não encontrado" do Next (e não um erro genérico). */
 async function notFoundOn404<T>(promise: Promise<T>): Promise<T> {
   try {
     return await promise;
@@ -76,8 +70,6 @@ async function notFoundOn404<T>(promise: Promise<T>): Promise<T> {
     throw error;
   }
 }
-
-// ------------------------------------------------------------------ operações
 
 export type OperationFilters = {
   status?: string;
@@ -103,8 +95,6 @@ export const getOperation = cache((organizationId: string, projectId: string, op
   ),
 );
 
-// ------------------------------------------------------------------ sequências e alertas
-
 const projectPath = (organizationId: string, projectId: string) =>
   `/api/organizations/${organizationId}/projects/${projectId}`;
 
@@ -128,16 +118,12 @@ export const getNotificationPreferences = cache((organizationId: string) =>
   api<NotificationPreferences>(`/api/organizations/${organizationId}/notification-preferences`),
 );
 
-// ------------------------------------------------------------------ integridade de dados
-
 export const getMembers = cache((organizationId: string) =>
   api<Member[]>(`/api/organizations/${organizationId}/members`),
 );
 
-/** Aparelhos conectados à MINHA conta (sessões ativas). */
 export const getSessions = cache(() => api<UserSession[]>("/api/me/sessions"));
 
-/** Convites ainda em aberto (não aceitos, não cancelados, não vencidos). Só ADMIN+ lê. */
 export const getInvitations = cache((organizationId: string) =>
   api<Invitation[]>(`/api/organizations/${organizationId}/invitations`),
 );
@@ -158,7 +144,6 @@ export const getIntegrityRuns = cache((organizationId: string, projectId: string
   api<IntegrityRun[]>(`${projectPath(organizationId, projectId)}/integrity-rules/${ruleId}/runs?limit=${limit}`),
 );
 
-/** Filtros da central de divergências. Valores com vírgula viram listas na API (status=NEW,INVESTIGATING). */
 export type DivergenceFilters = {
   status?: string;
   severity?: string;
@@ -185,8 +170,6 @@ export const getDivergence = cache((organizationId: string, projectId: string, d
   notFoundOn404(api<DivergenceDetail>(`${projectPath(organizationId, projectId)}/divergences/${divergenceId}`)),
 );
 
-// ------------------------------------------------------------------ incidentes
-
 export type IncidentFilters = { status?: string; severity?: string; assignee?: string; cursor?: string };
 
 export async function getIncidents(organizationId: string, projectId: string, filters: IncidentFilters) {
@@ -206,16 +189,9 @@ export const getIncident = cache((organizationId: string, projectId: string, inc
 );
 
 /**
- * O "agora" desta requisição, igual para todos os componentes que o pedirem.
- * Chamar Date.now() direto no componente deixaria cada parte da página com um
- * instante diferente (e o React acusa: renderizar tem que ser previsível).
- * Com cache(), a requisição inteira compartilha UM valor.
- *
- * connection(): avisa o Next que este valor só existe NA requisição. Sem ele,
- * durante a pré-renderização o Next não sabe se o horário deveria ser
- * "congelado" no build — e acusa erro.
+ * Um "agora" por requisição, compartilhado: Date.now() em cada componente daria instantes diferentes
+ * (e o React acusa). connection() avisa o Next que o valor só existe na requisição.
  */
-// ------------------------------------------------------------------ auditoria
 
 export type AuditFilters = { category?: string; actor?: string; cursor?: string };
 

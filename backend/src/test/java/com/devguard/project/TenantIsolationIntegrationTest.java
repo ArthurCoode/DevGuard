@@ -13,16 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * O TESTE MAIS IMPORTANTE DO PRODUTO (spec 14.1):
- * "Nenhuma organização poderá acessar informações pertencentes a outra."
- *
- * Cenário: Arthur e Maria têm empresas diferentes. Maria conhece os ids do
- * Arthur (vazaram num log, num print, numa URL compartilhada) e tenta usá-los
- * de todas as formas. Toda tentativa deve falhar com 404 — e os dados do
- * Arthur devem continuar intactos.
- *
- * Todo módulo novo que guardar dados por organização (eventos, divergências,
- * incidentes...) deve ganhar testes neste mesmo formato.
+ * Nenhuma organização pode acessar dados de outra. Maria conhece os ids do Arthur e tenta usá-los de todas as formas:
+ * toda tentativa deve dar 404, e os dados do Arthur continuam intactos.
+ * Todo módulo novo que guardar dados por organização deve ganhar testes neste formato.
  */
 class TenantIsolationIntegrationTest extends IntegrationTest {
 
@@ -56,16 +49,14 @@ class TenantIsolationIntegrationTest extends IntegrationTest {
         patchAs(maria, url, json("name", "Invadido")).andExpect(status().isNotFound());
         deleteAs(maria, url).andExpect(status().isNotFound());
 
-        // E o projeto do Arthur continua lá, com o nome original.
         getAs(arthur, url)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("API de Pagamentos"));
     }
 
     /**
-     * O ataque mais sutil (IDOR): Maria usa a URL da PRÓPRIA organização, onde
-     * ela é OWNER e passa na checagem de acesso, mas com o id do projeto do
-     * Arthur. Só a consulta filtrada por organização impede o vazamento.
+     * IDOR: Maria usa a URL da própria organização (passa na checagem de acesso) com o id do projeto do Arthur.
+     * Só a consulta filtrada por organização impede o vazamento.
      */
     @Test
     void projetoDeOutraOrganizacaoNaoEhAlcancavelPelaUrlDaPropriaOrganizacao() throws Exception {
@@ -83,7 +74,6 @@ class TenantIsolationIntegrationTest extends IntegrationTest {
         String project = body(getAs(arthur, projectsUrl(arthur.organizationId()) + "/" + arthurProject));
         String environmentId = JsonPath.read(project, "$.environments[0].id");
 
-        // Tentativa pela URL da organização do Arthur e pela da própria Maria.
         deleteAs(maria, projectsUrl(arthur.organizationId()) + "/" + arthurProject + "/environments/" + environmentId)
                 .andExpect(status().isNotFound());
         deleteAs(maria, projectsUrl(maria.organizationId()) + "/" + arthurProject + "/environments/" + environmentId)

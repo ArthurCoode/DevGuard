@@ -13,10 +13,6 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * Usuário global da plataforma. Não pertence a uma organização específica:
- * o vínculo (e o papel) fica em Membership.
- */
 @Entity
 @Table(name = "users")
 public class User {
@@ -43,7 +39,6 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    /** Construtor exigido pela JPA (o Hibernate cria objetos vazios e preenche). */
     protected User() {
     }
 
@@ -53,11 +48,7 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
-    /**
-     * Guardamos o e-mail sempre em minúsculas. Assim a busca é uma comparação
-     * simples e o índice único lower(email) da migration nunca é violado por
-     * variações como "Arthur@X.com".
-     */
+    /** Sempre em minúsculas: a busca é uma comparação simples e o índice único lower(email) nunca é violado. */
     public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
@@ -74,12 +65,12 @@ public class User {
         this.updatedAt = Instant.now();
     }
 
-    /** Troca a senha. Recebe o HASH: a entidade nunca vê a senha em texto. */
+    /** Recebe o hash: a entidade nunca vê a senha em texto. */
     public void changePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
     }
 
-    /** Confirma o e-mail. Idempotente: confirmar de novo mantém a data da primeira vez. */
+    /** Idempotente: confirmar de novo mantém a data da primeira vez. */
     public void markEmailVerified(Instant when) {
         if (this.emailVerifiedAt == null) {
             this.emailVerifiedAt = when;

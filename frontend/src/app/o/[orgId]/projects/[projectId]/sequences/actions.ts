@@ -15,18 +15,13 @@ const UNIT_SECONDS = { s: 1, min: 60, h: 3600 } as const;
 const MAX_SECONDS = 7 * 24 * 3600; // mesmo limite do backend (7 dias)
 const EVENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 
-/*
- * As etapas chegam como LISTAS paralelas no FormData: vários campos com o
- * mesmo nome (stepEvent, stepAmount, stepUnit), um por etapa, na ordem da
- * tela. formData.getAll() devolve todos, na mesma ordem.
- */
+/* As etapas chegam como listas paralelas no FormData (stepEvent, stepAmount, stepUnit), na ordem da tela. */
 function parseSteps(formData: FormData) {
   const events = formData.getAll("stepEvent").map((value) => String(value).trim());
   const amounts = formData.getAll("stepAmount").map((value) => String(value));
   const units = formData.getAll("stepUnit").map((value) => String(value) as keyof typeof UNIT_SECONDS);
   return events.map((event, index) => ({
     event,
-    // A 1ª etapa é o gatilho: não tem prazo.
     withinSeconds: index === 0 ? undefined : Math.round(Number(amounts[index]) * (UNIT_SECONDS[units[index]] ?? 1)),
   }));
 }
@@ -71,7 +66,6 @@ export async function saveSequence(
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
-      // path vira chave: ["steps", 2, "event"] -> "steps.2.event"
       fieldErrors[issue.path.join(".") || "form"] ??= issue.message;
     }
     return { fieldErrors };
@@ -100,7 +94,7 @@ export async function saveSequence(
   redirect(`/o/${organizationId}/projects/${projectId}/sequences`);
 }
 
-/** Pausar/reativar. O PUT da API recebe a sequência INTEIRA, então lemos a atual e reenviamos. */
+/** O PUT da API recebe a sequência inteira: lê a atual e reenvia. */
 export async function toggleSequence(organizationId: string, projectId: string, sequenceId: string): Promise<{ error?: string }> {
   const path = `/api/organizations/${organizationId}/projects/${projectId}/sequences/${sequenceId}`;
   try {

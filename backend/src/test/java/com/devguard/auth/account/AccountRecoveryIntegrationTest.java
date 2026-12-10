@@ -14,14 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * "Esqueci minha senha" e "confirmar e-mail" de ponta a ponta: HTTP real,
- * Spring Security real, banco real (Testcontainers).
- *
- * De onde vem o token nos testes? Do evento AccountEmailRequested, que o
- * serviço publica para o AccountMailer. @RecordApplicationEvents grava os
- * eventos do teste: lemos o token dali, sem servidor de e-mail.
- */
+/** O token vem do evento AccountEmailRequested (@RecordApplicationEvents), sem servidor de e-mail. */
 @RecordApplicationEvents
 class AccountRecoveryIntegrationTest extends IntegrationTest {
 
@@ -50,12 +43,10 @@ class AccountRecoveryIntegrationTest extends IntegrationTest {
 
     @Test
     void esqueciASenhaRespondeIgualExistaOuNaoOEmail() throws Exception {
-        // E-mail que não existe: mesmo 202, e nenhum e-mail sai.
         postPublic("/api/auth/password/forgot", json("email", "ninguem-" + arthur.email()))
                 .andExpect(status().isAccepted());
         assertEquals(0, emails(AccountTokenPurpose.PASSWORD_RESET).size());
 
-        // E-mail que existe (com maiúsculas: a busca normaliza): mesmo 202, e o e-mail sai para a pessoa certa.
         postPublic("/api/auth/password/forgot", json("email", arthur.email().toUpperCase()))
                 .andExpect(status().isAccepted());
         List<AccountEmailRequested> sent = emails(AccountTokenPurpose.PASSWORD_RESET);
@@ -74,22 +65,19 @@ class AccountRecoveryIntegrationTest extends IntegrationTest {
         postPublic("/api/auth/password/reset", json("token", token, "password", NEW_PASSWORD))
                 .andExpect(status().isNoContent());
 
-        // A sessão que estava aberta caiu: o access token e o refresh token antigos não valem mais.
         getAs(arthur, "/api/me").andExpect(status().isUnauthorized());
         postPublic("/api/auth/refresh", json("refreshToken", arthur.refreshToken()))
                 .andExpect(status().isUnauthorized());
 
-        // Senha antiga não entra; a nova entra.
         postPublic("/api/auth/login", json("email", arthur.email(), "password", PASSWORD))
                 .andExpect(status().isUnauthorized());
         postPublic("/api/auth/login", json("email", arthur.email(), "password", NEW_PASSWORD))
                 .andExpect(status().isOk());
 
-        // O mesmo link de novo: recusado.
         postPublic("/api/auth/password/reset", json("token", token, "password", "outra-senha-789"))
                 .andExpect(status().isBadRequest());
 
-        // Chegar o link na caixa de entrada prova que o e-mail é dele: fica confirmado.
+        // O link chegou na caixa de entrada: isso prova que o e-mail é dele.
         Boolean verified = jdbc.queryForObject("select email_verified_at is not null from users where id = ?",
                 Boolean.class, arthur.userId());
         assertTrue(verified);
@@ -103,13 +91,12 @@ class AccountRecoveryIntegrationTest extends IntegrationTest {
         postPublic("/api/auth/password/reset", json("token", first, "password", NEW_PASSWORD))
                 .andExpect(status().isBadRequest());
 
-        // Vence o segundo "na mão" (no banco do teste) e confere que ele também é recusado.
+        // Vence o segundo token direto no banco do teste.
         jdbc.update("update account_tokens set expires_at = now() - interval '1 minute' where user_id = ?",
                 arthur.userId());
         postPublic("/api/auth/password/reset", json("token", second, "password", NEW_PASSWORD))
                 .andExpect(status().isBadRequest());
 
-        // Token inventado e senha curta demais também são recusados.
         postPublic("/api/auth/password/reset", json("token", "token-que-nao-existe", "password", NEW_PASSWORD))
                 .andExpect(status().isBadRequest());
         String third = requestReset(arthur.email());
@@ -133,19 +120,15 @@ class AccountRecoveryIntegrationTest extends IntegrationTest {
         postAs(arthur, "/api/me/email-verification", "{}").andExpect(status().isAccepted());
         String token = emails(AccountTokenPurpose.EMAIL_VERIFICATION).getLast().token();
 
-        // Um token de SENHA não confirma e-mail (propósito errado).
         String resetToken = requestReset(arthur.email());
         postPublic("/api/auth/email/verify", json("token", resetToken)).andExpect(status().isBadRequest());
 
-        // Sem login (o link pode ser aberto no celular): confirma.
         postPublic("/api/auth/email/verify", json("token", token)).andExpect(status().isNoContent());
         getAs(arthur, "/api/me").andExpect(jsonPath("$.emailVerified").value(true));
 
-        // Já confirmado: reenviar não faz sentido, e o mesmo link não vale de novo.
         postAs(arthur, "/api/me/email-verification", "{}").andExpect(status().isConflict());
         postPublic("/api/auth/email/verify", json("token", token)).andExpect(status().isBadRequest());
 
-        // Reenviar exige login.
         postPublic("/api/me/email-verification", "{}").andExpect(status().isUnauthorized());
     }
 }

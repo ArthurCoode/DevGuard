@@ -23,11 +23,6 @@ public final class DataSourceDtos {
     static final String DATABASE_PATTERN = "^[A-Za-z0-9_.\\-]{1,63}$";
     static final String SSL_PATTERN = "^(disable|prefer|require)$";
 
-    /**
-     * Exemplo:
-     * {"name": "ERP - produção", "environmentId": "...", "host": "db.empresa.com", "port": 5432,
-     *  "database": "erp", "username": "devguard_leitura", "password": "...", "sslMode": "require"}
-     */
     public record CreatePostgresRequest(
             @NotBlank @Size(max = 120) String name,
             @NotNull UUID environmentId,
@@ -39,14 +34,14 @@ public final class DataSourceDtos {
             @NotBlank @Size(max = 500) String password,
             @Pattern(regexp = SSL_PATTERN, message = "use disable, prefer ou require") String sslMode
     ) {
-        /** Records imprimem todos os campos no toString. Sem isto, um log do request vazaria a senha. */
+        /** Records imprimem todos os campos no toString: sem isto, um log vazaria a senha. */
         @Override
         public String toString() {
             return "CreatePostgresRequest[name=" + name + ", host=" + host + ", password=***]";
         }
     }
 
-    /** PATCH: só os campos enviados mudam. "password" troca a senha (rotação). */
+    /** PATCH: só os campos enviados mudam. */
     public record UpdateDataSourceRequest(
             @Size(min = 1, max = 120) String name,
             UUID environmentId,
@@ -68,7 +63,7 @@ public final class DataSourceDtos {
     public record Ref(UUID id, String name) {
     }
 
-    /** A senha NUNCA sai: só "passwordSet" e quando foi trocada pela última vez (spec 14.2). */
+    /** A senha nunca sai: só "passwordSet" e a data da última troca. */
     public record PostgresView(String host, int port, String database, String username, String sslMode,
                                boolean passwordSet, Instant passwordUpdatedAt) {
     }

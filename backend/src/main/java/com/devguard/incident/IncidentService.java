@@ -37,12 +37,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Incidentes pela API.
- *   ler (lista, detalhe, resumo)                           -> VIEWER+
- *   status, responsável, gravidade, comentário             -> DEVELOPER+
- * Ler é para todos: incidente é exatamente o que gestão, suporte e
- * financeiro precisam acompanhar. Agir é de quem resolve: o time técnico.
- * Toda ação humana vira evento na linha do tempo E registro de auditoria.
+ * Ler = VIEWER+; agir (status, responsável, gravidade, comentário) = DEVELOPER+.
+ * Toda ação humana vira evento na linha do tempo e registro de auditoria.
  */
 @Service
 public class IncidentService {
@@ -66,7 +62,6 @@ public class IncidentService {
         this.auditService = auditService;
     }
 
-    /** Filtros vindos da URL. assignee: "me", "none" ou o id de alguém. */
     public record ListParams(Set<Status> statuses, Set<Severity> severities, String assignee, String cursor,
                              Integer limit) {
     }
@@ -142,8 +137,6 @@ public class IncidentService {
         return detail(find(organizationId, projectId, incidentId));
     }
 
-    // ------------------------------------------------------------------- ações
-
     @Transactional
     public IncidentDetail changeStatus(UUID organizationId, UUID userId, UUID projectId, UUID incidentId,
                                        Status target, String note, String rootCause, String resolutionSummary,
@@ -154,7 +147,6 @@ public class IncidentService {
                 resolutionSummary);
 
         repository.changeStatus(incidentId, target, userId, valid.rootCause(), valid.resolutionSummary());
-        // Na linha do tempo, a nota da resolução é o resumo do que foi feito.
         String eventNote = target == Status.RESOLVED ? valid.resolutionSummary() : valid.note();
         repository.addEvent(incidentId, userId, "STATUS_CHANGED", current, target, eventNote);
         audit(organizationId, userId, "incident.status_changed", incidentId,
@@ -162,7 +154,7 @@ public class IncidentService {
         return detail(find(organizationId, projectId, incidentId));
     }
 
-    /** Responsável: membro DESTA organização com papel DEVELOPER+ (quem pode agir). */
+    /** Responsável: membro desta organização com papel DEVELOPER+ (quem pode agir). */
     @Transactional
     public IncidentDetail assign(UUID organizationId, UUID userId, UUID projectId, UUID incidentId, UUID assigneeId,
                                  String ipAddress) {
@@ -190,7 +182,6 @@ public class IncidentService {
         return detail(find(organizationId, projectId, incidentId));
     }
 
-    /** Ajuste humano trava a gravidade (sinais novos não sobem mais sozinhos). */
     @Transactional
     public IncidentDetail changeSeverity(UUID organizationId, UUID userId, UUID projectId, UUID incidentId,
                                          Severity severity, String ipAddress) {
@@ -214,8 +205,6 @@ public class IncidentService {
         repository.addEvent(incidentId, userId, "COMMENTED", null, null, note.strip());
         return detail(find(organizationId, projectId, incidentId));
     }
-
-    // ------------------------------------------------------------------ apoio
 
     private Status lock(UUID organizationId, UUID projectId, UUID incidentId) {
         return repository.lockStatus(organizationId, projectId, incidentId)
@@ -245,7 +234,6 @@ public class IncidentService {
         }
     }
 
-    /** 1 casa decimal basta para minutos; null continua null (nada no período). */
     private static Double round(Double minutes) {
         return minutes == null ? null : Math.round(minutes * 10) / 10.0;
     }
@@ -266,7 +254,7 @@ public class IncidentService {
                 diagnose(signalRows), signals, events);
     }
 
-    /** Calculado a cada leitura: regra nova ou melhorada vale até para incidentes antigos. */
+    /** Calculado a cada leitura: regra nova vale até para incidentes antigos. */
     static Diagnosis diagnose(List<SignalRow> rows) {
         return DiagnosisEngine.diagnose(rows.stream()
                 .map(s -> new DiagnosisEngine.Signal(s.id(), s.kind(), s.alertType(),

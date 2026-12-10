@@ -22,10 +22,8 @@ export async function resendVerification(): Promise<AccountState> {
 }
 
 /**
- * Trocar a senha estando logado reaproveita o "esqueci minha senha": o link
- * vai para o e-mail. Assim, quem pegou o computador desbloqueado de alguém
- * não consegue trocar a senha sem acesso também à caixa de entrada.
- * O e-mail vem do servidor (getMe), nunca do formulário.
+ * Trocar a senha logado manda o link para o e-mail: quem pegou o computador desbloqueado não troca a senha
+ * sem acesso também à caixa de entrada. O e-mail vem do servidor (getMe), nunca do formulário.
  */
 export async function sendPasswordLink(): Promise<AccountState> {
   try {

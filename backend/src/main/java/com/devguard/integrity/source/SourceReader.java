@@ -20,16 +20,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Lê as linhas de UM lado de uma regra (spec 7.5: "consultar as fontes").
- *
- * Fica no pacote "source" de propósito: é aqui que a senha é decifrada
- * (DataSourceService.connectionSpec é package-private). O motor de
- * verificação recebe só as linhas — nunca vê a senha.
- *
- * LIMITE DE LINHAS: se a tabela passar do limite, a execução FALHA em vez de
- * comparar só um pedaço. Comparar dados parciais seria pior que não comparar:
- * todo registro que ficou de fora viraria um falso "ausente na fonte B".
- * Um falso alarme em massa destrói a confiança na ferramenta.
+ * A senha é decifrada aqui (connectionSpec é package-private): o motor recebe só as linhas.
+ * Acima do limite de linhas, a execução FALHA em vez de comparar um pedaço: dados parciais virariam
+ * um falso "ausente" em massa.
  */
 @Component
 public class SourceReader {
@@ -37,7 +30,6 @@ public class SourceReader {
     public static final int MAX_POSTGRES_ROWS = 100_000;
     static final int FETCH_SIZE = 2_000;
 
-    /** Erro "explicável" ao usuário: vira o campo error da execução. */
     public static class SourceReadException extends RuntimeException {
         public SourceReadException(String message) {
             super(message);
@@ -55,13 +47,11 @@ public class SourceReader {
     }
 
     /**
-     * @param table   "schema.tabela" (PostgreSQL) ou null (CSV)
-     * @param columns colunas que a regra usa: lemos SÓ elas (menos dado
-     *                trafegando e menos dado sensível passando pela DevGuard)
+     * @param table "schema.tabela" (PostgreSQL) ou null (CSV)
+     * @param columns só as colunas que a regra usa: menos dado sensível passando pela DevGuard
      */
     public List<Map<String, String>> read(SourceRow source, String table, Collection<String> columns) {
         if (source.type() == SourceType.CSV) {
-            // O CSV já está no NOSSO banco (csv_rows), validado na importação.
             return repository.csvRows(source.id(), CsvParser.MAX_ROWS);
         }
         return readPostgres(source, table, new LinkedHashSet<>(columns));
@@ -71,8 +61,7 @@ public class SourceReader {
         String sql = selectSql(table, columns);
         ConnectionSpec spec = sourceService.connectionSpec(source);
         try (Connection connection = connector.open(spec)) {
-            // Sem autocommit, o driver do PostgreSQL busca em LOTES (fetchSize)
-            // em vez de carregar o resultado inteiro na memória de uma vez.
+            // Sem autocommit, o driver do PostgreSQL busca em lotes (fetchSize) em vez de carregar tudo na memória.
             connection.setAutoCommit(false);
             try (Statement statement = connection.createStatement()) {
                 statement.setFetchSize(FETCH_SIZE);
@@ -105,13 +94,8 @@ public class SourceReader {
     }
 
     /**
-     * Monta o SELECT. Os nomes já foram validados no cadastro (só letras,
-     * números, _ e $), e ainda assim vão ENTRE ASPAS: defesa em profundidade,
-     * e respeita colunas com maiúsculas ("OrderId" ≠ orderid no PostgreSQL).
-     *
-     * ::text em cada coluna: comparamos texto (o comparador interpreta números
-     * e datas). Assim um numeric(12,2), um timestamptz ou um enum chegam todos
-     * no mesmo formato, sem depender do tipo Java de cada coluna.
+     * Nomes já validados no cadastro e ainda assim entre aspas (defesa em profundidade; respeita maiúsculas).
+     * ::text em cada coluna: tudo chega como texto e o comparador interpreta números e datas.
      */
     static String selectSql(String table, Collection<String> columns) {
         String[] parts = table.split("\\.", 2);
@@ -121,12 +105,10 @@ public class SourceReader {
         return "SELECT " + select + " FROM " + quote(parts[0]) + "." + quote(parts[1]);
     }
 
-    /** Identificador entre aspas duplas; aspas internas são dobradas (regra do SQL). */
     static String quote(String identifier) {
         return '"' + identifier.replace("\"", "\"\"") + '"';
     }
 
-    /** SQLState mais comuns nesta etapa, em linguagem de gente. */
     static String friendlyMessage(SQLException e, SourceRow source, String table, ConnectionSpec spec) {
         String state = e.getSQLState() == null ? "" : e.getSQLState();
         String prefix = "Fonte " + source.name() + ": ";

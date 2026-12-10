@@ -24,7 +24,6 @@ class IncidentWorkflowTest {
                 IncidentWorkflow.validate(Status.INVESTIGATING, Status.MITIGATED, "  Reiniciei o worker ", null, null).note());
     }
 
-    /** Resolver = entender a causa. Sem causa raiz e resumo, é só mitigar. */
     @Test
     void resolverExigeCausaRaizEResumo() {
         BadRequestException semCausa = assertThrows(BadRequestException.class,
@@ -46,7 +45,6 @@ class IncidentWorkflowTest {
         assertNull(IncidentWorkflow.validate(Status.RESOLVED, Status.INVESTIGATING, null, null, null).rootCause());
     }
 
-    /** Formato do e-mail de abertura (sem banco e sem SMTP). */
     @Test
     void emailDeAberturaTrazNumeroGravidadeELink() {
         IncidentEmailNotifier notifier = new IncidentEmailNotifier(null, null, true, "alertas@devguard.local",
@@ -61,7 +59,6 @@ class IncidentWorkflowTest {
         assertEquals("[DevGuard] INC-7 (HIGH) 3 registros novos que não batem em \"Pedidos x ERP\"", message.getSubject());
         assertTrue(message.getText().contains("Um incidente foi aberto em Loja."));
         assertTrue(message.getText().contains("07/12/2026 21:00 UTC"));
-        // Barra final da URL configurada não pode virar "//" no link.
         assertTrue(message.getText().contains("https://app.devguard.dev/o/" + org + "/projects/" + project
                 + "/incidents/" + incident));
     }

@@ -14,14 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Rotas de recuperação de conta. As três de /api/auth são PÚBLICAS (ver
- * SecurityConfig): quem esqueceu a senha não consegue estar logado.
- *
- * 202 Accepted (e não 200/204) no "esqueci a senha" e no reenvio: o pedido
- * foi ACEITO, mas o resultado (o e-mail chegar) acontece depois e fora do
- * nosso controle.
- */
+/** As rotas de /api/auth são públicas (SecurityConfig): quem esqueceu a senha não está logado. */
 @RestController
 public class AccountController {
 
@@ -34,7 +27,7 @@ public class AccountController {
     public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
     }
 
-    /** Mesmas regras de senha do cadastro (RegisterRequest): 8 a 72 caracteres (72 é o limite do BCrypt). */
+    /** Mesmas regras do cadastro: 72 é o limite do BCrypt. */
     public record ResetPasswordRequest(@NotBlank String token, @NotBlank @Size(min = 8, max = 72) String password) {
     }
 
@@ -59,7 +52,6 @@ public class AccountController {
         service.verifyEmail(request.token(), http.getRemoteAddr());
     }
 
-    /** Esta exige login: reenviar a confirmação do PRÓPRIO e-mail. */
     @PostMapping("/api/me/email-verification")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void resendVerification(@AuthenticationPrincipal Jwt jwt) {

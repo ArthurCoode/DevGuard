@@ -63,17 +63,14 @@ public class InvitationService {
             throw new ConflictException("Este e-mail já participa da organização.");
         }
 
-        // Reconvidar substitui o convite anterior (ex.: o link se perdeu, ou o papel mudou).
+        // Reconvidar substitui o convite anterior.
         Instant now = Instant.now();
         List<Invitation> previous = invitationRepository
                 .findAllByOrganizationIdAndEmailAndAcceptedAtIsNullAndRevokedAtIsNull(organizationId, email);
         previous.forEach(invitation -> invitation.revoke(now));
 
-        // ATENÇÃO À ORDEM DO FLUSH. No flush, o Hibernate executa os INSERTs
-        // ANTES dos UPDATEs — independentemente da ordem em que você escreveu o
-        // código. Sem este flush, o INSERT do convite novo iria primeiro e
-        // bateria no índice único parcial (ainda existiria o convite antigo
-        // "em aberto"). Forçando o flush aqui, os UPDATEs de revogação vão antes.
+        // No flush, o Hibernate executa os INSERTs antes dos UPDATEs: sem este flush, o convite novo bateria
+        // no índice único parcial enquanto o antigo ainda estivesse aberto.
         invitationRepository.flush();
 
         String token = SecureTokens.generate();
@@ -106,11 +103,7 @@ public class InvitationService {
                 invitationId, Map.of("email", invitation.getEmail()), ipAddress));
     }
 
-    /**
-     * Aceitar um convite. A pessoa precisa estar logada com o MESMO e-mail
-     * para o qual o convite foi enviado. Sem essa checagem, qualquer um que
-     * visse o link (num print, num chat encaminhado) entraria na empresa.
-     */
+    /** Exige o mesmo e-mail do convite: senão qualquer um que visse o link entraria na empresa. */
     @Transactional
     public JoinedOrganization accept(UUID userId, String token, String ipAddress) {
         Instant now = Instant.now();

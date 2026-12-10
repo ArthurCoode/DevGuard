@@ -15,7 +15,6 @@ class LoginAttemptServiceTest {
 
     private static final String EMAIL = "arthur@example.com";
 
-    /** Relógio controlado pelo teste: dá para "pular" 15 minutos instantaneamente. */
     private static final class MutableClock extends Clock {
         private Instant now = Instant.parse("2026-01-01T12:00:00Z");
 

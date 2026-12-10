@@ -6,10 +6,8 @@ import { api, errorMessage } from "@/lib/api";
 import type { IncidentDetail, IncidentStatus, Severity } from "@/lib/types";
 
 /**
- * Ações sobre um incidente. Mesma lição da integridade: a mudança aparece em
- * MAIS de uma tela (detalhe, lista, resumo), e a lista pode estar pré-carregada
- * pelo prefetch dos links. Por isso revalidatePath(..., "layout") no projeto,
- * e não refresh() (que atualizaria só a página atual).
+ * A mudança aparece em mais de uma tela, e a lista pode estar pré-carregada pelo prefetch:
+ * revalidatePath(..., "layout") no projeto, e não refresh(), que atualizaria só a página atual.
  */
 
 type Result = { error?: string };
@@ -45,7 +43,7 @@ export async function changeIncidentStatus(
   return call(organizationId, projectId, incidentId, "status", "POST", {
     status: input.status,
     note: input.note.trim() || undefined,
-    // Causa raiz e resumo só fazem sentido ao resolver: não mandamos lixo de um rascunho anterior.
+    // Causa raiz e resumo só ao resolver: não manda sobra de um rascunho anterior.
     rootCause: resolving ? input.rootCause.trim() : undefined,
     resolutionSummary: resolving ? input.resolutionSummary.trim() : undefined,
   });

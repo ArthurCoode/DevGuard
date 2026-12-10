@@ -7,29 +7,12 @@ import java.net.UnknownHostException;
 import java.util.regex.Pattern;
 
 /**
- * Proteção contra SSRF (Server-Side Request Forgery).
- *
- * O PERIGO: o usuário informa um "host de banco" e a DevGuard conecta nele. Se
- * ele informar "localhost:5432", "10.0.0.5" ou "169.254.169.254" (o serviço de
- * metadados da nuvem, que entrega credenciais da máquina), quem faz a conexão
- * é o NOSSO servidor — de dentro da nossa rede, onde ele tem acesso que o
- * atacante não tem. A DevGuard viraria uma porta para a rede interna.
- *
- * A DEFESA:
- *  1. resolver o nome (DNS) e recusar QUALQUER endereço privado, de loopback,
- *     link-local, multicast etc.;
- *  2. conectar no IP JÁ VALIDADO, e não de novo pelo nome. Senão um atacante
- *     com um DNS próprio responde "IP público" na validação e "127.0.0.1" na
- *     conexão, um segundo depois ("DNS rebinding").
- *
- * Em desenvolvimento, conectar em localhost é exatamente o que queremos; por
- * isso existe a chave allowPrivateNetworks (desligada por padrão).
- *
- * Classe pura (o "resolvedor" de DNS é injetado), testada sem rede.
+ * Anti-SSRF: o host é informado pelo usuário, mas quem conecta é o nosso servidor, de dentro da nossa rede
+ * (localhost, 10.x, 169.254.169.254 com as credenciais da nuvem...). Por isso: recusa todo endereço não público
+ * e conecta no IP já validado, não de novo pelo nome (DNS rebinding). allowPrivateNetworks só para desenvolvimento.
  */
 public final class NetworkGuard {
 
-    /** Nome de host ou IP: letras, números, ponto, hífen e (IPv6) dois-pontos. */
     private static final Pattern HOST = Pattern.compile("^[A-Za-z0-9.:\\-\\[\\]]{1,255}$");
 
     @FunctionalInterface
@@ -51,7 +34,6 @@ public final class NetworkGuard {
         this.resolver = resolver;
     }
 
-    /** Devolve o endereço onde É SEGURO conectar, ou lança BlockedHostException. */
     public InetAddress check(String host) {
         if (host == null || !HOST.matcher(host).matches()) {
             throw new BlockedHostException("Host inválido.");
@@ -68,8 +50,7 @@ public final class NetworkGuard {
             throw new BlockedHostException("Não foi possível resolver o host '" + host + "'.");
         }
 
-        // TODOS os endereços precisam ser públicos: um nome pode resolver para
-        // vários IPs, e o driver poderia escolher justamente o interno.
+        // Todos os endereços precisam ser públicos: o driver poderia escolher justamente o interno.
         if (!allowPrivateNetworks) {
             for (InetAddress address : addresses) {
                 if (isInternal(address)) {
@@ -78,8 +59,7 @@ public final class NetworkGuard {
                 }
             }
         }
-        // Prefere IPv4: "localhost" costuma resolver para ::1 primeiro, e muitos
-        // bancos (e o Docker no Windows) só escutam em IPv4.
+        // Prefere IPv4: "localhost" costuma resolver para ::1 primeiro, e muitos bancos só escutam em IPv4.
         for (InetAddress address : addresses) {
             if (address instanceof Inet4Address) {
                 return address;
@@ -110,7 +90,7 @@ public final class NetworkGuard {
             if ((first & 0xfe) == 0xfc) {
                 return true; // fc00::/7 (equivalente IPv6 de rede privada)
             }
-            // ::ffff:10.0.0.1 — IPv4 "embrulhado" em IPv6: valida o IPv4 de dentro.
+            // ::ffff:10.0.0.1 é IPv4 embrulhado em IPv6: valida o IPv4 de dentro.
             boolean mapped = true;
             for (int i = 0; i < 10; i++) {
                 if (bytes[i] != 0) {

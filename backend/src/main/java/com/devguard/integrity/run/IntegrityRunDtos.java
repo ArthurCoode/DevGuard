@@ -11,7 +11,6 @@ public final class IntegrityRunDtos {
     private IntegrityRunDtos() {
     }
 
-    /** Spec 7.5: início, fim, fontes consultadas, registros analisados, válidos, divergências e erros. */
     public record RunView(UUID id, UUID ruleId, Trigger trigger, RunStatus status, String leftSource,
                           String rightSource, Instant startedAt, Instant finishedAt, Long durationMs,
                           Integer leftRows, Integer rightRows, Integer analyzed, Integer valid, Integer skipped,

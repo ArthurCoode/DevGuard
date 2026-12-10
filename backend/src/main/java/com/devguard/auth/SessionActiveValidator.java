@@ -11,15 +11,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Validação extra do JWT: a sessão ("sid") ainda está ativa?
- *
- * TRADE-OFF IMPORTANTE. Um JWT puro é "stateless": a API confere só a
- * assinatura e não consulta o banco. É rápido, mas não dá para revogar —
- * um token roubado vale até expirar. Aqui escolhemos o meio-termo:
- * a cada requisição fazemos UMA consulta pela chave primária da sessão.
- * Custa pouco e garante que logout e "derrubar sessão" valem na hora.
- *
- * Se um dia isso pesar, o próximo passo é cachear sessões revogadas no Redis.
+ * Além da assinatura, cada requisição confere (pela chave primária) se a sessão ainda está ativa:
+ * assim logout e revogação valem na hora, ao custo de uma consulta barata.
  */
 @Component
 public class SessionActiveValidator implements OAuth2TokenValidator<Jwt> {

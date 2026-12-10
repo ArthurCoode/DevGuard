@@ -37,7 +37,6 @@ export function ToggleSequenceButton({
   );
 }
 
-/** Excluir não tem volta: primeiro clique pede confirmação. */
 export function DeleteSequenceButton({ organizationId, projectId, sequenceId }: { organizationId: string; projectId: string; sequenceId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();

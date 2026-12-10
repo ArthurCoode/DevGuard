@@ -33,19 +33,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Gestão de divergências (spec 7.7 e 7.8).
- *
- *   ler (lista, detalhe, resumo)                -> VIEWER+ (sem os valores)
- *   ver valores das fontes                      -> DEVELOPER+
- *   status, responsável, gravidade, comentário  -> DEVELOPER+
- *
- * Por que DEVELOPER e não ADMIN para tratar? Quem investiga divergência no
- * dia a dia é o time técnico. Exigir ADMIN criaria um gargalo (ou faria todo
- * mundo virar ADMIN, o que é pior). Mudar a REGRA continua sendo ADMIN.
- *
- * Toda ação humana gera um evento no histórico E um registro de auditoria:
- * o histórico conta a vida da divergência para a equipe; a auditoria é o
- * registro de segurança da organização (quem fez o quê, de qual IP).
+ * Ler = VIEWER+ (sem os valores); ver valores e agir = DEVELOPER+. DEVELOPER e não ADMIN para tratar:
+ * quem investiga no dia a dia é o time técnico, e exigir ADMIN faria todo mundo virar ADMIN.
+ * Toda ação gera evento no histórico (para a equipe) e registro de auditoria (segurança).
  */
 @Service
 public class DivergenceService {
@@ -53,7 +43,6 @@ public class DivergenceService {
     static final int DEFAULT_LIMIT = 50;
     static final int MAX_LIMIT = 200;
 
-    /** Filtros vindos da URL, ainda "crus". */
     public record ListParams(UUID ruleId, Set<Status> statuses, Set<Severity> severities, FindingType type,
                              String assignee, Boolean stillPresent, String recordKey, String cursor, Integer limit) {
     }
@@ -74,8 +63,6 @@ public class DivergenceService {
         this.auditService = auditService;
     }
 
-    // ----------------------------------------------------------------- leitura
-
     @Transactional(readOnly = true)
     public Page<DivergenceView> list(UUID organizationId, UUID userId, UUID projectId, ListParams params) {
         boolean showValues = showValues(organizationId, userId);
@@ -87,7 +74,6 @@ public class DivergenceService {
             cursor = DivergenceCursor.decode(params.cursor())
                     .orElseThrow(() -> new BadRequestException("cursor inválido."));
         }
-        // assignee: "me" (eu), "none" (sem responsável) ou o id de alguém.
         UUID assigneeId = null;
         boolean unassigned = false;
         if (params.assignee() != null && !params.assignee().isBlank()) {
@@ -102,7 +88,6 @@ public class DivergenceService {
         List<Row> rows = store.list(organizationId, projectId, new Filter(params.ruleId(), params.statuses(),
                 params.severities(), params.type(), assigneeId, unassigned, params.stillPresent(), recordKey, cursor),
                 limit + 1);
-        // Pedimos UM a mais: se veio, existe próxima página.
         String next = null;
         if (rows.size() > limit) {
             rows = rows.subList(0, limit);
@@ -146,8 +131,6 @@ public class DivergenceService {
         return new Summary(byStatus, open, openBySeverity, openUnassigned, openStillPresent);
     }
 
-    // ------------------------------------------------------------------- ações
-
     @Transactional
     public DivergenceDetail changeStatus(UUID organizationId, UUID userId, UUID projectId, UUID divergenceId,
                                          Status target, String note, String ipAddress) {
@@ -164,9 +147,8 @@ public class DivergenceService {
     }
 
     /**
-     * O responsável precisa ser membro DESTA organização (senão, um id de
-     * outra empresa "vazaria" o nome dessa pessoa na tela) e poder agir
-     * (DEVELOPER+): atribuir a quem não pode mudar o status não resolve nada.
+     * O responsável precisa ser membro desta organização (senão o nome de alguém de outra empresa vazaria)
+     * e poder agir (DEVELOPER+).
      */
     @Transactional
     public DivergenceDetail assign(UUID organizationId, UUID userId, UUID projectId, UUID divergenceId,
@@ -198,11 +180,7 @@ public class DivergenceService {
         return detail(find(organizationId, projectId, divergenceId), true);
     }
 
-    /**
-     * A gravidade padrão vem do tipo (DivergenceSync.severity), mas quem
-     * conhece o negócio pode ajustar: um pedido ausente de R$ 10 mil é CRITICAL.
-     * O motor não sobrescreve a gravidade depois (ele só a define ao criar).
-     */
+    /** O motor só define a gravidade ao criar; depois, o ajuste humano prevalece. */
     @Transactional
     public DivergenceDetail changeSeverity(UUID organizationId, UUID userId, UUID projectId, UUID divergenceId,
                                            Severity severity, String ipAddress) {
@@ -220,7 +198,7 @@ public class DivergenceService {
         return detail(find(organizationId, projectId, divergenceId), true);
     }
 
-    /** Comentário = evento no histórico. Sem auditoria: não muda o estado de nada. */
+    /** Comentário vira evento no histórico, sem auditoria: não muda o estado de nada. */
     @Transactional
     public DivergenceDetail comment(UUID organizationId, UUID userId, UUID projectId, UUID divergenceId,
                                     String note) {
@@ -229,8 +207,6 @@ public class DivergenceService {
         store.addEvent(divergenceId, userId, "COMMENTED", null, null, note.strip());
         return detail(find(organizationId, projectId, divergenceId), true);
     }
-
-    // ----------------------------------------------------------------- apoio
 
     private boolean showValues(UUID organizationId, UUID userId) {
         return access.require(organizationId, userId, Role.VIEWER).getRole().isAtLeast(Role.DEVELOPER);

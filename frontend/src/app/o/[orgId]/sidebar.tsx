@@ -6,7 +6,6 @@ import { ROLE_LABEL } from "@/lib/format";
 import { isAtLeast } from "@/lib/types";
 import { NavLinks, OrganizationSwitcher } from "./sidebar-client";
 
-/** Seletor de organização + menu. Server Component: busca os dados e entrega prontos. */
 export async function OrganizationNav({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const [me, membership] = await Promise.all([getMe(), getMembership(orgId)]);
@@ -27,7 +26,6 @@ export async function UserMenu({ params }: { params: Promise<{ orgId: string }> 
   const [{ orgId }, me] = await Promise.all([params, getMe()]);
   return (
     <div className="flex items-center gap-2">
-      {/* Clicar no próprio nome leva para "Minha conta": é onde as pessoas procuram. */}
       <Link
         href={`/o/${orgId}/account`}
         title="Minha conta"
@@ -36,7 +34,6 @@ export async function UserMenu({ params }: { params: Promise<{ orgId: string }> 
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-link">
           {initials(me.name)}
           {me.emailVerified ? null : (
-            // Pontinho amarelo: há algo para fazer na conta (confirmar o e-mail).
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-warning" aria-hidden="true" />
           )}
         </span>
@@ -45,7 +42,7 @@ export async function UserMenu({ params }: { params: Promise<{ orgId: string }> 
           <span className="block truncate text-xs text-faint">{me.emailVerified ? me.email : "Confirme seu e-mail"}</span>
         </span>
       </Link>
-      {/* Um <form> com Server Action: o logout funciona até sem JavaScript. */}
+      {/* <form> com Server Action: o logout funciona até sem JavaScript. */}
       <form action={logout}>
         <button
           type="submit"

@@ -24,13 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Rotas aninhadas na organização: /api/organizations/{organizationId}/projects/...
- *
- * A organização vem na URL (e não no token) porque o usuário pode participar
- * de várias. O controller NÃO decide se o usuário pode acessar: só repassa o
- * organizationId e o userId para o serviço, que faz a checagem.
- */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/projects")
 public class ProjectController {

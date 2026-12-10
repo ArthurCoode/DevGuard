@@ -39,16 +39,9 @@ public class AuthService {
     private final LoginAttemptService loginAttemptService;
     private final AuditService auditService;
 
-    /**
-     * Hash de uma senha qualquer, calculado uma vez. Usado quando o e-mail não
-     * existe: comparamos a senha com ele mesmo assim, para que a resposta demore
-     * o mesmo tempo que um login com e-mail válido. Sem isso, medir o tempo de
-     * resposta revelaria quais e-mails estão cadastrados.
-     */
+    /** Comparado quando o e-mail não existe: a resposta demora o mesmo e não revela quais e-mails têm conta. */
     private final String dummyPasswordHash;
 
-    // Injeção por construtor: as dependências ficam explícitas, os campos podem
-    // ser final e a classe é fácil de testar (basta passar mocks no construtor).
     public AuthService(UserRepository userRepository,
                        OrganizationRepository organizationRepository,
                        MembershipRepository membershipRepository,
@@ -70,13 +63,6 @@ public class AuthService {
         this.dummyPasswordHash = passwordEncoder.encode("devguard-timing-protection");
     }
 
-    /**
-     * Cadastro (spec 3.1): cria usuário + organização + vínculo OWNER + sessão.
-     *
-     * @Transactional garante "tudo ou nada": se qualquer passo falhar, o banco
-     * desfaz os anteriores. Nunca sobra um usuário sem organização, nem uma
-     * organização sem dono.
-     */
     @Transactional
     public AuthResponse register(RegisterRequest request, String ipAddress, String userAgent) {
         String email = User.normalizeEmail(request.email());
@@ -91,11 +77,7 @@ public class AuthService {
                 new Organization(request.organizationName(),
                         slugGenerator.uniqueOrganizationSlug(request.organizationName())));
 
-        // saveAndFlush (e não save): força o Hibernate a enviar AGORA os INSERTs
-        // pendentes de user, organization e membership. Sem isso, eles ficam
-        // guardados na memória até o commit, e o INSERT da auditoria logo abaixo
-        // (feito via JDBC, fora do Hibernate) referenciaria linhas que o banco
-        // ainda não conhece -> violação de chave estrangeira.
+        // saveAndFlush: a auditoria abaixo é JDBC (fora do Hibernate) e precisa destas linhas já no banco (chave estrangeira).
         membershipRepository.saveAndFlush(new Membership(organization, user, Role.OWNER));
 
         auditService.record(new AuditEntry(
@@ -105,16 +87,7 @@ public class AuthService {
         return startSession(user, ipAddress, userAgent);
     }
 
-    /**
-     * Login. A ordem das verificações importa:
-     * 1. bloqueio por excesso de tentativas (antes de gastar CPU com BCrypt);
-     * 2. verificação da senha;
-     * 3. registro do resultado no contador e na auditoria.
-     *
-     * noRollbackFor: por padrão, uma exceção desfaz tudo o que a transação
-     * gravou. Aqui as exceções de falha e de bloqueio NÃO devem desfazer o
-     * registro de auditoria — ele é justamente o que queremos guardar.
-     */
+    /** O bloqueio é checado antes do BCrypt. noRollbackFor: falha de login não pode desfazer o registro de auditoria. */
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, TooManyLoginAttemptsException.class})
     public AuthResponse login(LoginRequest request, String ipAddress, String userAgent) {
         String email = User.normalizeEmail(request.email());
@@ -144,7 +117,6 @@ public class AuthService {
         return startSession(user.get(), ipAddress, userAgent);
     }
 
-    /** Troca um refresh token válido por um novo par de tokens. */
     public AuthResponse refresh(String refreshToken, String ipAddress) {
         IssuedSession issued = sessionService.rotate(refreshToken, ipAddress);
         User user = userRepository.findById(issued.session().getUserId())
@@ -152,7 +124,6 @@ public class AuthService {
         return tokenService.issueFor(user, issued.session().getId(), issued.refreshToken());
     }
 
-    /** Logout: encerra a sessão do token usado na requisição. */
     public void logout(UUID userId, UUID sessionId, String ipAddress) {
         sessionService.revoke(sessionId, userId, "logout", ipAddress);
     }

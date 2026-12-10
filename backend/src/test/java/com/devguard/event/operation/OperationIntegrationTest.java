@@ -13,10 +13,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Operações e timeline (spec 6.3 e 6.4), ponta a ponta: eventos entram pela
- * ingestão e a operação é consultada pela API autenticada.
- */
 class OperationIntegrationTest extends IntegrationTest {
 
     /** Base de tempo fixa no passado recente, para controlar os intervalos entre eventos. */
@@ -54,7 +50,7 @@ class OperationIntegrationTest extends IntegrationTest {
         getAs(arthur, operationsUrl).andExpect(jsonPath("$.items", hasSize(2)));
     }
 
-    /** Em sistemas distribuídos a ordem de CHEGADA não é a ordem dos fatos. */
+    /** A ordem de chegada não é a ordem dos fatos. */
     @Test
     void eventosForaDeOrdemNaoBaguncamAOperacao() throws Exception {
         send("e3", "inventory.reserved", "order-1", 9, "success");   // chega primeiro
@@ -76,7 +72,6 @@ class OperationIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.timeline.summary.slowestStep.to").value("inventory.reserved"));
     }
 
-    /** Spec 6.5: reenvio não conta como etapa nova. */
     @Test
     void duplicataNaoInflaAOperacao() throws Exception {
         send("e1", "order.created", "order-1", 0, "success");
@@ -138,9 +133,6 @@ class OperationIntegrationTest extends IntegrationTest {
         getAs(maria, viaMaria + "/" + operationId).andExpect(status().isNotFound());
     }
 
-    // ------------------------------------------------------------ utilidades
-
-    /** Envia um evento que ocorreu {@code secondsAfterT0} segundos depois de T0. */
     private void send(String eventId, String name, String correlationId, int secondsAfterT0, String outcome)
             throws Exception {
         String error = outcome.equals("failure") ? ", \"errorMessage\": \"Timeout no gateway\"" : "";

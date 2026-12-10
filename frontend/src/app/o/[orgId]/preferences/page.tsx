@@ -6,10 +6,6 @@ import { EmailAlertsToggle } from "./email-alerts-toggle";
 
 export const metadata: Metadata = { title: "Preferências" };
 
-/**
- * Preferências DO USUÁRIO nesta organização. A mesma pessoa pode querer
- * e-mails da empresa onde trabalha e não do cliente que só acompanha.
- */
 export default function PreferencesPage({ params }: PageProps<"/o/[orgId]/preferences">) {
   return (
     <div className="mx-auto max-w-3xl">

@@ -9,11 +9,7 @@ import java.util.UUID;
 
 public interface SequenceRepository extends JpaRepository<Sequence, UUID> {
 
-    /**
-     * @EntityGraph("steps") busca as etapas na MESMA consulta (um LEFT JOIN).
-     * É a forma declarativa do "join fetch": sem ele, listar 10 sequências e
-     * acessar as etapas de cada uma faria 1 + 10 consultas (N+1).
-     */
+    /** @EntityGraph: busca as etapas na mesma consulta, evitando N+1. */
     @EntityGraph(attributePaths = "steps")
     List<Sequence> findAllByOrganizationIdAndProjectIdOrderByNameAsc(UUID organizationId, UUID projectId);
 

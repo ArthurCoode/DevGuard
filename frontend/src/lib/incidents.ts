@@ -1,7 +1,5 @@
 import type { Confidence, IncidentStatus, SignalKind } from "./types";
 
-/** Rótulos de incidentes, usados por Server e Client Components (arquivo neutro, como lib/integrity.ts). */
-
 export const INCIDENT_STATUS: Record<IncidentStatus, { label: string; tone: "bad" | "warn" | "info" | "ok"; help: string }> = {
   OPEN: { label: "Aberto", tone: "bad", help: "Ninguém assumiu ainda." },
   INVESTIGATING: { label: "Investigando", tone: "warn", help: "Alguém está procurando a causa." },
@@ -9,7 +7,6 @@ export const INCIDENT_STATUS: Record<IncidentStatus, { label: string; tone: "bad
   RESOLVED: { label: "Resolvido", tone: "ok", help: "Causa entendida e corrigida (com causa raiz registrada)." },
 };
 
-/** Ordem do ciclo de vida, para o select de status. */
 export const INCIDENT_STATUSES: IncidentStatus[] = ["OPEN", "INVESTIGATING", "MITIGATED", "RESOLVED"];
 
 /** Mesmo limite do backend (IncidentWorkflow.MIN_TEXT). */
@@ -38,7 +35,6 @@ export const INCIDENT_EVENT: Record<string, string> = {
   COMMENTED: "comentou",
 };
 
-/** 4,5 min / 2 h 10 min / 1 d 3 h — tempos de resposta legíveis. */
 export function formatMinutes(minutes: number | null): string {
   if (minutes === null) return "—";
   if (minutes < 60) return `${minutes.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min`;
