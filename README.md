@@ -273,17 +273,6 @@ com [Testcontainers](https://testcontainers.com) — não usam o banco do `compo
 | `DemoDataSeederIntegrationTest` | Perfil demo: cenário completo e idempotente |
 | `OpenApiIntegrationTest` / `MetricsIntegrationTest` / `ProductionSafetyCheckTest` | Documentação pública, métricas e probes, e a API recusando subir em produção com segredos de desenvolvimento |
 
-## Roadmap
-
-- [x] **Fase 0 — Fundação:** autenticação, organizações multi-tenant, papéis, projetos, ambientes, auditoria
-- [x] **Fase 1 — Event Intelligence (API):** ingestão, correlação, timeline, eventos ausentes, duplicados e alertas
-- [x] **Frontend do Event Intelligence:** login, projetos, chaves de API, operações, timeline, sequências, alertas e preferências
-- [x] **Fase 2 — Data Integrity:** fontes de dados (PostgreSQL e CSV) · regras de comparação · motor de verificação agendado · gestão de divergências · telas no Next.js
-- [x] **Fase 3 — Unified Intelligence (sem IA):** incidentes com correlação automática de sinais · diagnóstico por regras · gestão com causa raiz, MTTA e MTTR · telas no Next.js
-- [x] **Fase 4 — Architecture Intelligence:** webhook do GitHub com HMAC · risco de PR por regras · mudança recente no diagnóstico de problemas · telas no Next.js
-- [x] **Pronto para produção:** CI, Docker, métricas e logs estruturados, limite de ingestão, retenção, LGPD, planos, guia de deploy ([`docs/deploy.md`](docs/deploy.md))
-- [ ] **Próximos passos:** gateway de pagamento · limite de ingestão no Redis (várias instâncias) · revisão jurídica dos termos
-
 ## Autor
 
 Feito por **Arthur Marques** · [LinkedIn](https://www.linkedin.com/in/arthur-marques-317baa38a/) · [Portfólio](https://marquescode.com) · arthurdevmarques@gmail.com
